@@ -14,7 +14,6 @@ import {
   Plus,
   RotateCw,
   Search,
-  ShieldCheck,
   Square,
   X,
   ZoomIn,
@@ -568,21 +567,19 @@ export function TitleBar() {
               }}
               className="flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-left hover:bg-surface-recessed transition-colors cursor-pointer"
             >
-              <span className="flex items-center gap-2 min-w-0">
-                <ShieldCheck
-                  className={cn(
-                    "h-4 w-4 shrink-0",
-                    (config.preferences.adBlockEnabled ?? true)
-                      ? "text-success"
-                      : "text-muted-foreground"
-                  )}
+              <span className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={(config.preferences.adBlockEnabled ?? true) ? "/adguard-on.png" : "/adguard-off.png"}
+                  alt="AdGuard"
+                  draggable={false}
+                  className="h-5 w-5 shrink-0 object-contain"
                 />
                 <span className="min-w-0">
                   <span className="block text-[12.5px] font-semibold text-foreground leading-tight">
-                    Chặn quảng cáo
+                    AdGuard AdBlocker
                   </span>
                   <span className="block text-[11px] text-muted-foreground leading-tight">
-                    Bộ lọc kiểu AdGuard
+                    Chặn quảng cáo & tracker
                   </span>
                 </span>
               </span>

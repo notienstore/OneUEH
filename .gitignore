@@ -5,3 +5,6 @@ src-tauri/gen
 build/sparkle-before-after.png
 .env.local
 *.log
+
+# Bundled unpacked AdGuard MV3 extension (downloaded at build time)
+src-tauri/resources/adguard/

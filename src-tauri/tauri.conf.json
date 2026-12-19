@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "OneUEH",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "identifier": "vn.edu.oneueh.desktop",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -26,6 +26,7 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "resources": ["resources/adguard"],
     "publisher": "OneUEH",
     "shortDescription": "Trung tâm điều hướng hệ sinh thái web UEH",
     "longDescription": "Ứng dụng Windows đóng vai trò lớp vỏ điều hướng tập trung toàn bộ hệ sinh thái trang web của Đại học Kinh tế TP. Hồ Chí Minh (UEH).",

@@ -420,11 +420,6 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setTitlebarMenuOpen: (titlebarMenuOpen) => {
     set({ titlebarMenuOpen });
-    if (titlebarMenuOpen) {
-      void ipcSetOverlayHidden(true);
-    } else {
-      get().syncInsets();
-    }
   },
 
   setDrawerOpen: (drawerOpen) => {
@@ -590,14 +585,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   openNewBrowserTab: async (initialInput) => {
     const state = get();
     const tabId = `browser-${Date.now().toString(36)}`;
+    const target = initialInput?.trim() || "https://www.google.com";
     const newTab: OpenTab = {
       id: tabId,
       moduleId: "browser",
-      title: "Tab mới",
+      title: initialInput?.trim() ? "Tab mới" : "Google",
       url: "oneueh://newtab",
       icon: "Globe",
       layoutHint: "top-nav",
-      loading: false,
+      loading: true,
       evicted: false,
       zoom: state.config.preferences.defaultZoom || 1,
       isBrowser: true,
@@ -613,10 +609,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       railCollapsed: false,
       topAutoHidden: false,
     });
-    void ipcSetOverlayHidden(true);
-    if (initialInput && initialInput.trim()) {
-      await get().navigateTab(tabId, initialInput);
-    }
+    await get().navigateTab(tabId, target);
   },
 
   navigateTab: async (tabId, rawInput) => {

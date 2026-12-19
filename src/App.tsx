@@ -281,7 +281,6 @@ function AppContent() {
     route !== "tab" ||
     isNewTabActive ||
     commandOpen ||
-    titlebarMenuOpen ||
     customLinkModal.open;
 
   // Single source of truth for child WebView2 visibility (prevents ghost webviews over Home/modals)
@@ -301,7 +300,7 @@ function AppContent() {
       if (rect.width <= 0 || rect.height <= 0) return;
       void ipcUpdateLayoutInsets({
         left: Math.round(rect.left),
-        top: Math.round(rect.top),
+        top: Math.round(rect.top) + (titlebarMenuOpen ? 120 : 0),
         right: 0,
         bottom: 0,
       });
@@ -322,6 +321,7 @@ function AppContent() {
     drawerOpen,
     topAutoHidden,
     isLocked,
+    titlebarMenuOpen,
     config.preferences.railExpanded,
     config.preferences.compactRail,
   ]);
