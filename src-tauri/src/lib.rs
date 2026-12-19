@@ -27,32 +27,12 @@ pub fn run() {
     let max_live = initial_cfg.preferences.max_live_views;
     let initial_lock = AppLockState::new(&initial_cfg.app_lock);
 
-    // Load bundled AdGuard MV3 browser extension into WebView2 when enabled in preferences
+    // Enable WebView2 browser extension APIs (AdGuard MV3 is registered via ICoreWebView2Profile7::AddBrowserExtension)
     if initial_cfg.preferences.ad_block_enabled {
-        let mut adguard_path: Option<std::path::PathBuf> = None;
-        if let Ok(exe) = std::env::current_exe() {
-            if let Some(dir) = exe.parent() {
-                let p = dir.join("resources").join("adguard");
-                if p.join("manifest.json").exists() {
-                    adguard_path = Some(p);
-                }
-            }
-        }
-        if adguard_path.is_none() {
-            let dev_p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("resources")
-                .join("adguard");
-            if dev_p.join("manifest.json").exists() {
-                adguard_path = Some(dev_p);
-            }
-        }
-        if let Some(ext_dir) = adguard_path {
-            let flag = format!(
-                "--enable-features=msWebView2BrowserExtensions --load-extension=\"{}\"",
-                ext_dir.display()
-            );
-            std::env::set_var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", flag);
-        }
+        std::env::set_var(
+            "WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS",
+            "--enable-features=msWebView2BrowserExtensions",
+        );
     }
 
     tauri::Builder::default()

@@ -759,13 +759,35 @@ fn enable_webview2_persistence_on_window(win: &tauri::WebviewWindow) {
 }
 
 #[cfg(target_os = "windows")]
+static ADGUARD_LOADED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(target_os = "windows")]
+fn resolve_adguard_dir() -> Option<std::path::PathBuf> {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(dir) = exe.parent() {
+            let p = dir.join("resources").join("adguard");
+            if p.join("manifest.json").exists() {
+                return Some(p);
+            }
+        }
+    }
+    let dev_p = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("resources")
+        .join("adguard");
+    if dev_p.join("manifest.json").exists() {
+        return Some(dev_p);
+    }
+    None
+}
+
+#[cfg(target_os = "windows")]
 fn apply_webview2_persistence_controller(
     controller: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Controller,
 ) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
-        ICoreWebView2Profile6, ICoreWebView2Settings4, ICoreWebView2_13,
+        ICoreWebView2Profile6, ICoreWebView2Profile7, ICoreWebView2Settings4, ICoreWebView2_13,
     };
-    use windows_core::Interface;
+    use windows_core::{Interface, PCWSTR};
 
     unsafe {
         let Ok(core) = controller.CoreWebView2() else {
@@ -782,6 +804,19 @@ fn apply_webview2_persistence_controller(
                 if let Ok(p6) = profile.cast::<ICoreWebView2Profile6>() {
                     let _ = p6.SetIsGeneralAutofillEnabled(true);
                     let _ = p6.SetIsPasswordAutosaveEnabled(true);
+                }
+                if !ADGUARD_LOADED.swap(true, std::sync::atomic::Ordering::SeqCst) {
+                    if let Ok(p7) = profile.cast::<ICoreWebView2Profile7>() {
+                        if let Some(ext_dir) = resolve_adguard_dir() {
+                            use std::os::windows::ffi::OsStrExt;
+                            let wide: Vec<u16> = ext_dir
+                                .as_os_str()
+                                .encode_wide()
+                                .chain(std::iter::once(0))
+                                .collect();
+                            let _ = p7.AddBrowserExtension(PCWSTR(wide.as_ptr()), None);
+                        }
+                    }
                 }
             }
         }
