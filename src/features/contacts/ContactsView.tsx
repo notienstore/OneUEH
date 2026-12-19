@@ -2,7 +2,6 @@ import React from "react";
 import { ChevronDown, Copy, ExternalLink, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
-import { Card } from "@/components/ui/card";
 import {
   CONTACT_GROUPS,
   UEH_CONTACTS,
@@ -42,7 +41,7 @@ export function ContactsView() {
   const { setRoute } = useAppStore();
   const [groupFilter, setGroupFilter] = React.useState<"all" | ContactGroupId>("all");
   const [query, setQuery] = React.useState("");
-  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set(["ban-dao-tao", "dsa"]));
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set());
 
   const toggleExpand = (id: string) => {
     setExpandedIds((prev) => {
@@ -68,7 +67,7 @@ export function ContactsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-3xl px-6 pb-12 pt-4 space-y-5">
+      <div className="mx-auto max-w-[1160px] px-7 pb-12 pt-4 space-y-5">
         <PageHeroHeader
           title="Liên hệ phòng ban"
           breadcrumbs={[
@@ -168,151 +167,207 @@ export function ContactsView() {
           <div className="space-y-6">
             {visibleGroups.map((group) => (
               <section key={group.id} className="space-y-2">
-                {/* Tier 1 — UEH brand color typography heading (zero badge box) */}
-                <h2 className="flex items-baseline gap-2 px-1 font-heading text-[13.5px] font-bold tracking-tight">
-                  <span className="font-mono text-[11.5px] text-[#F26F33] dark:text-[#F58B55]">
+                {/* Tier 1 — UEH brand gold/orange uppercase heading (1.5x department size) */}
+                <h2 className="flex items-baseline gap-2.5 px-1 font-heading text-[18px] font-bold uppercase tracking-tight text-[#D97706] dark:text-[#FBBF24]">
+                  <span className="font-mono text-[15px] text-[#F26F33] dark:text-[#F58B55]">
                     {group.num}
                   </span>
-                  <span className="text-[#C94E16] dark:text-[#F58B55]">{group.label}</span>
+                  <span>{group.label}</span>
                 </h2>
 
-                <Card className="divide-y divide-border-soft px-5">
-                  {group.items.map((dept) => {
-                    const hasSubs = !!dept.subItems && dept.subItems.length > 0;
-                    const isOpen = hasSubs && (normQ.length > 0 || expandedIds.has(dept.id));
-                    return (
-                      <div key={dept.id} className="py-3.5">
-                        {/* Tier 2 — Department row */}
-                        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => (hasSubs ? toggleExpand(dept.id) : undefined)}
-                                className={cn(
-                                  "text-left text-[13.5px] font-semibold text-foreground leading-snug",
-                                  hasSubs && "hover:text-primary cursor-pointer transition-colors"
-                                )}
-                              >
-                                {dept.name}
-                              </button>
-                              {dept.website && (
-                                <button
-                                  type="button"
-                                  onClick={() => void ipcOpenExternal(dept.website!)}
-                                  className="text-muted-foreground/60 hover:text-primary transition-colors cursor-pointer shrink-0"
-                                  title={`Mở ${dept.website}`}
-                                  aria-label={`Mở trang ${dept.name}`}
-                                >
-                                  <ExternalLink className="h-3 w-3" />
-                                </button>
+                <div className="overflow-x-auto border-t border-b border-border">
+                  <table className="w-full min-w-[760px] text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-border bg-white dark:bg-card text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        <th className="py-2.5 pl-4 pr-3 w-[30%]">Đơn vị / Đầu mối</th>
+                        <th className="py-2.5 px-3 w-[28%]">Chức năng / Phụ trách</th>
+                        <th className="py-2.5 px-3 w-[22%]">Email</th>
+                        <th className="py-2.5 pl-3 pr-4 w-[20%] text-right whitespace-nowrap">SĐT / Ext</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border-soft text-[12px]">
+                      {group.items.map((dept) => {
+                        const hasSubs = !!dept.subItems && dept.subItems.length > 0;
+                        const isOpen = hasSubs && (normQ.length > 0 || expandedIds.has(dept.id));
+                        return (
+                          <React.Fragment key={dept.id}>
+                            {/* Tier 2 — Department row (always light UEH Teal background) */}
+                            <tr
+                              className={cn(
+                                "align-top bg-[#EBF4F5]/80 dark:bg-primary/15 transition-colors",
+                                hasSubs && "hover:bg-[#E0EEF0] dark:hover:bg-primary/20 cursor-pointer"
                               )}
-                            </div>
-                            <p className="text-[11.5px] text-muted-foreground leading-snug">
-                              {dept.purpose}
-                            </p>
-                            {dept.leader && (
-                              <p className="text-[11.5px] text-foreground/80 leading-snug">
-                                <span className="text-muted-foreground">Phụ trách:</span>{" "}
-                                {dept.leader}
-                              </p>
-                            )}
-                            {dept.address && (
-                              <p className="text-[11px] text-muted-foreground/85 leading-snug">
-                                {dept.address}
-                              </p>
-                            )}
-                          </div>
-
-                          {/* Right column — bare clickable copy contacts + expand chevron */}
-                          <div className="flex sm:flex-col items-start sm:items-end gap-x-3 gap-y-1 shrink-0 text-[11.5px]">
-                            {dept.email && (
-                              <button
-                                type="button"
-                                onClick={() => copyText(dept.email!, "email")}
-                                title="Bấm để sao chép email"
-                                className="group inline-flex items-center gap-1 font-mono text-primary hover:underline cursor-pointer"
-                              >
-                                <span>{dept.email}</span>
-                                <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
-                              </button>
-                            )}
-                            {dept.phone && (
-                              <button
-                                type="button"
-                                onClick={() => copyText(dept.phone!, "SĐT / ext")}
-                                title="Bấm để sao chép số điện thoại"
-                                className="group inline-flex items-center gap-1 font-mono text-foreground/80 hover:text-primary transition-colors cursor-pointer"
-                              >
-                                <span>{dept.phone}</span>
-                                <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
-                              </button>
-                            )}
-                            {hasSubs && (
-                              <button
-                                type="button"
-                                onClick={() => toggleExpand(dept.id)}
-                                className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer pt-0.5"
-                              >
-                                <span>{isOpen ? "Thu gọn" : `${dept.subItems!.length} đầu mối`}</span>
-                                <ChevronDown
-                                  className={cn(
-                                    "h-3.5 w-3.5 transition-transform duration-150",
-                                    isOpen && "rotate-180"
+                              onClick={() => (hasSubs ? toggleExpand(dept.id) : undefined)}
+                            >
+                              <td className="relative py-3 pl-4 pr-3">
+                                {isOpen && (
+                                  <span
+                                    className="absolute left-[22px] top-[28px] bottom-0 w-[1.5px] bg-[#F26F33]/60"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <div className="flex items-start gap-2">
+                                  {hasSubs ? (
+                                    <ChevronDown
+                                      className={cn(
+                                        "mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-150",
+                                        isOpen && "rotate-180 text-primary"
+                                      )}
+                                    />
+                                  ) : (
+                                    <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-border" />
                                   )}
-                                />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Tier 3 — Indented sub-units & published specialists (zero nested boxes) */}
-                        {isOpen && dept.subItems && (
-                          <div className="mt-2.5 pl-4 border-l border-border space-y-1.5">
-                            {dept.subItems.map((sub, i) => (
-                              <div
-                                key={`${dept.id}-sub-${i}`}
-                                className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 py-0.5 text-[11.5px]"
-                              >
-                                <div className="min-w-0">
-                                  <span className="text-foreground/85 font-medium">{sub.role}</span>
-                                  {sub.person && (
-                                    <span className="text-muted-foreground"> · {sub.person}</span>
-                                  )}
-                                  {sub.note && (
-                                    <span className="text-muted-foreground/80"> ({sub.note})</span>
-                                  )}
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-1.5">
+                                      <span
+                                        className={cn(
+                                          "font-semibold uppercase tracking-[0.015em] leading-snug text-balance",
+                                          isOpen
+                                            ? "text-[#005F69] dark:text-[#5DC4CE]"
+                                            : "text-foreground"
+                                        )}
+                                      >
+                                        {dept.name}
+                                      </span>
+                                      {dept.website && (
+                                        <button
+                                          type="button"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            void ipcOpenExternal(dept.website!);
+                                          }}
+                                          className="text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer shrink-0"
+                                          title={`Mở ${dept.website}`}
+                                          aria-label={`Mở trang ${dept.name}`}
+                                        >
+                                          <ExternalLink className="h-3 w-3" />
+                                        </button>
+                                      )}
+                                    </div>
+                                    {hasSubs && (
+                                      <span className="text-[11px] text-muted-foreground">
+                                        {dept.subItems!.length} đầu mối con
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
-                                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono shrink-0">
-                                  {sub.email && (
-                                    <button
-                                      type="button"
-                                      onClick={() => copyText(sub.email!, "email")}
-                                      className="text-primary hover:underline cursor-pointer"
-                                      title="Sao chép email"
-                                    >
-                                      {sub.email}
-                                    </button>
-                                  )}
-                                  {sub.phone && (
-                                    <button
-                                      type="button"
-                                      onClick={() => copyText(sub.phone!, "SĐT / ext")}
-                                      className="text-muted-foreground hover:text-foreground cursor-pointer"
-                                      title="Sao chép số / ext"
-                                    >
-                                      {sub.phone}
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </Card>
+                              </td>
+                              <td className="py-3 px-3 text-muted-foreground leading-snug">
+                                <div className="text-balance">{dept.purpose}</div>
+                                {dept.leader && (
+                                  <div className="mt-0.5 text-[11px] text-foreground/75">
+                                    Phụ trách: {dept.leader}
+                                  </div>
+                                )}
+                              </td>
+                              <td className="py-3 px-3 font-mono text-[11.5px]">
+                                {dept.email ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      copyText(dept.email!, "email");
+                                    }}
+                                    title="Bấm để sao chép email"
+                                    className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left break-all"
+                                  >
+                                    <span>{dept.email}</span>
+                                    <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
+                                  </button>
+                                ) : (
+                                  <span className="text-muted-foreground/40">—</span>
+                                )}
+                              </td>
+                              <td className="py-3 pl-3 pr-4 text-right font-mono text-[11.5px] whitespace-nowrap">
+                                {dept.phone ? (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      copyText(dept.phone!, "SĐT / ext");
+                                    }}
+                                    title="Bấm để sao chép SĐT / ext"
+                                    className="group inline-flex items-center justify-end gap-1 text-foreground/85 hover:text-primary transition-colors cursor-pointer"
+                                  >
+                                    <span>{dept.phone}</span>
+                                    <Copy className="h-3 w-3 hidden group-hover:inline-block shrink-0" />
+                                  </button>
+                                ) : (
+                                  <span className="text-muted-foreground/40">—</span>
+                                )}
+                              </td>
+                            </tr>
+
+                            {/* Tier 3 — Indented child rows with continuous tree connector */}
+                            {isOpen &&
+                              dept.subItems!.map((sub, i) => {
+                                const isLastSub = i === dept.subItems!.length - 1;
+                                return (
+                                  <tr
+                                    key={`${dept.id}-sub-${i}`}
+                                    className="align-top bg-white/80 dark:bg-white/[0.03] text-[11.5px] hover:bg-white dark:hover:bg-white/[0.06] transition-colors"
+                                  >
+                                    <td className="relative py-2.5 pl-[42px] pr-3 text-foreground/80">
+                                      <span
+                                        className={cn(
+                                          "absolute left-[22px] top-0 w-[1.5px] bg-[#F26F33]/60",
+                                          isLastSub ? "h-[19px]" : "bottom-0"
+                                        )}
+                                        aria-hidden="true"
+                                      />
+                                      <span
+                                        className="absolute left-[22px] top-[18px] h-[1.5px] w-3 bg-[#F26F33]/60"
+                                        aria-hidden="true"
+                                      />
+                                      <div className="leading-snug">
+                                        <span className="font-medium">{sub.role}</span>
+                                        {sub.note && (
+                                          <span className="text-muted-foreground/75"> · {sub.note}</span>
+                                        )}
+                                      </div>
+                                    </td>
+                                    <td className="py-2.5 px-3 text-muted-foreground leading-snug">
+                                      {sub.person || <span className="opacity-35">—</span>}
+                                    </td>
+                                    <td className="py-2.5 px-3 font-mono">
+                                      {sub.email ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => copyText(sub.email!, "email")}
+                                          title="Sao chép email"
+                                          className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left break-all"
+                                        >
+                                          <span>{sub.email}</span>
+                                          <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
+                                        </button>
+                                      ) : (
+                                        <span className="text-muted-foreground/35">—</span>
+                                      )}
+                                    </td>
+                                    <td className="py-2.5 pl-3 pr-4 text-right font-mono whitespace-nowrap">
+                                      {sub.phone ? (
+                                        <button
+                                          type="button"
+                                          onClick={() => copyText(sub.phone!, "SĐT / ext")}
+                                          title="Sao chép SĐT / ext"
+                                          className="group inline-flex items-center justify-end gap-1 text-foreground/80 hover:text-primary transition-colors cursor-pointer"
+                                        >
+                                          <span>{sub.phone}</span>
+                                          <Copy className="h-3 w-3 hidden group-hover:inline-block shrink-0" />
+                                        </button>
+                                      ) : (
+                                        <span className="text-muted-foreground/35">—</span>
+                                      )}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                          </React.Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </section>
             ))}
           </div>

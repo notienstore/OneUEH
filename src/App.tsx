@@ -183,7 +183,7 @@ function AppContent() {
           s.setCommandOpen(!s.commandOpen);
           break;
         case "new-home":
-          s.setRoute("home");
+          void s.openNewBrowserTab();
           break;
         case "close-tab":
           if (s.route === "tab" && s.activeTabId) void s.closeTab(s.activeTabId);
@@ -220,7 +220,10 @@ function AppContent() {
         setCommandOpen(!commandOpen);
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
         e.preventDefault();
-        setRoute("home");
+        void useAppStore.getState().openNewBrowserTab();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        if (route === "tab") tabReload();
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "w") {
         e.preventDefault();
         if (route === "tab" && activeTabId) void closeTab(activeTabId);
