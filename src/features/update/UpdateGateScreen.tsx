@@ -99,23 +99,9 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
 
           <div className="space-y-3">
             {busy && statusMsg && (
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-[11.5px] font-medium text-primary">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    {statusMsg}
-                  </span>
-                  <span className="font-mono text-[11px]">
-                    {stage === "installing" ? "2/2" : "1/2"}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-recessed">
-                  <div
-                    className={`h-full rounded-full bg-primary transition-all duration-300 ${
-                      stage === "installing" ? "w-full" : "w-2/3 animate-pulse"
-                    }`}
-                  />
-                </div>
+              <div className="flex items-center justify-center gap-2 text-[12px] font-medium text-primary">
+                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                <span>{statusMsg}</span>
               </div>
             )}
 

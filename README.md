@@ -14,7 +14,8 @@
   - `UEH Blue`: `#005F69` (Light, tương phản `7.39:1` trên nền trắng) / `#3BB5C2` (Dark, `6.58:1`)
   - `UEH Orange`: `#F26F33` (chấm/icon đồ họa) & `#C94E16` (chữ/CTA nền sáng, đạt chuẩn WCAG AA `4.58:1`) / `#F58B55` (Dark, `6.68:1`)
 
-## Tính năng nổi bật (v1.3.9)
+## Tính năng nổi bật (v1.3.10)
+- **Tối giản màn hình cập nhật:** bỏ thanh tiến trình & chỉ số `1/2 → 2/2`, chỉ giữ trạng thái gọn nhẹ *“Đang tải… / Đang cài đặt…”*.
 - **Tự mở lại & báo hoàn tất sau cập nhật:** nâng cấp `UpdateGateScreen` dạng bố cục 2 cột gọn sạch, tự khởi động lại OneUEH sau khi cài im lặng và hiện thông báo *“Đã cập nhật thành công lên OneUEH v1.3.9!”*.
 - **Bản kiểm thử cập nhật bắt buộc trong app:** xác nhận luồng phát hiện `v1.3.7 → v1.3.8`, hiển thị `UpdateGateScreen`, tải và tự cài đặt trực tiếp trong OneUEH.
 - **Cập nhật bắt buộc ngay trong app (`UpdateGateScreen`):** khi có bản mới từ Supabase / GitHub Releases, ứng dụng hiển thị màn hình cập nhật bắt buộc toàn màn hình (logo OneUEH, linh vật Zeen, tóm tắt nội dung, link GitHub kiểm chứng bên dưới). Bấm **Cập nhật ngay** để tải và tự cài trực tiếp trong app (giữ nguyên toàn bộ phiên đăng nhập & cấu hình).
@@ -87,7 +88,7 @@ npm run tauri:dev
 
 # Đóng gói bộ cài NSIS (.exe)
 npm run tauri:build
-# Output: src-tauri/target/release/bundle/nsis/OneUEH_1.3.9_x64-setup.exe
+# Output: src-tauri/target/release/bundle/nsis/OneUEH_1.3.10_x64-setup.exe
 ```
 
 > **Lưu ý SmartScreen:** Bản MVP nội bộ chưa ký chứng chỉ số (EV Code Signing), vì vậy Windows Defender SmartScreen có thể hiện cảnh báo *More info → Run anyway* khi cài lần đầu. Vui lòng đối chiếu mã checksum SHA-256 đi kèm bản phát hành.
