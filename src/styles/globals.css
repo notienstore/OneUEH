@@ -1,0 +1,334 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* =====================================================================
+   OneUEH v1.1 Design System
+   Structure & Minimalism: AppCloner-main (flat neutral surfaces, crisp
+   10px/14px desktop geometry, hairline borders, calm hover elevation)
+   Brand Palette (60/30/10): UEH Core Look · Formal Look · Sustainability
+   ===================================================================== */
+
+@layer base {
+  :root {
+    --radius: 0.625rem; /* 10px desktop control radius */
+
+    /* UEH Brand Core (HSL) */
+    --ueh-blue: 186 100% 21%;          /* #005F69 — 7.39:1 on white */
+    --ueh-blue-hover: 186 100% 16%;    /* #004B53 */
+    --ueh-blue-active: 186 100% 13%;   /* #003A40 */
+    --ueh-blue-soft: 185 33% 93%;      /* #E6F2F3 — 6.46:1 w/ #005F69 */
+    --ueh-blue-border: 186 35% 58%;    /* #6DB2BA — soft calm hover edge */
+
+    --ueh-orange: 19 88% 57%;          /* #F26F33 — dot / pin / underline accent */
+    --ueh-orange-text: 19 85% 39%;     /* #B5430F — 5.00:1 WCAG AA on #FFF0E8 */
+    --ueh-orange-soft: 21 100% 95%;    /* #FFF0E8 */
+
+    /* 60% Calm Neutral Surfaces (inspired by AppCloner-main) */
+    --background: 228 24% 96%;         /* #F2F3F7 */
+    --foreground: 222 47% 11%;         /* #0F172A — 17.85:1 on white */
+    --surface: 0 0% 100%;              /* #FFFFFF */
+    --surface-recessed: 218 29% 95%;   /* #EEF1F6 */
+    --surface-hover: 220 26% 92%;      /* #E4E8F0 */
+    --surface-elevated: 0 0% 100%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --card-border-hover: 186 35% 58%;  /* #6DB2BA */
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 47% 11%;
+
+    --primary: 186 100% 21%;           /* #005F69 */
+    --primary-hover: 186 100% 16%;     /* #004B53 */
+    --primary-active: 186 100% 13%;
+    --primary-soft: 185 33% 93%;       /* #E6F2F3 */
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 218 29% 95%;          /* #EEF1F6 */
+    --secondary-foreground: 222 47% 11%;
+
+    --muted: 218 29% 95%;
+    --muted-foreground: 212 16% 38%;   /* #526071 — 6.42:1 on white */
+
+    --accent: 185 33% 93%;             /* #E6F2F3 */
+    --accent-foreground: 186 100% 21%; /* #005F69 */
+
+    --destructive: 3 100% 59%;         /* #FF3B30 */
+    --destructive-soft: 0 93% 94%;     /* #FEE2E2 */
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 160 61% 30%;            /* #1E7A5C — 4.65:1 on #E6F4EF */
+    --success-soft: 159 37% 93%;       /* #E6F4EF */
+    --success-foreground: 0 0% 100%;
+
+    --warning: 40 100% 30%;            /* #9A6600 — 4.52:1 on #FDF5E2 */
+    --warning-soft: 42 87% 94%;        /* #FDF5E2 */
+    --warning-foreground: 0 0% 100%;
+
+    --info: 186 100% 21%;
+    --info-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;             /* #E5E7EB */
+    --border-soft: 220 20% 94%;        /* #EEF0F4 */
+    --input: 218 22% 89%;              /* #DCE1EA */
+    --ring: 186 100% 21%;
+
+    /* Browser-style attached tab strip */
+    --tab-strip: 217 34% 92%;          /* #E3EBF6 — cool calm strip like Chrome */
+    --tab-active: 0 0% 100%;           /* #FFFFFF — seamless active tab */
+
+    /* Subtle glass strictly for overlaid popovers / drawers */
+    --glass-bg: rgba(255, 255, 255, 0.94);
+    --glass-bg-strong: rgba(255, 255, 255, 0.98);
+    --glass-border: rgba(15, 23, 42, 0.08);
+  }
+
+  .dark {
+    /* UEH Brand Core (Dark Mode — high legibility, low eye fatigue) */
+    --ueh-blue: 186 52% 50%;           /* #3BB5C2 — 6.95:1 on #1C1C1E */
+    --ueh-blue-hover: 186 55% 58%;     /* #55C4D0 */
+    --ueh-blue-active: 186 52% 44%;
+    --ueh-blue-soft: 189 37% 13%;      /* #152A2E */
+    --ueh-blue-border: 186 52% 45%;
+
+    --ueh-orange: 20 89% 65%;          /* #F58B55 — 7.05:1 on #1C1C1E */
+    --ueh-orange-text: 20 89% 65%;
+    --ueh-orange-soft: 18 36% 15%;     /* #332018 */
+
+    /* 60% Calm Obsidian-Charcoal Surfaces (inspired by AppCloner-main Dark) */
+    --background: 228 11% 9%;          /* #141519 */
+    --foreground: 240 12% 96%;         /* #F2F2F7 — 15.25:1 on #1C1C1E */
+    --surface: 240 3% 11%;             /* #1C1C1E */
+    --surface-recessed: 240 2% 18%;    /* #2C2C2E */
+    --surface-hover: 240 2% 23%;       /* #38383C */
+    --surface-elevated: 223 10% 15%;   /* #222429 */
+
+    --card: 240 3% 11%;                /* #1C1C1E */
+    --card-foreground: 240 12% 96%;
+    --card-border-hover: 186 52% 50%;
+
+    --popover: 223 10% 14%;
+    --popover-foreground: 240 12% 96%;
+
+    --primary: 186 52% 50%;            /* #3BB5C2 */
+    --primary-hover: 186 55% 58%;
+    --primary-active: 186 52% 44%;
+    --primary-soft: 189 37% 13%;       /* #152A2E */
+    --primary-foreground: 190 36% 7%;  /* #0B1517 — 7.56:1 on #3BB5C2 */
+
+    --secondary: 240 2% 18%;           /* #2C2C2E */
+    --secondary-foreground: 240 12% 96%;
+
+    --muted: 240 2% 18%;
+    --muted-foreground: 218 14% 70%;   /* #A8B0BE — 7.79:1 on #1C1C1E */
+
+    --accent: 189 37% 13%;
+    --accent-foreground: 186 52% 55%;
+
+    --destructive: 3 100% 61%;         /* #FF453A */
+    --destructive-soft: 357 31% 15%;   /* #341B1C */
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 135 63% 50%;            /* #30D158 — 7.27:1 on #162D1E */
+    --success-soft: 137 34% 13%;       /* #162D1E */
+    --success-foreground: 137 34% 8%;
+
+    --warning: 36 100% 65%;            /* #FFB84D — 8.82:1 on #302410 */
+    --warning-soft: 38 50% 13%;        /* #302410 */
+    --warning-foreground: 38 50% 8%;
+
+    --info: 186 52% 50%;
+    --info-foreground: 190 36% 7%;
+
+    --border: 227 9% 19%;              /* #2C2E35 */
+    --border-soft: 225 10% 16%;        /* #25272D */
+    --input: 240 2% 23%;               /* #3A3A3C */
+    --ring: 186 52% 50%;
+
+    /* Browser-style attached tab strip (Dark) */
+    --tab-strip: 228 11% 9%;           /* #141519 */
+    --tab-active: 240 3% 15%;          /* #252528 */
+
+    --glass-bg: rgba(28, 28, 30, 0.94);
+    --glass-bg-strong: rgba(28, 28, 30, 0.98);
+    --glass-border: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  .font-heading {
+    font-family: "Be Vietnam Pro", "Inter", sans-serif;
+    letter-spacing: -0.015em;
+  }
+}
+
+/* Restrained hairline accent under internal page titles */
+.ueh-underline {
+  height: 2px;
+  width: 28px;
+  border-radius: 9999px;
+  background-color: hsl(var(--primary) / 0.55);
+}
+
+/* Chrome-style attached active tab with concave bottom corner fillets */
+.oneueh-tab-strip {
+  background-color: hsl(var(--tab-strip));
+  box-shadow: inset 0 -1px 0 hsl(var(--border));
+}
+
+.oneueh-tab-active {
+  background-color: hsl(var(--tab-active));
+  border-radius: 10px 10px 0 0;
+  position: relative;
+  z-index: 10;
+}
+
+.oneueh-tab-active::before,
+.oneueh-tab-active::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+}
+
+.oneueh-tab-active::before {
+  left: -10px;
+  background: radial-gradient(circle at 0 0, transparent 9.5px, hsl(var(--tab-active)) 10px);
+}
+
+.oneueh-tab-active::after {
+  right: -10px;
+  background: radial-gradient(circle at 10px 0, transparent 9.5px, hsl(var(--tab-active)) 10px);
+}
+
+/* Calm surface helpers */
+.glass-surface {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-color: var(--glass-border);
+}
+
+.glass-surface-strong {
+  background-color: var(--glass-bg-strong);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: var(--glass-border);
+}
+
+/* Slim Apple HIG / AppCloner scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+/* Minimal Sonner toast styling */
+[data-sonner-toaster] {
+  --normal-bg: hsl(var(--surface));
+  --normal-border: hsl(var(--border));
+  --normal-text: hsl(var(--foreground));
+}
+
+[data-sonner-toast] {
+  border-radius: 12px !important;
+  padding: 0.75rem 1rem !important;
+  font-family: inherit !important;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+}
+
+[data-sonner-toast]:not([data-type="error"]) {
+  background: var(--normal-bg) !important;
+  color: var(--normal-text) !important;
+  border: 1px solid var(--normal-border) !important;
+}
+
+[data-sonner-toast][data-type="error"] {
+  background: #ff3b30 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 59, 48, 0.3) !important;
+}
+
+[data-sonner-toast][data-type="error"] [data-title],
+[data-sonner-toast][data-type="error"] [data-description],
+[data-sonner-toast][data-type="error"] [data-icon],
+[data-sonner-toast][data-type="error"] [data-close-button] {
+  color: #ffffff !important;
+}
+
+[data-sonner-toast][data-type="success"] [data-icon] {
+  color: hsl(var(--success)) !important;
+}
+
+[data-sonner-toast][data-type="warning"] [data-icon] {
+  color: hsl(var(--warning)) !important;
+}
+
+[data-sonner-toast][data-type="info"] [data-icon] {
+  color: hsl(var(--primary)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+input,
+textarea,
+[data-selectable="true"] {
+  user-select: text;
+}

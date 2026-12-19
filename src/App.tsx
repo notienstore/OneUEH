@@ -1,0 +1,391 @@
+import React from "react";
+import { Loader2, ExternalLink } from "lucide-react";
+import { Toaster, toast } from "sonner";
+import { AdaptiveRail } from "@/app/AdaptiveRail";
+import { CategoryDrawer } from "@/app/CategoryDrawer";
+import { TitleBar } from "@/app/TitleBar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AppLockScreen } from "@/features/auth/AppLockScreen";
+import { NewTabView } from "@/features/browser/NewTabView";
+import { CommandPalette } from "@/features/command-palette/CommandPalette";
+import { ContactsView } from "@/features/contacts/ContactsView";
+import { DownloadsView } from "@/features/downloads/DownloadsView";
+import { LoginHubView } from "@/features/auth/LoginHubView";
+import { HomeDashboard } from "@/features/launcher/HomeDashboard";
+import { CustomLinkDialog } from "@/features/personalize/CustomLinkDialog";
+import { PersonalizeView } from "@/features/personalize/PersonalizeView";
+import { SettingsView } from "@/features/settings/SettingsView";
+import {
+  ipcGetAppLockStatus,
+  ipcOpenDownloadedFile,
+  ipcSetOverlayHidden,
+  ipcUpdateLayoutInsets,
+  isTauri,
+  onAuthStatus,
+  onDownloadEvent,
+  onShellShortcut,
+  onTabMeta,
+  type AppLockStatus,
+} from "@/lib/tauriApi";
+import { flushPendingSave, useAppStore } from "@/store/useAppStore";
+import { checkForAppUpdate, openUpdateDownload } from "@/lib/updater";
+
+export function App() {
+  const {
+    initialized,
+    config,
+    route,
+    tabs,
+    activeTabId,
+    commandOpen,
+    customLinkModal,
+    drawerOpen,
+    topAutoHidden,
+    zenMode,
+    init,
+    applyTabMeta,
+    applyAuthStatus,
+    setCommandOpen,
+    setRoute,
+    closeTab,
+    tabReload,
+    toggleRailCollapsed,
+    toggleTopAutoHidden,
+    toggleZenMode,
+    setZenMode,
+    openActiveExternal,
+  } = useAppStore();
+
+  const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
+
+  // Initialize config & App Lock status from Rust, plus silent update check
+  React.useEffect(() => {
+    void init();
+    void ipcGetAppLockStatus().then(setLockStatus);
+    const t = window.setTimeout(() => {
+      void checkForAppUpdate()
+        .then((res) => {
+          if (res.hasUpdate) {
+            toast.info(`Đã có phiên bản mới OneUEH v${res.latestVersion}`, {
+              duration: 8000,
+              action: {
+                label: "Tải về",
+                onClick: () => void openUpdateDownload(res),
+              },
+            });
+          }
+        })
+        .catch(() => {
+          // ignore offline / rate-limit errors silently on startup
+        });
+    }, 3500);
+    return () => window.clearTimeout(t);
+  }, [init]);
+
+  const isLocked = !!lockStatus && lockStatus.enabled && !lockStatus.unlocked;
+
+  // Apply light/dark/system theme class
+  React.useEffect(() => {
+    const theme = config.preferences.theme;
+    const root = document.documentElement;
+    const apply = (dark: boolean) => root.classList.toggle("dark", dark);
+
+    if (theme === "dark") {
+      apply(true);
+      return;
+    }
+    if (theme === "light") {
+      apply(false);
+      return;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    apply(mq.matches);
+    const handler = (e: MediaQueryListEvent) => apply(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, [config.preferences.theme]);
+
+  // Subscribe to Rust events (tab metadata, downloads, focused shortcuts)
+  React.useEffect(() => {
+    const unlisteners: Array<() => void> = [];
+
+    void onTabMeta((ev) => applyTabMeta(ev)).then((fn) => unlisteners.push(fn));
+    void onAuthStatus((ev) => applyAuthStatus(ev)).then((fn) => unlisteners.push(fn));
+
+    void onDownloadEvent((ev) => {
+      useAppStore.getState().recordDownloadEvent(ev);
+      const showToast = useAppStore.getState().config.preferences.showDownloadToast ?? true;
+      if (!showToast) return;
+      if (ev.status === "started") {
+        toast.info(`Đang tải xuống: ${ev.fileName}`, {
+          action: {
+            label: "Xem",
+            onClick: () => useAppStore.getState().setRoute("downloads"),
+          },
+        });
+      } else if (ev.status === "finished") {
+        toast.success(`Đã tải xong: ${ev.fileName}`, {
+          action: ev.path
+            ? {
+                label: "Mở tệp",
+                onClick: () => void ipcOpenDownloadedFile(ev.path!),
+              }
+            : {
+                label: "Xem tải xuống",
+                onClick: () => useAppStore.getState().setRoute("downloads"),
+              },
+        });
+      } else {
+        toast.error(`Tải thất bại: ${ev.fileName}`);
+      }
+    }).then((fn) => unlisteners.push(fn));
+
+    const handleAction = (action: string) => {
+      if (isLocked) return;
+      const s = useAppStore.getState();
+      switch (action) {
+        case "command-palette":
+          s.setCommandOpen(!s.commandOpen);
+          break;
+        case "new-home":
+          s.setRoute("home");
+          break;
+        case "close-tab":
+          if (s.route === "tab" && s.activeTabId) void s.closeTab(s.activeTabId);
+          break;
+        case "open-settings":
+          s.setRoute("settings");
+          break;
+        case "toggle-rail":
+          s.toggleRailCollapsed();
+          break;
+        case "toggle-top":
+          s.toggleTopAutoHidden();
+          break;
+        case "reload-tab":
+          if (s.route === "tab") s.tabReload();
+          break;
+        case "toggle-zen":
+          if (s.route === "tab") s.toggleZenMode();
+          break;
+      }
+    };
+
+    void onShellShortcut(handleAction).then((fn) => unlisteners.push(fn));
+
+    // Also handle keyboard shortcuts directly inside shell webview (for browser preview & shell focus)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isLocked) return;
+      if (e.key === "Escape" && useAppStore.getState().zenMode) {
+        setZenMode(false);
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCommandOpen(!commandOpen);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        setRoute("home");
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "w") {
+        e.preventDefault();
+        if (route === "tab" && activeTabId) void closeTab(activeTabId);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === ",") {
+        e.preventDefault();
+        setRoute("settings");
+      } else if (e.altKey && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        toggleRailCollapsed();
+      } else if (e.altKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        toggleTopAutoHidden();
+      } else if (e.key === "F11" && route === "tab") {
+        e.preventDefault();
+        toggleZenMode();
+      } else if (e.key === "F5" && route === "tab") {
+        e.preventDefault();
+        tabReload();
+      }
+    };
+    const handleBeforeUnload = () => {
+      flushPendingSave();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      unlisteners.forEach((fn) => fn());
+    };
+  }, [
+    applyTabMeta,
+    applyAuthStatus,
+    activeTabId,
+    closeTab,
+    commandOpen,
+    route,
+    setCommandOpen,
+    setRoute,
+    setZenMode,
+    tabReload,
+    toggleRailCollapsed,
+    toggleTopAutoHidden,
+    toggleZenMode,
+    zenMode,
+    isLocked,
+  ]);
+
+  const mainRef = React.useRef<HTMLElement | null>(null);
+  const activeTab = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
+  const isNewTabActive = route === "tab" && activeTab?.url === "oneueh://newtab";
+  const overlayHidden =
+    !lockStatus ||
+    isLocked ||
+    route !== "tab" ||
+    isNewTabActive ||
+    commandOpen ||
+    customLinkModal.open;
+
+  // Single source of truth for child WebView2 visibility (prevents ghost webviews over Home/modals)
+  React.useEffect(() => {
+    void ipcSetOverlayHidden(overlayHidden);
+  }, [overlayHidden]);
+
+  // Measure actual <main> bounding box and keep child WebView2 pixel-locked across rail collapse,
+  // drawer toggles, compactRail changes, window maximize/resize, and Windows DPI scaling.
+  // Dedup happens inside ipcUpdateLayoutInsets so zero redundant SetBounds calls ever occur.
+  React.useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    let rafId: number | null = null;
+    const pushBounds = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      void ipcUpdateLayoutInsets({
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        right: 0,
+        bottom: 0,
+      });
+    };
+    pushBounds();
+    const ro = new ResizeObserver(() => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(pushBounds);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [
+    zenMode,
+    route,
+    drawerOpen,
+    topAutoHidden,
+    isLocked,
+    config.preferences.railExpanded,
+    config.preferences.compactRail,
+  ]);
+
+  if (!lockStatus) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (isLocked) {
+    return (
+      <TooltipProvider delayDuration={260}>
+        <AppLockScreen
+          initialCooldownSecs={lockStatus?.cooldownSecs ?? 0}
+          onUnlocked={(status) => setLockStatus(status)}
+        />
+        <Toaster position="bottom-right" richColors closeButton />
+      </TooltipProvider>
+    );
+  }
+
+  return (
+    <TooltipProvider delayDuration={260}>
+      <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+        <AdaptiveRail />
+
+        <div className="flex flex-1 min-w-0 flex-col h-full overflow-hidden">
+          <TitleBar />
+
+          <div className="flex flex-1 min-h-0 overflow-hidden relative">
+            <CategoryDrawer />
+
+            <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-hidden relative bg-background">
+            {!initialized ? (
+              <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                Đang khởi tạo OneUEH...
+              </div>
+            ) : route === "home" ? (
+              <HomeDashboard />
+            ) : route === "contacts" ? (
+              <ContactsView />
+            ) : route === "downloads" ? (
+              <DownloadsView />
+            ) : route === "login" ? (
+              <LoginHubView />
+            ) : route === "personalize" ? (
+              <PersonalizeView />
+            ) : route === "settings" ? (
+              <SettingsView />
+            ) : isNewTabActive && activeTab ? (
+              <NewTabView tabId={activeTab.id} />
+            ) : (
+              /* Tab backdrop visible behind/while child WebView2 mounts (or in web preview) */
+              <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+                {activeTab ? (
+                  <>
+                    {activeTab.loading ? (
+                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                    ) : (
+                      <ExternalLink className="h-6 w-6 text-primary/70" />
+                    )}
+                    <div className="space-y-1">
+                      <p className="font-heading text-base font-bold text-foreground">
+                        {isTauri()
+                          ? `Đang mở ${activeTab.title}...`
+                          : `Chế độ xem trước web — ${activeTab.title}`}
+                      </p>
+                      <p className="text-xs font-mono text-muted-foreground">
+                        {activeTab.url}
+                      </p>
+                      {!isTauri() && (
+                        <p className="text-xs text-muted-foreground max-w-md pt-1">
+                          Trong bản desktop Tauri v2, trang này hiển thị trực tiếp bên trong khung WebView2 dùng chung cookie SSO.
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={openActiveExternal}
+                      className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-primary-soft px-4 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+                    >
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      Mở bằng trình duyệt ngoài
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            )}
+            </main>
+          </div>
+        </div>
+
+        <CommandPalette />
+        <CustomLinkDialog />
+        <Toaster position="bottom-right" richColors closeButton />
+      </div>
+    </TooltipProvider>
+  );
+}
+
+export default App;
