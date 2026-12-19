@@ -15,6 +15,7 @@ import { HomeDashboard } from "@/features/launcher/HomeDashboard";
 import { CustomLinkDialog } from "@/features/personalize/CustomLinkDialog";
 import { PersonalizeView } from "@/features/personalize/PersonalizeView";
 import { SettingsView } from "@/features/settings/SettingsView";
+import { UpdateGateScreen } from "@/features/update/UpdateGateScreen";
 import {
   ipcGetAppLockStatus,
   ipcOpenDownloadedFile,
@@ -28,7 +29,7 @@ import {
   type AppLockStatus,
 } from "@/lib/tauriApi";
 import { flushPendingSave, useAppStore } from "@/store/useAppStore";
-import { checkForAppUpdate, openUpdateDownload } from "@/lib/updater";
+import { checkForAppUpdate, type UpdateInfo } from "@/lib/updater";
 
 export function App() {
   const {
@@ -57,8 +58,9 @@ export function App() {
   } = useAppStore();
 
   const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
+  const [mandatoryUpdate, setMandatoryUpdate] = React.useState<UpdateInfo | null>(null);
 
-  // Initialize config & App Lock status from Rust, plus silent update check
+  // Initialize config & App Lock status from Rust, plus mandatory update check
   React.useEffect(() => {
     void init();
     void ipcGetAppLockStatus().then(setLockStatus);
@@ -66,19 +68,13 @@ export function App() {
       void checkForAppUpdate()
         .then((res) => {
           if (res.hasUpdate) {
-            toast.info(`Đã có phiên bản mới OneUEH v${res.latestVersion}`, {
-              duration: 8000,
-              action: {
-                label: "Tải về",
-                onClick: () => void openUpdateDownload(res),
-              },
-            });
+            setMandatoryUpdate(res);
           }
         })
         .catch(() => {
           // ignore offline / rate-limit errors silently on startup
         });
-    }, 3500);
+    }, 1800);
     return () => window.clearTimeout(t);
   }, [init]);
 
@@ -241,6 +237,7 @@ export function App() {
   const overlayHidden =
     !lockStatus ||
     isLocked ||
+    !!mandatoryUpdate ||
     route !== "tab" ||
     isNewTabActive ||
     commandOpen ||
@@ -293,6 +290,15 @@ export function App() {
       <div className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
       </div>
+    );
+  }
+
+  if (mandatoryUpdate) {
+    return (
+      <TooltipProvider delayDuration={260}>
+        <UpdateGateScreen update={mandatoryUpdate} />
+        <Toaster position="bottom-right" richColors closeButton />
+      </TooltipProvider>
     );
   }
 

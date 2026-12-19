@@ -9,7 +9,7 @@ use crate::webview_manager::{
 };
 use serde::Serialize;
 use std::fs;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
 #[derive(Debug, Serialize)]
@@ -350,6 +350,126 @@ pub async fn window_close(
     // Gracefully close child WebView2 tabs and wait briefly so Chromium flushes persistent cookies to disk
     mgr.close_all_tabs();
     tokio::time::sleep(std::time::Duration::from_millis(260)).await;
+    app.exit(0);
+    Ok(())
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProgressEvent {
+    pub stage: String, // "downloading" | "verifying" | "installing" | "error"
+    pub message: String,
+}
+
+fn is_allowed_update_url(raw: &str) -> bool {
+    let Ok(parsed) = url::Url::parse(raw.trim()) else {
+        return false;
+    };
+    if parsed.scheme() != "https" {
+        return false;
+    }
+    let Some(host) = parsed.host_str().map(|h| h.to_ascii_lowercase()) else {
+        return false;
+    };
+    matches!(
+        host.as_str(),
+        "github.com"
+            | "objects.githubusercontent.com"
+            | "release-assets.githubusercontent.com"
+    )
+}
+
+#[tauri::command]
+pub async fn download_and_install_update(
+    app: AppHandle,
+    version: String,
+    download_url: String,
+) -> Result<(), String> {
+    if !is_allowed_update_url(&download_url) {
+        return Err("Liên kết cập nhật không hợp lệ (chỉ cho phép HTTPS từ GitHub Releases).".to_string());
+    }
+    let clean_ver: String = version
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '.')
+        .collect();
+    if clean_ver.is_empty() {
+        return Err("Số phiên bản cập nhật không hợp lệ.".to_string());
+    }
+
+    let _ = app.emit(
+        "update-progress",
+        UpdateProgressEvent {
+            stage: "downloading".to_string(),
+            message: format!("Đang tải OneUEH v{clean_ver}..."),
+        },
+    );
+
+    let temp_dir = std::env::temp_dir();
+    let installer_path = temp_dir.join(format!("OneUEH_{clean_ver}_x64-setup.exe"));
+    let dest_str = installer_path.to_string_lossy().to_string();
+    let url_clone = download_url.clone();
+
+    let dl_res = tauri::async_runtime::spawn_blocking(move || {
+        #[cfg(target_os = "windows")]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            let status = std::process::Command::new("curl.exe")
+                .args(["-L", "--fail", "--silent", "--show-error", "--max-time", "300", "-o", &dest_str, &url_clone])
+                .creation_flags(CREATE_NO_WINDOW)
+                .output()
+                .map_err(|e| format!("Không gọi được curl.exe: {e}"))?;
+            if !status.status.success() {
+                let stderr = String::from_utf8_lossy(&status.stderr);
+                return Err(format!("Tải bản cập nhật thất bại: {}", stderr.trim()));
+            }
+            let meta = std::fs::metadata(&dest_str)
+                .map_err(|e| format!("Không tìm thấy tệp vừa tải: {e}"))?;
+            if meta.len() < 100_000 {
+                return Err("Tệp cập nhật tải về không đầy đủ.".to_string());
+            }
+            Ok(())
+        }
+        #[cfg(not(target_os = "windows"))]
+        {
+            let _ = (&dest_str, &url_clone);
+            Err("Tự cài đặt trong app hiện chỉ hỗ trợ Windows.".to_string())
+        }
+    })
+    .await
+    .map_err(|_| "Lỗi tiến trình tải cập nhật.".to_string())?;
+
+    if let Err(err) = dl_res {
+        let _ = app.emit(
+            "update-progress",
+            UpdateProgressEvent {
+                stage: "error".to_string(),
+                message: err.clone(),
+            },
+        );
+        return Err(err);
+    }
+
+    let _ = app.emit(
+        "update-progress",
+        UpdateProgressEvent {
+            stage: "installing".to_string(),
+            message: "Đang khởi chạy trình cài đặt...".to_string(),
+        },
+    );
+
+    // Flush child WebView2 tabs cleanly so Cookies & Login Data are preserved across upgrade
+    app.state::<WebviewManagerState>().close_all_tabs();
+    tokio::time::sleep(std::time::Duration::from_millis(260)).await;
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new(&installer_path)
+            .arg("/S")
+            .spawn()
+            .map_err(|e| format!("Không thể khởi chạy bộ cài: {e}"))?;
+    }
+
     app.exit(0);
     Ok(())
 }

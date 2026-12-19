@@ -33,6 +33,11 @@ export interface AuthStatusEvent {
   tabId: string;
 }
 
+export interface UpdateProgressEvent {
+  stage: "downloading" | "verifying" | "installing" | "error";
+  message: string;
+}
+
 export interface AuthSessionCheckResult {
   ueh: boolean;
   google: boolean;
@@ -283,6 +288,16 @@ export async function ipcWindowClose(forceQuit = false): Promise<void> {
   return invoke<void>("window_close", { forceQuit });
 }
 
+export async function ipcDownloadAndInstallUpdate(
+  version: string,
+  downloadUrl: string
+): Promise<void> {
+  if (!isTauri()) {
+    throw new Error("Cập nhật trực tiếp chỉ hoạt động trên bản desktop Windows.");
+  }
+  return invoke<void>("download_and_install_update", { version, downloadUrl });
+}
+
 export async function onTabMeta(cb: (e: TabMetaEvent) => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen<TabMetaEvent>("tab-meta", (ev) => cb(ev.payload));
@@ -306,4 +321,11 @@ export async function onWindowMaximized(cb: (maximized: boolean) => void): Promi
 export async function onAuthStatus(cb: (e: AuthStatusEvent) => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen<AuthStatusEvent>("auth-status", (ev) => cb(ev.payload));
+}
+
+export async function onUpdateProgress(
+  cb: (e: UpdateProgressEvent) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<UpdateProgressEvent>("update-progress", (ev) => cb(ev.payload));
 }

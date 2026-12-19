@@ -228,6 +228,7 @@ pub fn run() {
             commands::window_toggle_maximize,
             commands::window_is_maximized,
             commands::window_close,
+            commands::download_and_install_update,
         ])
         .run(tauri::generate_context!())
         .expect("Lỗi khi khởi chạy ứng dụng OneUEH");
