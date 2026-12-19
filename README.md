@@ -14,7 +14,9 @@
   - `UEH Blue`: `#005F69` (Light, tương phản `7.39:1` trên nền trắng) / `#3BB5C2` (Dark, `6.58:1`)
   - `UEH Orange`: `#F26F33` (chấm/icon đồ họa) & `#C94E16` (chữ/CTA nền sáng, đạt chuẩn WCAG AA `4.58:1`) / `#F58B55` (Dark, `6.68:1`)
 
-## Tính năng nổi bật (v1.3.4)
+## Tính năng nổi bật (v1.3.5)
+- **Giao diện header gọn hơn:** bỏ chip *“Cần đăng nhập”* trên thanh tiêu đề khi chưa login.
+- **Dropdown tải xuống kiểu Chrome & Auto-Update:** popover tải nhanh 5 tệp gần nhất trên thanh tiêu đề, tự kiểm tra bản mới qua Supabase (`app_releases`) / GitHub Releases.
 - **Danh bạ liên hệ phòng ban UEH (`Liên hệ phòng ban`):** tổng hợp 16 đơn vị, ban chức năng, trường thành viên & UEH Mekong từ trang công khai `ueh.edu.vn` / `isb.edu.vn` kèm tổng đài `(028) 7306 1976`, số máy nhánh (`ext`), email, địa chỉ và lãnh đạo/chuyên viên phụ trách đã công bố. Hỗ trợ tìm kiếm không dấu, lọc tab gạch chân và nhấn để sao chép nhanh — trình bày phân tầng chữ màu thương hiệu UEH, không lạm dụng chip box.
 - **Quản lý tải xuống (`Tải xuống`):** nút tải trên thanh tiêu đề (chấm trạng thái khi đang tải/hoàn tất), trang lịch sử tải tệp (tên, dung lượng, nguồn, *Mở tệp*, *Mở thư mục*, *Xóa lịch sử*) và cài đặt tải cơ bản (chọn thư mục lưu, bật/tắt thông báo góc, tự mở thư mục khi xong).
 - **Hướng dẫn thi trực tuyến (`thitructuyen.ueh.edu.vn`):** mở thẳng trong tab nội bộ OneUEH thay vì bật ra trình duyệt ngoài.
@@ -81,7 +83,7 @@ npm run tauri:dev
 
 # Đóng gói bộ cài NSIS (.exe)
 npm run tauri:build
-# Output: src-tauri/target/release/bundle/nsis/OneUEH_1.3.4_x64-setup.exe
+# Output: src-tauri/target/release/bundle/nsis/OneUEH_1.3.5_x64-setup.exe
 ```
 
 > **Lưu ý SmartScreen:** Bản MVP nội bộ chưa ký chứng chỉ số (EV Code Signing), vì vậy Windows Defender SmartScreen có thể hiện cảnh báo *More info → Run anyway* khi cài lần đầu. Vui lòng đối chiếu mã checksum SHA-256 đi kèm bản phát hành.

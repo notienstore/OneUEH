@@ -53,7 +53,6 @@ export function TitleBar() {
     config,
     topAutoHidden,
     zenMode,
-    authBannerTabId,
     downloads,
     hasUnreadDownload,
     setRoute,
@@ -127,11 +126,6 @@ export function TitleBar() {
               ? "Cài đặt ứng dụng"
               : "Không gian UEH";
   const activeDownloadCount = downloads.filter((d) => d.status === "started").length;
-  const showLoginHint =
-    route === "tab" &&
-    activeTab &&
-    authBannerTabId === activeTab.id &&
-    config.auth.autoDetectBanner;
 
   return (
     <header
@@ -265,19 +259,8 @@ export function TitleBar() {
         )}
       </div>
 
-      {/* Right: bare auth hint / domain / quick tools / window controls */}
+      {/* Right: domain / quick tools / window controls */}
       <div className="flex items-center gap-0.5 shrink-0 h-full">
-        {showLoginHint && (
-          <button
-            type="button"
-            onClick={() => setRoute("login")}
-            className="hidden md:inline-flex items-center gap-1.5 px-2 h-6 rounded-[6px] text-[11px] font-semibold text-ueh-orange-text hover:bg-ueh-orange/10 transition-colors cursor-pointer mr-1"
-            title="Cổng này đang chuyển hướng về trang đăng nhập UEH — bấm để mở Trung tâm Đăng nhập"
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-ueh-orange shrink-0" />
-            <span>Cần đăng nhập</span>
-          </button>
-        )}
         {route === "tab" && activeTab && (
           <>
             {urlEditing ? (
