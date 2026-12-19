@@ -240,7 +240,7 @@ export function SettingsView() {
               note={
                 updateInfo?.hasUpdate
                   ? `Có bản mới v${updateInfo.latestVersion} (hiện tại v${updateInfo.currentVersion}).`
-                  : `Hiện tại: v${info?.version ?? "1.3.7"} · kiểm tra qua Supabase / GitHub.`
+                  : `Hiện tại: v${info?.version ?? "1.3.8"} · kiểm tra qua Supabase / GitHub.`
               }
             >
               <div className="flex items-center gap-2 shrink-0">
@@ -361,7 +361,7 @@ export function SettingsView() {
         {/* Quiet unboxed footer — Version, path, shortcuts, Phase 2 */}
         <footer className="space-y-1.5 px-1 pt-1 text-[11.5px] text-muted-foreground leading-relaxed">
           <p className="font-mono text-foreground/80">
-            OneUEH v{info?.version ?? "1.3.7"} · Tauri v2 · WebView2
+            OneUEH v{info?.version ?? "1.3.8"} · Tauri v2 · WebView2
           </p>
           <p>
             <strong className="font-semibold text-foreground/80">Mục đích:</strong> gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.
