@@ -294,12 +294,17 @@ export function HomeDashboard() {
               )}
             </div>
 
-            {/* 4 tiered "Bạn có biết?" cards — hierarchy via UEH brand text colors, ZERO mini chip/icon boxes */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1 w-full">
-              {DID_YOU_KNOW_CARDS.map((card) => (
+            {/* Single unified "Bạn có biết?" container divided by hairline borders (instead of 4 separate boxes) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[14px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
+              {DID_YOU_KNOW_CARDS.map((card, idx) => (
                 <article
                   key={card.num}
-                  className="flex flex-col rounded-[14px] border border-border bg-card px-5 pt-4 pb-2.5 shadow-card dark:shadow-card-dark"
+                  className={cn(
+                    "flex flex-col px-5 pt-4 pb-2.5 border-border-soft",
+                    idx < 2 && "border-b",
+                    idx === 2 && "border-b sm:border-b-0",
+                    idx % 2 === 0 && "sm:border-r"
+                  )}
                 >
                   {/* Tier 1 — Parent heading in authentic UEH Orange (`#C94E16` WCAG-AA / `#F26F33` family) */}
                   <div className="pb-2.5 border-b border-border-soft space-y-0.5">
