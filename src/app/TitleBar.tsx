@@ -80,11 +80,28 @@ export function TitleBar() {
   } = useAppStore();
 
   const [maximized, setMaximized] = React.useState(false);
-  const [urlEditing, setUrlEditing] = React.useState(false);
-  const [dragTabId, setDragTabId] = React.useState<string | null>(null);
-  const [dragOverTabId, setDragOverTabId] = React.useState<string | null>(null);
+  const [editingTabId, setEditingTabId] = React.useState<string | null>(null);
+  const [draggingTabId, setDraggingTabId] = React.useState<string | null>(null);
+  const [dragOffsetX, setDragOffsetX] = React.useState(0);
   const [urlDraft, setUrlDraft] = React.useState("");
   const urlInputRef = React.useRef<HTMLInputElement | null>(null);
+  const tabStripRef = React.useRef<HTMLDivElement | null>(null);
+  const tabRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const dragStateRef = React.useRef<{
+    tabId: string;
+    pointerId: number;
+    startX: number;
+    dragging: boolean;
+    offsetX: number;
+    lastSwapAt: number;
+  } | null>(null);
+  const suppressClickRef = React.useRef(false);
+
+  const activeTab = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
+  const activeMod = activeTab
+    ? resolveAllModules(config).find((m) => m.id === activeTab.moduleId)
+    : null;
+  const isNewTab = activeTab?.url === "oneueh://newtab";
 
   React.useEffect(() => {
     void ipcWindowIsMaximized().then(setMaximized);
@@ -94,6 +111,115 @@ export function TitleBar() {
     });
     return () => unlisten?.();
   }, []);
+
+  React.useEffect(() => {
+    setEditingTabId((prev) => (prev && prev !== activeTab?.id ? null : prev));
+    if (!editingTabId && activeTab) {
+      setUrlDraft(isNewTab ? "" : activeTab.url);
+    }
+  }, [activeTab?.id]);
+
+  React.useEffect(() => {
+    if (!editingTabId && activeTab) {
+      setUrlDraft(isNewTab ? "" : activeTab.url);
+    }
+  }, [activeTab?.url, isNewTab, editingTabId, activeTab]);
+
+  React.useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds || e.pointerId !== ds.pointerId) return;
+
+      const rawDx = e.clientX - ds.startX;
+      if (!ds.dragging) {
+        if (Math.abs(rawDx) < 4) return;
+        ds.dragging = true;
+        setDraggingTabId(ds.tabId);
+        document.body.style.cursor = "grabbing";
+        // Immediately focus the dragged tab, matching Chrome/Edge behavior
+        const current = useAppStore.getState();
+        if (current.activeTabId !== ds.tabId || current.route !== "tab") {
+          void current.activateTab(ds.tabId);
+        }
+      }
+
+      // Clamp offset visually within the tab strip container
+      let clampedDx = rawDx;
+      const stripEl = tabStripRef.current;
+      const tabEl = tabRefs.current[ds.tabId];
+      if (stripEl && tabEl) {
+        const stripRect = stripEl.getBoundingClientRect();
+        const tabRect = tabEl.getBoundingClientRect();
+        const baseLeft = tabRect.left - ds.offsetX;
+        const baseRight = tabRect.right - ds.offsetX;
+        const minDx = stripRect.left + 4 - baseLeft;
+        const maxDx = stripRect.right - 40 - baseRight;
+        clampedDx = Math.max(minDx, Math.min(maxDx, rawDx));
+      }
+
+      // Check neighbor midpoint swap (guarded briefly so React DOM order settles first)
+      const now = performance.now();
+      if (now - ds.lastSwapAt >= 48) {
+        const currentTabs = useAppStore.getState().tabs;
+        const fromIdx = currentTabs.findIndex((t) => t.id === ds.tabId);
+        if (fromIdx !== -1) {
+          if (rawDx > 0 && fromIdx < currentTabs.length - 1) {
+            const nextTab = currentTabs[fromIdx + 1];
+            const nextEl = tabRefs.current[nextTab.id];
+            if (nextEl) {
+              const nextRect = nextEl.getBoundingClientRect();
+              if (e.clientX > nextRect.left + nextRect.width / 2) {
+                reorderTabs(ds.tabId, nextTab.id);
+                ds.startX += nextRect.width;
+                ds.lastSwapAt = now;
+                clampedDx = e.clientX - ds.startX;
+              }
+            }
+          } else if (rawDx < 0 && fromIdx > 0) {
+            const prevTab = currentTabs[fromIdx - 1];
+            const prevEl = tabRefs.current[prevTab.id];
+            if (prevEl) {
+              const prevRect = prevEl.getBoundingClientRect();
+              if (e.clientX < prevRect.left + prevRect.width / 2) {
+                reorderTabs(ds.tabId, prevTab.id);
+                ds.startX -= prevRect.width;
+                ds.lastSwapAt = now;
+                clampedDx = e.clientX - ds.startX;
+              }
+            }
+          }
+        }
+      }
+
+      ds.offsetX = clampedDx;
+      setDragOffsetX(clampedDx);
+    };
+
+    const finishDrag = (e: PointerEvent) => {
+      const ds = dragStateRef.current;
+      if (!ds || e.pointerId !== ds.pointerId) return;
+      if (ds.dragging) {
+        suppressClickRef.current = true;
+        window.setTimeout(() => {
+          suppressClickRef.current = false;
+        }, 0);
+        document.body.style.cursor = "";
+        setDraggingTabId(null);
+        setDragOffsetX(0);
+      }
+      dragStateRef.current = null;
+    };
+
+    window.addEventListener("pointermove", onPointerMove);
+    window.addEventListener("pointerup", finishDrag);
+    window.addEventListener("pointercancel", finishDrag);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("pointerup", finishDrag);
+      window.removeEventListener("pointercancel", finishDrag);
+      document.body.style.cursor = "";
+    };
+  }, [reorderTabs]);
 
   if (zenMode) {
     return (
@@ -114,29 +240,20 @@ export function TitleBar() {
     );
   }
 
-  const activeTab = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
-  const activeMod = activeTab
-    ? resolveAllModules(config).find((m) => m.id === activeTab.moduleId)
-    : null;
-  const isNewTab = activeTab?.url === "oneueh://newtab";
-
-  React.useEffect(() => {
-    setUrlEditing(false);
-    setUrlDraft(activeTab && !isNewTab ? activeTab.url : "");
-  }, [activeTab?.id, activeTab?.url, isNewTab]);
-
   const routeLabel =
-    route === "contacts"
-      ? "Liên hệ phòng ban UEH"
-      : route === "downloads"
-        ? "Tải xuống"
-        : route === "login"
-          ? "Trung tâm Đăng nhập UEH"
-          : route === "personalize"
-            ? "Cá nhân hóa không gian"
-            : route === "settings"
-              ? "Cài đặt ứng dụng"
-              : "Không gian UEH";
+    route === "catalog"
+      ? "Ngăn danh mục UEH"
+      : route === "contacts"
+        ? "Liên hệ phòng ban UEH"
+        : route === "downloads"
+          ? "Tải xuống"
+          : route === "login"
+            ? "Trung tâm Đăng nhập UEH"
+            : route === "personalize"
+              ? "Cá nhân hóa không gian"
+              : route === "settings"
+                ? "Cài đặt ứng dụng"
+                : "Không gian UEH";
   const activeDownloadCount = downloads.filter((d) => d.status === "started").length;
 
   return (
@@ -207,61 +324,99 @@ export function TitleBar() {
 
         {/* Open tabs — attached white folder tab (Chrome style) with concave bottom fillets */}
         {tabs.length > 0 && (
-          <div className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full px-2.5">
+          <div
+            ref={tabStripRef}
+            className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full px-2.5"
+          >
             {tabs.map((tab, idx) => {
               const isActive = route === "tab" && activeTabId === tab.id;
+              const isDragging = draggingTabId === tab.id;
+              const isEditingUrl = editingTabId === tab.id;
               const nextIsActive =
                 route === "tab" && idx < tabs.length - 1 && activeTabId === tabs[idx + 1].id;
-              const showRightDivider = !isActive && !nextIsActive && idx < tabs.length - 1;
+              const showRightDivider =
+                !isActive && !isDragging && !nextIsActive && idx < tabs.length - 1;
               return (
                 <div
                   key={tab.id}
-                  draggable
-                  onDragStart={(e) => {
-                    setDragTabId(tab.id);
-                    e.dataTransfer.effectAllowed = "move";
-                    e.dataTransfer.setData("text/plain", tab.id);
+                  ref={(el) => {
+                    tabRefs.current[tab.id] = el;
                   }}
-                  onDragOver={(e) => {
-                    if (!dragTabId || dragTabId === tab.id) return;
-                    e.preventDefault();
-                    e.dataTransfer.dropEffect = "move";
-                    if (dragOverTabId !== tab.id) setDragOverTabId(tab.id);
+                  onPointerDown={(e) => {
+                    if (isEditingUrl || e.button !== 0) return;
+                    if ((e.target as HTMLElement).closest("button, input")) return;
+                    dragStateRef.current = {
+                      tabId: tab.id,
+                      pointerId: e.pointerId,
+                      startX: e.clientX,
+                      dragging: false,
+                      offsetX: 0,
+                      lastSwapAt: 0,
+                    };
                   }}
-                  onDragLeave={() => {
-                    if (dragOverTabId === tab.id) setDragOverTabId(null);
+                  onClick={() => {
+                    if (isEditingUrl || suppressClickRef.current) return;
+                    void activateTab(tab.id);
                   }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    const fromId = dragTabId || e.dataTransfer.getData("text/plain");
-                    if (fromId && fromId !== tab.id) reorderTabs(fromId, tab.id);
-                    setDragTabId(null);
-                    setDragOverTabId(null);
-                  }}
-                  onDragEnd={() => {
-                    setDragTabId(null);
-                    setDragOverTabId(null);
-                  }}
-                  onClick={() => void activateTab(tab.id)}
                   onDoubleClick={(e) => {
                     e.stopPropagation();
+                    if (isEditingUrl || suppressClickRef.current) return;
                     void activateTab(tab.id);
                     setUrlDraft(tab.url === "oneueh://newtab" ? "" : tab.url);
-                    setUrlEditing(true);
+                    setEditingTabId(tab.id);
                     window.setTimeout(() => urlInputRef.current?.select(), 0);
                   }}
+                  style={
+                    isDragging
+                      ? { transform: `translateX(${dragOffsetX}px)`, zIndex: 25 }
+                      : undefined
+                  }
                   className={cn(
-                    "group relative flex flex-1 max-w-[208px] min-w-[44px] items-center gap-2 px-2.5 text-[12px] transition-colors cursor-pointer select-none overflow-hidden",
+                    "group relative flex items-center gap-2 px-2.5 text-[12px] transition-all duration-150 select-none",
+                    isEditingUrl
+                      ? "flex-[2.4] min-w-[260px] max-w-[460px] cursor-text"
+                      : "flex-1 max-w-[208px] min-w-[44px]",
+                    isDragging ? "cursor-grabbing shadow-md transition-none" : !isEditingUrl && "cursor-pointer",
                     isActive
                       ? "oneueh-tab-active h-[34px] text-foreground font-semibold"
                       : "h-[30px] mb-[2px] rounded-[8px] text-muted-foreground font-medium hover:bg-foreground/[0.06] hover:text-foreground",
-                    dragTabId === tab.id && "opacity-50",
-                    dragOverTabId === tab.id && "ring-2 ring-inset ring-primary/60"
+                    isDragging && !isActive && "bg-surface/95 text-foreground"
                   )}
-                  title={`${tab.title} — ${tab.url}`}
+                  title={draggingTabId || isEditingUrl ? undefined : `${tab.title} — ${tab.url}`}
                 >
-                  <PortalIcon name={tab.icon} className="h-[15px] w-[15px] shrink-0" />
-                  <span className="truncate flex-1">{tab.title}</span>
+                  <PortalIcon name={tab.icon} className="h-[15px] w-[15px] shrink-0 pointer-events-none" />
+                  {isEditingUrl ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const val = urlDraft.trim();
+                        setEditingTabId(null);
+                        if (val) void navigateTab(tab.id, val);
+                      }}
+                      className="flex flex-1 min-w-0 items-center"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <input
+                        ref={urlInputRef}
+                        autoFocus
+                        value={urlDraft}
+                        onChange={(e) => setUrlDraft(e.target.value)}
+                        onBlur={() => setEditingTabId(null)}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") {
+                            e.stopPropagation();
+                            setEditingTabId(null);
+                            setUrlDraft(tab.url === "oneueh://newtab" ? "" : tab.url);
+                          }
+                        }}
+                        placeholder="Nhập URL hoặc tìm kiếm..."
+                        className="h-[24px] w-full min-w-0 rounded-[6px] border border-primary/70 bg-background px-2 text-[11.5px] font-mono font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+                      />
+                    </form>
+                  ) : (
+                    <span className="truncate flex-1 min-w-0 pointer-events-none">{tab.title}</span>
+                  )}
                   {tab.loading && (
                     <span className="h-1.5 w-1.5 rounded-full bg-ueh-orange animate-pulse shrink-0" />
                   )}
@@ -307,38 +462,10 @@ export function TitleBar() {
         )}
       </div>
 
-      {/* Right: domain / quick tools / window controls */}
+      {/* Right: quick tools / window controls */}
       <div className="flex items-center gap-0.5 shrink-0 h-full">
         {route === "tab" && activeTab && (
           <>
-            {urlEditing ? (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  const val = urlDraft.trim();
-                  setUrlEditing(false);
-                  if (val) void navigateTab(activeTab.id, val);
-                }}
-                className="flex items-center mr-1.5"
-              >
-                <input
-                  ref={urlInputRef}
-                  autoFocus
-                  value={urlDraft}
-                  onChange={(e) => setUrlDraft(e.target.value)}
-                  onBlur={() => setUrlEditing(false)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") {
-                      setUrlEditing(false);
-                      setUrlDraft(isNewTab ? "" : activeTab.url);
-                    }
-                  }}
-                  placeholder="Nhập URL hoặc tìm kiếm..."
-                  className="h-[26px] w-[260px] lg:w-[340px] rounded-[7px] border border-primary bg-surface px-2.5 text-[11.5px] font-mono text-foreground outline-none"
-                />
-              </form>
-            ) : null}
-
             {activeMod && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -436,11 +563,7 @@ export function TitleBar() {
             data-tour="titlebar-downloads"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              const w = 320;
-              const h = 340;
-              const x = Math.round(window.screenX + rect.right - w);
-              const y = Math.round(window.screenY + rect.bottom + 6);
-              void ipcOpenFloatingPopup("downloads", x, y, w, h);
+              void ipcOpenFloatingPopup("downloads", rect.right, rect.bottom, 320, 340, true);
             }}
             className={cn(
               "relative flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer",
@@ -613,11 +736,7 @@ export function TitleBar() {
             type="button"
             onClick={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
-              const w = 244;
-              const h = 96;
-              const x = Math.round(window.screenX + rect.right - w);
-              const y = Math.round(window.screenY + rect.bottom + 6);
-              void ipcOpenFloatingPopup("menu", x, y, w, h);
+              void ipcOpenFloatingPopup("menu", rect.right, rect.bottom, 244, 96, true);
             }}
             className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors cursor-pointer"
             title="Tiện ích mở rộng & AdGuard"

@@ -80,7 +80,6 @@ export function HomeDashboard() {
     openModule,
     activateTab,
     openNewBrowserTab,
-    setDrawerOpen,
     openCustomLinkModal,
   } = useAppStore();
 
@@ -164,7 +163,7 @@ export function HomeDashboard() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Tìm nhanh ${catalogVisibleModules.length} cổng...`}
-              className="flex h-9 w-full rounded-[9px] border border-border bg-surface pl-9 pr-8 text-[12.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-ring/15 transition-colors"
+              className="flex h-9 w-full rounded-[4px] border border-border bg-surface pl-9 pr-8 text-[12.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-colors"
             />
             {searchQuery && (
               <button
@@ -291,7 +290,7 @@ export function HomeDashboard() {
             </div>
 
             {/* Single unified "Bạn có biết?" container divided by hairline borders (instead of 4 separate boxes) */}
-            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[14px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
+            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[8px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
               {DID_YOU_KNOW_CARDS.map((card, idx) => (
                 <article
                   key={card.num}
@@ -390,7 +389,7 @@ export function HomeDashboard() {
           <footer className="flex flex-wrap items-center justify-between gap-3 pt-3.5 border-t border-border-soft text-[12px] text-muted-foreground">
             <button
               type="button"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => setRoute("catalog")}
               className="inline-flex items-center gap-1.5 font-medium text-foreground/80 hover:text-primary transition-colors cursor-pointer"
             >
               <span>Xem đủ {catalogVisibleModules.length} cổng trong Ngăn danh mục</span>

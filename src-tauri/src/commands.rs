@@ -454,13 +454,13 @@ pub async fn download_and_install_update(
         "update-progress",
         UpdateProgressEvent {
             stage: "installing".to_string(),
-            message: "Đang khởi chạy trình cài đặt...".to_string(),
+            message: "Đang mở trình cập nhật — vui lòng không mở lại app…".to_string(),
         },
     );
 
     // Flush child WebView2 tabs cleanly so Cookies & Login Data are preserved across upgrade
     app.state::<WebviewManagerState>().close_all_tabs();
-    tokio::time::sleep(std::time::Duration::from_millis(260)).await;
+    tokio::time::sleep(std::time::Duration::from_millis(320)).await;
 
     #[cfg(target_os = "windows")]
     {
@@ -468,16 +468,209 @@ pub async fn download_and_install_update(
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         let current_exe = std::env::current_exe()
             .map_err(|e| format!("Không xác định được đường dẫn ứng dụng: {e}"))?;
-        let ps_script = format!(
-            "Start-Sleep -Milliseconds 400; Start-Process -FilePath '{}' -ArgumentList '/S' -Wait; Start-Process -FilePath '{}'",
-            installer_path.to_string_lossy().replace('\'', "''"),
-            current_exe.to_string_lossy().replace('\'', "''")
+        let old_pid = std::process::id();
+        let escaped_installer = installer_path.to_string_lossy().replace('\'', "''");
+        let escaped_exe = current_exe.to_string_lossy().replace('\'', "''");
+        let escaped_ver = clean_ver.replace('\'', "''");
+
+        // Write a UTF-8-with-BOM PowerShell WinForms splash helper so the user always sees
+        // a clean live update window during silent NSIS install & auto-relaunch (no blank gap).
+        let script_path = temp_dir.join(format!("oneueh_update_splash_{escaped_ver}.ps1"));
+        let escaped_script = script_path.to_string_lossy().replace('\'', "''");
+        let ps_body = format!(
+            r#"Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+[System.Windows.Forms.Application]::EnableVisualStyles()
+
+$installer = '{escaped_installer}'
+$exePath   = '{escaped_exe}'
+$version   = '{escaped_ver}'
+$oldPid    = {old_pid}
+$scriptSelf = '{escaped_script}'
+
+# Capture app icon in RAM before NSIS overwrites the binary
+$logoBmp = $null
+try {{
+    $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($exePath)
+    if ($ico) {{ $logoBmp = $ico.ToBitmap() }}
+}} catch {{}}
+
+$form = New-Object System.Windows.Forms.Form
+$form.Text = "Đang cập nhật OneUEH"
+$form.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::None
+$form.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen
+$form.Size = New-Object System.Drawing.Size(420, 212)
+$form.BackColor = [System.Drawing.Color]::FromArgb(255, 255, 255)
+$form.TopMost = $true
+$form.ShowInTaskbar = $true
+
+# Round corners cleanly on Windows 11/10 via DWM or GraphicsPath fallback
+try {{
+    Add-Type -Namespace Win32 -Name Dwm -MemberDefinition @"
+[DllImport("dwmapi.dll")]
+public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+"@
+    $pref = 2
+    [void][Win32.Dwm]::DwmSetWindowAttribute($form.Handle, 33, [ref]$pref, 4)
+}} catch {{}}
+
+$form.Add_Paint({{
+    param($sender, $e)
+    $pen = New-Object System.Drawing.Pen([System.Drawing.Color]::FromArgb(215, 226, 228), 1)
+    $e.Graphics.DrawRectangle($pen, 0, 0, $sender.Width - 1, $sender.Height - 1)
+    $pen.Dispose()
+    $accent = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(0, 95, 105))
+    $e.Graphics.FillRectangle($accent, 0, 0, $sender.Width, 4)
+    $accent.Dispose()
+}})
+
+if ($logoBmp) {{
+    $pic = New-Object System.Windows.Forms.PictureBox
+    $pic.Image = $logoBmp
+    $pic.SizeMode = [System.Windows.Forms.PictureBoxSizeMode]::Zoom
+    $pic.Size = New-Object System.Drawing.Size(40, 40)
+    $pic.Location = New-Object System.Drawing.Point(190, 24)
+    $form.Controls.Add($pic)
+}}
+
+$title = New-Object System.Windows.Forms.Label
+$title.Text = "Đang cập nhật OneUEH v$version"
+$title.Font = New-Object System.Drawing.Font("Segoe UI", 13, [System.Drawing.FontStyle]::Bold)
+$title.ForeColor = [System.Drawing.Color]::FromArgb(15, 23, 42)
+$title.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+$title.Size = New-Object System.Drawing.Size(380, 28)
+$title.Location = New-Object System.Drawing.Point(20, 76)
+$form.Controls.Add($title)
+
+$subtitle = New-Object System.Windows.Forms.Label
+$subtitle.Text = "Vui lòng chờ giây lát và đừng mở lại ứng dụng.`r`nOneUEH sẽ tự khởi chạy ngay khi hoàn tất."
+$subtitle.Font = New-Object System.Drawing.Font("Segoe UI", 9.5)
+$subtitle.ForeColor = [System.Drawing.Color]::FromArgb(100, 116, 139)
+$subtitle.TextAlign = [System.Drawing.ContentAlignment]::MiddleCenter
+$subtitle.Size = New-Object System.Drawing.Size(376, 42)
+$subtitle.Location = New-Object System.Drawing.Point(22, 108)
+$form.Controls.Add($subtitle)
+
+# Smooth pulsing 3-dot indicator (no % progress bar)
+$dots = @()
+for ($i = 0; $i -lt 3; $i++) {{
+    $dot = New-Object System.Windows.Forms.Panel
+    $dot.Size = New-Object System.Drawing.Size(10, 10)
+    $dot.Location = New-Object System.Drawing.Point((189 + ($i * 16)), 162)
+    $dot.BackColor = [System.Drawing.Color]::FromArgb(203, 213, 225)
+    $path = New-Object System.Drawing.Drawing2D.GraphicsPath
+    $path.AddEllipse(0, 0, 10, 10)
+    $dot.Region = New-Object System.Drawing.Region($path)
+    $form.Controls.Add($dot)
+    $dots += $dot
+}}
+
+$closeBtn = New-Object System.Windows.Forms.Button
+$closeBtn.Text = "Đóng"
+$closeBtn.Font = New-Object System.Drawing.Font("Segoe UI", 9, [System.Drawing.FontStyle]::Bold)
+$closeBtn.Size = New-Object System.Drawing.Size(96, 30)
+$closeBtn.Location = New-Object System.Drawing.Point(162, 160)
+$closeBtn.Visible = $false
+$closeBtn.Add_Click({{ $form.Close() }})
+$form.Controls.Add($closeBtn)
+
+$script:phase = "wait_exit"
+$script:tick = 0
+$script:waitTicks = 0
+$script:installerProc = $null
+$script:relaunchTicks = 0
+
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 180
+$timer.Add_Tick({{
+    $script:tick++
+    $active = $script:tick % 3
+    for ($i = 0; $i -lt 3; $i++) {{
+        if ($i -eq $active) {{
+            $dots[$i].BackColor = [System.Drawing.Color]::FromArgb(242, 111, 51)
+        }} else {{
+            $dots[$i].BackColor = [System.Drawing.Color]::FromArgb(0, 95, 105)
+        }}
+    }}
+
+    if ($script:phase -eq "wait_exit") {{
+        $script:waitTicks++
+        $oldAlive = Get-Process -Id $oldPid -ErrorAction SilentlyContinue
+        if (-not $oldAlive -or $script:waitTicks -ge 30) {{
+            try {{
+                $psi = New-Object System.Diagnostics.ProcessStartInfo
+                $psi.FileName = $installer
+                $psi.Arguments = "/S"
+                $psi.UseShellExecute = $true
+                $script:installerProc = [System.Diagnostics.Process]::Start($psi)
+                $subtitle.Text = "Đang cài đặt phiên bản mới v$version…`r`nVui lòng không mở lại ứng dụng trong lúc này."
+                $script:phase = "installing"
+            }} catch {{
+                $title.Text = "Không khởi chạy được bộ cài"
+                $subtitle.Text = $_.Exception.Message
+                foreach ($d in $dots) {{ $d.Visible = $false }}
+                $closeBtn.Visible = $true
+                $timer.Stop()
+            }}
+        }}
+    }} elseif ($script:phase -eq "installing") {{
+        if ($script:installerProc -and $script:installerProc.HasExited) {{
+            if ($script:installerProc.ExitCode -eq 0) {{
+                $title.Text = "Cài đặt hoàn tất!"
+                $subtitle.Text = "Đang mở lại OneUEH v$version…"
+                try {{
+                    Start-Process -FilePath $exePath | Out-Null
+                }} catch {{}}
+                $script:phase = "relaunching"
+                $script:relaunchTicks = 0
+            }} else {{
+                $title.Text = "Cài đặt chưa hoàn tất"
+                $subtitle.Text = "Mã lỗi: $($script:installerProc.ExitCode). Vui lòng thử cập nhật lại."
+                foreach ($d in $dots) {{ $d.Visible = $false }}
+                $closeBtn.Visible = $true
+                $timer.Stop()
+            }}
+        }}
+    }} elseif ($script:phase -eq "relaunching") {{
+        $script:relaunchTicks++
+        $newProc = Get-Process -Name "oneueh" -ErrorAction SilentlyContinue | Where-Object {{ $_.Id -ne $oldPid -and $_.MainWindowHandle -ne 0 }}
+        if ($newProc -or $script:relaunchTicks -ge 28) {{
+            $timer.Stop()
+            try {{ Remove-Item -Path $installer -Force -ErrorAction SilentlyContinue }} catch {{}}
+            try {{ Remove-Item -Path $scriptSelf -Force -ErrorAction SilentlyContinue }} catch {{}}
+            $form.Close()
+        }}
+    }}
+}})
+
+$form.Add_Shown({{ $timer.Start() }})
+[void]$form.ShowDialog()
+"#
         );
+
+        let mut content_with_bom = Vec::with_capacity(3 + ps_body.len());
+        content_with_bom.extend_from_slice(&[0xEF, 0xBB, 0xBF]);
+        content_with_bom.extend_from_slice(ps_body.as_bytes());
+        std::fs::write(&script_path, content_with_bom)
+            .map_err(|e| format!("Không tạo được trình cập nhật: {e}"))?;
+
         std::process::Command::new("powershell.exe")
-            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
+            .args([
+                "-NoProfile",
+                "-STA",
+                "-ExecutionPolicy",
+                "Bypass",
+                "-WindowStyle",
+                "Hidden",
+                "-File",
+                &script_path.to_string_lossy(),
+            ])
             .creation_flags(CREATE_NO_WINDOW)
             .spawn()
-            .map_err(|e| format!("Không thể khởi chạy bộ cài: {e}"))?;
+            .map_err(|e| format!("Không thể khởi chạy trình cập nhật: {e}"))?;
+
+        // Give the native splash card time to paint on screen before closing old app
+        tokio::time::sleep(std::time::Duration::from_millis(550)).await;
     }
 
     app.exit(0);
@@ -486,27 +679,108 @@ pub async fn download_and_install_update(
 
 pub const FLOATING_POPUP_LABEL: &str = "floating-popup";
 
+#[derive(Default)]
+struct FloatingPopupInner {
+    kind: Option<String>,
+    visible: bool,
+    last_hidden_kind: Option<String>,
+    last_hidden_at: Option<std::time::Instant>,
+}
+
+pub struct FloatingPopupState(std::sync::Mutex<FloatingPopupInner>);
+
+impl FloatingPopupState {
+    pub fn new() -> Self {
+        Self(std::sync::Mutex::new(FloatingPopupInner::default()))
+    }
+}
+
+pub fn hide_floating_popup(app: &AppHandle) {
+    if let Ok(mut st) = app.state::<FloatingPopupState>().0.lock() {
+        st.visible = false;
+        st.last_hidden_kind = None;
+        st.last_hidden_at = None;
+    }
+    if let Some(win) = app.get_webview_window(FLOATING_POPUP_LABEL) {
+        let _ = win.hide();
+    }
+}
+
 #[tauri::command]
 pub async fn open_floating_popup(
     app: AppHandle,
     kind: String,
-    x: f64,
-    y: f64,
+    anchor_right: f64,
+    anchor_bottom: f64,
     width: f64,
     height: f64,
-) -> Result<(), String> {
-    let url = tauri::WebviewUrl::App(format!("index.html?popup={kind}").into());
+    toggle: Option<bool>,
+) -> Result<bool, String> {
+    let should_toggle = toggle.unwrap_or(false);
+    let existing = app.get_webview_window(FLOATING_POPUP_LABEL);
+    let os_visible = existing
+        .as_ref()
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(false);
 
-    if let Some(win) = app.get_webview_window(FLOATING_POPUP_LABEL) {
-        let _ = win.set_size(tauri::LogicalSize::new(width, height));
-        let _ = win.set_position(tauri::LogicalPosition::new(x, y));
-        let target = format!("window.location.replace('index.html?popup={kind}')");
-        let _ = win.eval(&target);
-        let _ = win.show();
-        let _ = win.set_focus();
-        return Ok(());
+    if should_toggle {
+        let popup_state = app.state::<FloatingPopupState>();
+        let mut st = popup_state
+            .0
+            .lock()
+            .map_err(|_| "Lỗi trạng thái popup.".to_string())?;
+        let same_kind = st.kind.as_deref() == Some(kind.as_str());
+        let recently_hidden_same = !os_visible
+            && st.last_hidden_kind.as_deref() == Some(kind.as_str())
+            && st
+                .last_hidden_at
+                .map(|t| t.elapsed() < std::time::Duration::from_millis(450))
+                .unwrap_or(false);
+
+        if (os_visible && same_kind) || recently_hidden_same {
+            st.visible = false;
+            st.last_hidden_kind = None;
+            st.last_hidden_at = None;
+            drop(st);
+            if let Some(win) = existing {
+                let _ = win.hide();
+            }
+            return Ok(false);
+        }
     }
 
+    let (x, y) = if let Some(main_win) = app.get_window(MAIN_WINDOW_LABEL) {
+        let scale = main_win.scale_factor().unwrap_or(1.0);
+        let origin = main_win
+            .inner_position()
+            .or_else(|_| main_win.outer_position())
+            .map(|p| (p.x as f64 / scale, p.y as f64 / scale))
+            .unwrap_or((0.0, 0.0));
+        (
+            (origin.0 + anchor_right - width).max(origin.0 + 8.0),
+            origin.1 + anchor_bottom + 6.0,
+        )
+    } else {
+        (anchor_right - width, anchor_bottom + 6.0)
+    };
+
+    if let Ok(mut st) = app.state::<FloatingPopupState>().0.lock() {
+        st.kind = Some(kind.clone());
+        st.visible = true;
+        st.last_hidden_kind = None;
+        st.last_hidden_at = None;
+    }
+
+    if let Some(win) = existing {
+        let _ = win.set_size(tauri::LogicalSize::new(width, height));
+        let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+        let _ = app.emit_to(FLOATING_POPUP_LABEL, "floating-popup-kind", &kind);
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(true);
+    }
+
+    let url = tauri::WebviewUrl::App(format!("index.html?popup={kind}").into());
     let win = tauri::WebviewWindowBuilder::new(&app, FLOATING_POPUP_LABEL, url)
         .decorations(false)
         .resizable(false)
@@ -519,19 +793,25 @@ pub async fn open_floating_popup(
         .build()
         .map_err(|e| format!("Không thể tạo cửa sổ popup: {e}"))?;
 
+    let app_clone = app.clone();
     let win_clone = win.clone();
     win.on_window_event(move |event| {
         if let tauri::WindowEvent::Focused(false) = event {
+            if let Ok(mut st) = app_clone.state::<FloatingPopupState>().0.lock() {
+                if st.visible {
+                    st.visible = false;
+                    st.last_hidden_kind = st.kind.clone();
+                    st.last_hidden_at = Some(std::time::Instant::now());
+                }
+            }
             let _ = win_clone.hide();
         }
     });
 
-    Ok(())
+    Ok(true)
 }
 
 #[tauri::command]
 pub fn close_floating_popup(app: AppHandle) {
-    if let Some(win) = app.get_webview_window(FLOATING_POPUP_LABEL) {
-        let _ = win.hide();
-    }
+    hide_floating_popup(&app);
 }

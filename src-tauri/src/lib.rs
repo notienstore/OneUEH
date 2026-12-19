@@ -48,6 +48,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(WebviewManagerState::new(max_live))
         .manage(initial_lock)
+        .manage(commands::FloatingPopupState::new())
         .setup(|app| {
             // Create frameless parent window for multi-webview hosting
             let saved_win = load_window_state();
@@ -167,6 +168,7 @@ pub fn run() {
                     unregister_focused_shortcuts(&app_evt);
                 }
                 WindowEvent::CloseRequested { api, .. } => {
+                    commands::hide_floating_popup(&app_evt);
                     // Persist bounds before closing/hiding
                     let maximized = win_evt.is_maximized().unwrap_or(false);
                     if let (Ok(pos), Ok(size)) = (win_evt.outer_position(), win_evt.inner_size()) {

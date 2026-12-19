@@ -2,12 +2,12 @@ import React from "react";
 import { Loader2, ExternalLink } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { AdaptiveRail } from "@/app/AdaptiveRail";
-import { CategoryDrawer } from "@/app/CategoryDrawer";
 import { FloatingPopup } from "@/app/FloatingPopup";
 import { TitleBar } from "@/app/TitleBar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLockScreen } from "@/features/auth/AppLockScreen";
 import { NewTabView } from "@/features/browser/NewTabView";
+import { CatalogView } from "@/features/catalog/CatalogView";
 import { CommandPalette } from "@/features/command-palette/CommandPalette";
 import { ContactsView } from "@/features/contacts/ContactsView";
 import { DownloadsView } from "@/features/downloads/DownloadsView";
@@ -29,6 +29,7 @@ import { UpdateGateScreen } from "@/features/update/UpdateGateScreen";
 import {
   ipcGetAppLockStatus,
   ipcOpenDownloadedFile,
+  ipcOpenFloatingPopup,
   ipcSetOverlayHidden,
   ipcUpdateLayoutInsets,
   isTauri,
@@ -50,7 +51,6 @@ function AppContent() {
     activeTabId,
     commandOpen,
     customLinkModal,
-    drawerOpen,
     topAutoHidden,
     zenMode,
     init,
@@ -168,17 +168,31 @@ function AppContent() {
 
     void onDownloadEvent((ev) => {
       useAppStore.getState().recordDownloadEvent(ev);
+      if (isTauri()) {
+        void import("@tauri-apps/api/event").then(({ emit }) =>
+          emit("downloads-updated")
+        );
+      }
       const showToast = useAppStore.getState().config.preferences.showDownloadToast ?? true;
-      if (!showToast) return;
       if (ev.status === "started") {
-        useAppStore.getState().setDownloadMenuOpen(true);
-        toast.info(`Đang tải xuống: ${ev.fileName}`, {
-          action: {
-            label: "Xem",
-            onClick: () => useAppStore.getState().setRoute("downloads"),
-          },
-        });
-      } else if (ev.status === "finished") {
+        if (isTauri()) {
+          const btn = document.querySelector<HTMLElement>('[data-tour="titlebar-downloads"]');
+          if (btn) {
+            const rect = btn.getBoundingClientRect();
+            void ipcOpenFloatingPopup("downloads", rect.right, rect.bottom, 320, 340, false);
+          }
+        } else {
+          useAppStore.getState().setDownloadMenuOpen(true);
+        }
+        if (showToast) {
+          toast.info(`Đang tải xuống: ${ev.fileName}`, {
+            action: {
+              label: "Xem",
+              onClick: () => useAppStore.getState().setRoute("downloads"),
+            },
+          });
+        }
+      } else if (showToast && ev.status === "finished") {
         toast.success(`Đã tải xong: ${ev.fileName}`, {
           action: ev.path
             ? {
@@ -190,7 +204,7 @@ function AppContent() {
                 onClick: () => useAppStore.getState().setRoute("downloads"),
               },
         });
-      } else {
+      } else if (showToast) {
         toast.error(`Tải thất bại: ${ev.fileName}`);
       }
     }).then((fn) => unlisteners.push(fn));
@@ -341,7 +355,6 @@ function AppContent() {
   }, [
     zenMode,
     route,
-    drawerOpen,
     topAutoHidden,
     isLocked,
     config.preferences.railExpanded,
@@ -404,8 +417,6 @@ function AppContent() {
           <TitleBar />
 
           <div className="flex flex-1 min-h-0 overflow-hidden relative">
-            <CategoryDrawer />
-
             <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-hidden relative bg-background">
             {!initialized ? (
               <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
@@ -414,6 +425,8 @@ function AppContent() {
               </div>
             ) : route === "home" ? (
               <HomeDashboard />
+            ) : route === "catalog" ? (
+              <CatalogView />
             ) : route === "contacts" ? (
               <ContactsView />
             ) : route === "downloads" ? (

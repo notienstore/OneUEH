@@ -59,7 +59,9 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
             src="/oneueh-logo.png"
             alt="OneUEH"
             draggable={false}
-            className="h-9 w-9 rounded-[9px] object-contain"
+            className={`h-9 w-9 rounded-[9px] object-contain transition-transform ${
+              busy ? "animate-pulse scale-105" : ""
+            }`}
           />
           <img
             src="/zeen-mascot.png"
@@ -99,9 +101,16 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
 
           <div className="space-y-3">
             {busy && statusMsg && (
-              <div className="flex items-center justify-center gap-2 text-[12px] font-medium text-primary">
-                <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                <span>{statusMsg}</span>
+              <div className="rounded-[10px] bg-primary-soft/60 px-3 py-2 text-center space-y-1">
+                <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-primary">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
+                  <span>{statusMsg}</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-snug">
+                  {stage === "installing"
+                    ? "Cửa sổ cập nhật sẽ hiển thị trong lúc cài — em vui lòng đừng mở lại app nhé."
+                    : "Tải xong sẽ hiện cửa sổ cài đặt và tự mở lại app."}
+                </p>
               </div>
             )}
 

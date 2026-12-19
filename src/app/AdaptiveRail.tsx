@@ -51,11 +51,10 @@ export function AdaptiveRail() {
     config,
     activeTabId,
     tabs,
-    drawerOpen,
     zenMode,
     authState,
     setRoute,
-    setDrawerOpen,
+    toggleCatalog,
     openModule,
     openCustomLinkModal,
     toggleRailExpandedMode,
@@ -95,7 +94,7 @@ export function AdaptiveRail() {
     <aside
       className={cn(
         widthClass,
-        "shrink-0 h-full flex flex-col border-r border-border bg-surface select-none z-20 overflow-hidden"
+        "shrink-0 h-full flex flex-col border-r border-border bg-surface-recessed/65 select-none z-20 overflow-hidden"
       )}
       aria-label="Thanh điều hướng OneUEH"
     >
@@ -200,11 +199,11 @@ export function AdaptiveRail() {
             tier={1}
             expanded={expanded}
             compact={compact}
-            active={drawerOpen}
+            active={route === "catalog"}
             label="Danh mục"
             expandedLabel="Ngăn danh mục"
-            fullLabel="Mở ngăn danh mục UEH"
-            onClick={() => setDrawerOpen(!drawerOpen)}
+            fullLabel="Ngăn danh mục UEH"
+            onClick={toggleCatalog}
             icon={<LayoutGrid className="h-[17px] w-[17px]" />}
           />
         </div>

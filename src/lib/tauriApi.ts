@@ -332,13 +332,21 @@ export async function onUpdateProgress(
 
 export async function ipcOpenFloatingPopup(
   kind: "downloads" | "menu",
-  x: number,
-  y: number,
+  anchorRight: number,
+  anchorBottom: number,
   width: number,
-  height: number
-): Promise<void> {
-  if (!isTauri()) return;
-  return invoke<void>("open_floating_popup", { kind, x, y, width, height });
+  height: number,
+  toggle = false
+): Promise<boolean> {
+  if (!isTauri()) return false;
+  return invoke<boolean>("open_floating_popup", {
+    kind,
+    anchorRight,
+    anchorBottom,
+    width,
+    height,
+    toggle,
+  });
 }
 
 export async function ipcCloseFloatingPopup(): Promise<void> {

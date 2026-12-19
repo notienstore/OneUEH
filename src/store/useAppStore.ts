@@ -51,6 +51,7 @@ import { getHostname, isValidHttpUrl, resolveOmniboxInput } from "@/lib/utils";
 
 export type ShellRoute =
   | "home"
+  | "catalog"
   | "contacts"
   | "downloads"
   | "login"
@@ -158,6 +159,7 @@ interface AppState {
   initialized: boolean;
   config: AppConfig;
   route: ShellRoute;
+  previousRouteBeforeCatalog: ShellRoute | null;
   tabs: OpenTab[];
   activeTabId: string | null;
   commandOpen: boolean;
@@ -182,6 +184,8 @@ interface AppState {
   init: () => Promise<void>;
   syncInsets: () => void;
   setRoute: (route: Exclude<ShellRoute, "tab">) => void;
+  toggleCatalog: () => void;
+  closeCatalog: () => void;
   setSearchQuery: (q: string) => void;
   setScopeFilter: (scope: ScopeFilter) => void;
   setCategoryFilter: (catId: string) => void;
@@ -277,6 +281,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   initialized: false,
   config: createDefaultConfig(),
   route: "home",
+  previousRouteBeforeCatalog: null,
   tabs: [],
   activeTabId: null,
   commandOpen: false,
@@ -380,9 +385,41 @@ export const useAppStore = create<AppState>((set, get) => ({
     navSeq += 1;
     set((s) => ({
       route,
+      previousRouteBeforeCatalog: route === "catalog" ? s.previousRouteBeforeCatalog : null,
       drawerOpen: false,
       hasUnreadDownload: route === "downloads" ? false : s.hasUnreadDownload,
     }));
+    void ipcSetOverlayHidden(true);
+  },
+
+  toggleCatalog: () => {
+    const s = get();
+    if (s.route === "catalog") {
+      s.closeCatalog();
+      return;
+    }
+    navSeq += 1;
+    set({
+      route: "catalog",
+      previousRouteBeforeCatalog: s.route,
+      drawerOpen: false,
+    });
+    void ipcSetOverlayHidden(true);
+  },
+
+  closeCatalog: () => {
+    const s = get();
+    if (s.route !== "catalog") return;
+    const prev = s.previousRouteBeforeCatalog;
+    if (prev === "tab" && s.activeTabId && s.tabs.some((t) => t.id === s.activeTabId)) {
+      set({ previousRouteBeforeCatalog: null });
+      void s.activateTab(s.activeTabId);
+      return;
+    }
+    const targetRoute: Exclude<ShellRoute, "tab"> =
+      prev && prev !== "catalog" && prev !== "tab" ? prev : "home";
+    navSeq += 1;
+    set({ route: targetRoute, previousRouteBeforeCatalog: null, drawerOpen: false });
     void ipcSetOverlayHidden(true);
   },
 

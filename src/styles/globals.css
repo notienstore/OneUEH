@@ -11,147 +11,146 @@
 
 @layer base {
   :root {
-    --radius: 0.625rem; /* 10px desktop control radius */
+    --radius: 0.5rem;     /* 8px Notion md radius (Button, Card) */
+    --radius-sm: 0.25rem; /* 4px Notion sm radius (Input, Badge) */
 
-    /* UEH Brand Core (HSL) */
-    --ueh-blue: 186 100% 21%;          /* #005F69 — 7.39:1 on white */
-    --ueh-blue-hover: 186 100% 16%;    /* #004B53 */
-    --ueh-blue-active: 186 100% 13%;   /* #003A40 */
-    --ueh-blue-soft: 185 33% 93%;      /* #E6F2F3 — 6.46:1 w/ #005F69 */
-    --ueh-blue-border: 186 35% 58%;    /* #6DB2BA — soft calm hover edge */
+    /* Notion Primary & Focus Ring (Option B) */
+    --ueh-blue: 208 93% 47%;           /* #097FE8 — Notion Blue */
+    --ueh-blue-hover: 208 93% 40%;     /* #076BC4 — Notion hover */
+    --ueh-blue-active: 208 93% 34%;    /* #0558A3 */
+    --ueh-blue-soft: 208 90% 96%;      /* #EBF5FE */
+    --ueh-blue-border: 208 85% 62%;    /* #52A7F5 */
 
-    --ueh-orange: 19 88% 57%;          /* #F26F33 — dot / pin / underline accent */
-    --ueh-orange-text: 19 85% 39%;     /* #B5430F — 5.00:1 WCAG AA on #FFF0E8 */
-    --ueh-orange-soft: 21 100% 95%;    /* #FFF0E8 */
+    --ueh-orange: 19 88% 57%;          /* #F26F33 — reserved for UEH brand accents/mascot */
+    --ueh-orange-text: 19 85% 39%;
+    --ueh-orange-soft: 21 100% 95%;
 
-    /* 60% Calm Neutral Surfaces (inspired by AppCloner-main) */
-    --background: 228 24% 96%;         /* #F2F3F7 */
-    --foreground: 222 47% 11%;         /* #0F172A — 17.85:1 on white */
-    --surface: 0 0% 100%;              /* #FFFFFF */
-    --surface-recessed: 218 29% 95%;   /* #EEF1F6 */
-    --surface-hover: 220 26% 92%;      /* #E4E8F0 */
+    /* Notion Neutral Surfaces */
+    --background: 0 0% 98%;            /* #FAFAFA */
+    --foreground: 0 0% 0%;             /* #000000 — Notion on-surface */
+    --surface: 0 0% 100%;              /* #FFFFFF — Notion surface */
+    --surface-recessed: 0 0% 96%;      /* #F4F4F4 — Notion surface-container */
+    --surface-hover: 0 0% 93%;         /* #EDEDED */
     --surface-elevated: 0 0% 100%;
 
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --card-border-hover: 186 35% 58%;  /* #6DB2BA */
+    --card-foreground: 0 0% 0%;
+    --card-border-hover: 208 93% 47%;  /* #097FE8 */
 
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --popover-foreground: 0 0% 0%;
 
-    --primary: 186 100% 21%;           /* #005F69 */
-    --primary-hover: 186 100% 16%;     /* #004B53 */
-    --primary-active: 186 100% 13%;
-    --primary-soft: 185 33% 93%;       /* #E6F2F3 */
-    --primary-foreground: 0 0% 100%;
+    --primary: 208 93% 47%;            /* #097FE8 */
+    --primary-hover: 208 93% 40%;      /* #076BC4 */
+    --primary-active: 208 93% 34%;
+    --primary-soft: 208 90% 96%;       /* #EBF5FE */
+    --primary-foreground: 0 0% 100%;   /* #FFFFFF */
 
-    --secondary: 218 29% 95%;          /* #EEF1F6 */
-    --secondary-foreground: 222 47% 11%;
+    --secondary: 0 0% 96%;             /* #F4F4F4 */
+    --secondary-foreground: 0 0% 0%;
 
-    --muted: 218 29% 95%;
-    --muted-foreground: 212 16% 38%;   /* #526071 — 6.42:1 on white */
+    --muted: 0 0% 96%;
+    --muted-foreground: 0 0% 40%;      /* #666666 */
 
-    --accent: 185 33% 93%;             /* #E6F2F3 */
-    --accent-foreground: 186 100% 21%; /* #005F69 */
+    --accent: 208 90% 96%;             /* #EBF5FE */
+    --accent-foreground: 208 93% 47%;  /* #097FE8 */
 
-    --destructive: 3 100% 59%;         /* #FF3B30 */
-    --destructive-soft: 0 93% 94%;     /* #FEE2E2 */
+    --destructive: 7 92% 58%;          /* #F64932 */
+    --destructive-soft: 4 86% 96%;     /* #FEECEB */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 160 61% 30%;            /* #1E7A5C — 4.65:1 on #E6F4EF */
-    --success-soft: 159 37% 93%;       /* #E6F4EF */
+    --success: 133 74% 39%;            /* #1AAE39 */
+    --success-soft: 133 60% 94%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 40 100% 30%;            /* #9A6600 — 4.52:1 on #FDF5E2 */
-    --warning-soft: 42 87% 94%;        /* #FDF5E2 */
-    --warning-foreground: 0 0% 100%;
+    --warning: 41 100% 53%;            /* #FFB110 */
+    --warning-soft: 42 100% 94%;
+    --warning-foreground: 0 0% 0%;
 
-    --info: 186 100% 21%;
+    --info: 208 93% 47%;               /* #097FE8 */
     --info-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;             /* #E5E7EB */
-    --border-soft: 220 20% 94%;        /* #EEF0F4 */
-    --input: 218 22% 89%;              /* #DCE1EA */
-    --ring: 186 100% 21%;
+    --border: 0 0% 88%;                /* #E0E0E0 — Notion outline */
+    --border-soft: 0 0% 92%;           /* #EBEBEB */
+    --input: 0 0% 88%;                 /* #E0E0E0 */
+    --ring: 208 93% 47%;               /* #097FE8 — Notion focus-ring */
 
     /* Browser-style attached tab strip */
-    --tab-strip: 217 34% 92%;          /* #E3EBF6 — cool calm strip like Chrome */
-    --tab-active: 0 0% 100%;           /* #FFFFFF — seamless active tab */
+    --tab-strip: 0 0% 96%;             /* #F4F4F4 */
+    --tab-active: 0 0% 100%;           /* #FFFFFF */
 
-    /* Subtle glass strictly for overlaid popovers / drawers */
-    --glass-bg: rgba(255, 255, 255, 0.94);
-    --glass-bg-strong: rgba(255, 255, 255, 0.98);
-    --glass-border: rgba(15, 23, 42, 0.08);
+    /* Subtle glass strictly for overlaid popovers */
+    --glass-bg: rgba(255, 255, 255, 0.96);
+    --glass-bg-strong: rgba(255, 255, 255, 0.99);
+    --glass-border: rgba(0, 0, 0, 0.08);
   }
 
   .dark {
-    /* UEH Brand Core (Dark Mode — high legibility, low eye fatigue) */
-    --ueh-blue: 186 52% 50%;           /* #3BB5C2 — 6.95:1 on #1C1C1E */
-    --ueh-blue-hover: 186 55% 58%;     /* #55C4D0 */
-    --ueh-blue-active: 186 52% 44%;
-    --ueh-blue-soft: 189 37% 13%;      /* #152A2E */
-    --ueh-blue-border: 186 52% 45%;
+    /* Notion Blue Dark Mode */
+    --ueh-blue: 208 93% 56%;
+    --ueh-blue-hover: 208 93% 64%;
+    --ueh-blue-active: 208 93% 48%;
+    --ueh-blue-soft: 208 50% 16%;
+    --ueh-blue-border: 208 80% 56%;
 
-    --ueh-orange: 20 89% 65%;          /* #F58B55 — 7.05:1 on #1C1C1E */
+    --ueh-orange: 20 89% 65%;
     --ueh-orange-text: 20 89% 65%;
-    --ueh-orange-soft: 18 36% 15%;     /* #332018 */
+    --ueh-orange-soft: 18 36% 15%;
 
-    /* 60% Calm Obsidian-Charcoal Surfaces (inspired by AppCloner-main Dark) */
-    --background: 228 11% 9%;          /* #141519 */
-    --foreground: 240 12% 96%;         /* #F2F2F7 — 15.25:1 on #1C1C1E */
-    --surface: 240 3% 11%;             /* #1C1C1E */
-    --surface-recessed: 240 2% 18%;    /* #2C2C2E */
-    --surface-hover: 240 2% 23%;       /* #38383C */
-    --surface-elevated: 223 10% 15%;   /* #222429 */
+    --background: 0 0% 10%;            /* #191919 — Notion Dark */
+    --foreground: 0 0% 93%;            /* #EDEDED */
+    --surface: 0 0% 12%;               /* #1F1F1F */
+    --surface-recessed: 0 0% 16%;      /* #292929 */
+    --surface-hover: 0 0% 20%;         /* #333333 */
+    --surface-elevated: 0 0% 15%;
 
-    --card: 240 3% 11%;                /* #1C1C1E */
-    --card-foreground: 240 12% 96%;
-    --card-border-hover: 186 52% 50%;
+    --card: 0 0% 12%;
+    --card-foreground: 0 0% 93%;
+    --card-border-hover: 208 93% 56%;
 
-    --popover: 223 10% 14%;
-    --popover-foreground: 240 12% 96%;
+    --popover: 0 0% 14%;
+    --popover-foreground: 0 0% 93%;
 
-    --primary: 186 52% 50%;            /* #3BB5C2 */
-    --primary-hover: 186 55% 58%;
-    --primary-active: 186 52% 44%;
-    --primary-soft: 189 37% 13%;       /* #152A2E */
-    --primary-foreground: 190 36% 7%;  /* #0B1517 — 7.56:1 on #3BB5C2 */
+    --primary: 208 93% 56%;
+    --primary-hover: 208 93% 64%;
+    --primary-active: 208 93% 48%;
+    --primary-soft: 208 50% 16%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 240 2% 18%;           /* #2C2C2E */
-    --secondary-foreground: 240 12% 96%;
+    --secondary: 0 0% 16%;
+    --secondary-foreground: 0 0% 93%;
 
-    --muted: 240 2% 18%;
-    --muted-foreground: 218 14% 70%;   /* #A8B0BE — 7.79:1 on #1C1C1E */
+    --muted: 0 0% 16%;
+    --muted-foreground: 0 0% 65%;
 
-    --accent: 189 37% 13%;
-    --accent-foreground: 186 52% 55%;
+    --accent: 208 50% 16%;
+    --accent-foreground: 208 93% 62%;
 
-    --destructive: 3 100% 61%;         /* #FF453A */
-    --destructive-soft: 357 31% 15%;   /* #341B1C */
+    --destructive: 7 92% 62%;
+    --destructive-soft: 7 45% 16%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 135 63% 50%;            /* #30D158 — 7.27:1 on #162D1E */
-    --success-soft: 137 34% 13%;       /* #162D1E */
-    --success-foreground: 137 34% 8%;
+    --success: 133 70% 48%;
+    --success-soft: 133 40% 14%;
+    --success-foreground: 0 0% 100%;
 
-    --warning: 36 100% 65%;            /* #FFB84D — 8.82:1 on #302410 */
-    --warning-soft: 38 50% 13%;        /* #302410 */
-    --warning-foreground: 38 50% 8%;
+    --warning: 41 100% 60%;
+    --warning-soft: 41 50% 15%;
+    --warning-foreground: 0 0% 10%;
 
-    --info: 186 52% 50%;
-    --info-foreground: 190 36% 7%;
+    --info: 208 93% 56%;
+    --info-foreground: 0 0% 100%;
 
-    --border: 227 9% 19%;              /* #2C2E35 */
-    --border-soft: 225 10% 16%;        /* #25272D */
-    --input: 240 2% 23%;               /* #3A3A3C */
-    --ring: 186 52% 50%;
+    --border: 0 0% 20%;
+    --border-soft: 0 0% 17%;
+    --input: 0 0% 24%;
+    --ring: 208 93% 56%;
 
-    /* Browser-style attached tab strip (Dark) */
-    --tab-strip: 228 11% 9%;           /* #141519 */
-    --tab-active: 240 3% 15%;          /* #252528 */
+    --tab-strip: 0 0% 10%;
+    --tab-active: 0 0% 15%;
 
-    --glass-bg: rgba(28, 28, 30, 0.94);
-    --glass-bg-strong: rgba(28, 28, 30, 0.98);
+    --glass-bg: rgba(31, 31, 31, 0.94);
+    --glass-bg-strong: rgba(31, 31, 31, 0.98);
     --glass-border: rgba(255, 255, 255, 0.08);
   }
 
@@ -183,7 +182,7 @@
   h5,
   h6,
   .font-heading {
-    font-family: "Be Vietnam Pro", "Inter", sans-serif;
+    font-family: "Inter", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     letter-spacing: -0.015em;
   }
 }
@@ -300,9 +299,9 @@ html.splash-active [data-logo-target] {
 }
 
 [data-sonner-toast][data-type="error"] {
-  background: #ff3b30 !important;
+  background: #F64932 !important;
   color: #ffffff !important;
-  border: 1px solid rgba(255, 59, 48, 0.3) !important;
+  border: 1px solid rgba(246, 73, 50, 0.3) !important;
 }
 
 [data-sonner-toast][data-type="error"] [data-title],

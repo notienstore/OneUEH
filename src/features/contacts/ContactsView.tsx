@@ -83,7 +83,7 @@ export function ContactsView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm phòng, email, phụ trách..."
-              className="flex h-8 w-full rounded-[8px] border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary focus:ring-2 focus:ring-ring/15 transition-colors"
+              className="flex h-8 w-full rounded-[4px] border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-colors"
             />
             {query && (
               <button

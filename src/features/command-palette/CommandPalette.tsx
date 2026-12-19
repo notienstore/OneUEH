@@ -1,6 +1,6 @@
 import React from "react";
 import { Command } from "cmdk";
-import { ExternalLink, Globe, Home, LogIn, Plus, Search, Settings, SlidersHorizontal, Star } from "lucide-react";
+import { ExternalLink, Globe, Home, LayoutGrid, LogIn, Plus, Search, Settings, SlidersHorizontal, Star } from "lucide-react";
 import { PortalIcon } from "@/components/PortalIcon";
 import { getOrderedCategories, resolveAllModules } from "@/catalog/catalogUtils";
 import { cn, getHostname, normalizeSearchText } from "@/lib/utils";
@@ -95,6 +95,17 @@ export function CommandPalette() {
               >
                 <Home className="h-4 w-4 text-primary shrink-0" />
                 <span className="font-medium">Trang chủ danh mục</span>
+              </Command.Item>
+              <Command.Item
+                value="Ngăn danh mục UEH tat ca cong thong tin catalog"
+                onSelect={() => {
+                  setCommandOpen(false);
+                  setRoute("catalog");
+                }}
+                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+              >
+                <LayoutGrid className="h-4 w-4 text-primary shrink-0" />
+                <span className="font-medium">Ngăn danh mục UEH</span>
               </Command.Item>
               <Command.Item
                 value="Mở tab trình duyệt mới new tab browser google web"
