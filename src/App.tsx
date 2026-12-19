@@ -3,6 +3,7 @@ import { Loader2, ExternalLink } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { AdaptiveRail } from "@/app/AdaptiveRail";
 import { CategoryDrawer } from "@/app/CategoryDrawer";
+import { FloatingPopup } from "@/app/FloatingPopup";
 import { TitleBar } from "@/app/TitleBar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLockScreen } from "@/features/auth/AppLockScreen";
@@ -48,7 +49,6 @@ function AppContent() {
     tabs,
     activeTabId,
     commandOpen,
-    titlebarMenuOffset,
     customLinkModal,
     drawerOpen,
     topAutoHidden,
@@ -146,6 +146,25 @@ function AppContent() {
 
     void onTabMeta((ev) => applyTabMeta(ev)).then((fn) => unlisteners.push(fn));
     void onAuthStatus((ev) => applyAuthStatus(ev)).then((fn) => unlisteners.push(fn));
+
+    if (isTauri()) {
+      void import("@tauri-apps/api/event").then(({ listen }) =>
+        listen<{ type: string; enabled?: boolean }>("popup-action", (ev) => {
+          const payload = ev.payload;
+          if (payload.type === "open-downloads") {
+            useAppStore.getState().setRoute("downloads");
+          } else if (payload.type === "toggle-adblock") {
+            const next = !!payload.enabled;
+            useAppStore.getState().updatePreferences({ adBlockEnabled: next });
+            toast.success(
+              next
+                ? "Đã bật AdGuard AdBlocker (áp dụng khi mở lại app)."
+                : "Đã tắt AdGuard AdBlocker (áp dụng khi mở lại app)."
+            );
+          }
+        }).then((fn) => unlisteners.push(fn))
+      );
+    }
 
     void onDownloadEvent((ev) => {
       useAppStore.getState().recordDownloadEvent(ev);
@@ -304,7 +323,7 @@ function AppContent() {
       if (rect.width <= 0 || rect.height <= 0) return;
       void ipcUpdateLayoutInsets({
         left: Math.round(rect.left),
-        top: Math.round(rect.top) + titlebarMenuOffset,
+        top: Math.round(rect.top),
         right: 0,
         bottom: 0,
       });
@@ -325,7 +344,6 @@ function AppContent() {
     drawerOpen,
     topAutoHidden,
     isLocked,
-    titlebarMenuOffset,
     config.preferences.railExpanded,
     config.preferences.compactRail,
   ]);
@@ -467,8 +485,15 @@ function AppContent() {
 
 /** Root: plays the logo splash on every launch (first run included), then hands over to the app. */
 export function App() {
-  const [splashActive, setSplashActive] = React.useState(true);
+  const popupKind = React.useMemo(() => {
+    const p = new URLSearchParams(window.location.search).get("popup");
+    return p === "downloads" || p === "menu" ? p : null;
+  }, []);
+  const [splashActive, setSplashActive] = React.useState(!popupKind);
   const handleSplashDone = React.useCallback(() => setSplashActive(false), []);
+  if (popupKind) {
+    return <FloatingPopup kind={popupKind} />;
+  }
   return (
     <>
       <AppContent />

@@ -483,3 +483,55 @@ pub async fn download_and_install_update(
     app.exit(0);
     Ok(())
 }
+
+pub const FLOATING_POPUP_LABEL: &str = "floating-popup";
+
+#[tauri::command]
+pub async fn open_floating_popup(
+    app: AppHandle,
+    kind: String,
+    x: f64,
+    y: f64,
+    width: f64,
+    height: f64,
+) -> Result<(), String> {
+    let url = tauri::WebviewUrl::App(format!("index.html?popup={kind}").into());
+
+    if let Some(win) = app.get_webview_window(FLOATING_POPUP_LABEL) {
+        let _ = win.set_size(tauri::LogicalSize::new(width, height));
+        let _ = win.set_position(tauri::LogicalPosition::new(x, y));
+        let target = format!("window.location.replace('index.html?popup={kind}')");
+        let _ = win.eval(&target);
+        let _ = win.show();
+        let _ = win.set_focus();
+        return Ok(());
+    }
+
+    let win = tauri::WebviewWindowBuilder::new(&app, FLOATING_POPUP_LABEL, url)
+        .decorations(false)
+        .resizable(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .shadow(true)
+        .focused(true)
+        .inner_size(width, height)
+        .position(x, y)
+        .build()
+        .map_err(|e| format!("Không thể tạo cửa sổ popup: {e}"))?;
+
+    let win_clone = win.clone();
+    win.on_window_event(move |event| {
+        if let tauri::WindowEvent::Focused(false) = event {
+            let _ = win_clone.hide();
+        }
+    });
+
+    Ok(())
+}
+
+#[tauri::command]
+pub fn close_floating_popup(app: AppHandle) {
+    if let Some(win) = app.get_webview_window(FLOATING_POPUP_LABEL) {
+        let _ = win.hide();
+    }
+}

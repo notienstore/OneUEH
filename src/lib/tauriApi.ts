@@ -329,3 +329,19 @@ export async function onUpdateProgress(
   if (!isTauri()) return () => {};
   return listen<UpdateProgressEvent>("update-progress", (ev) => cb(ev.payload));
 }
+
+export async function ipcOpenFloatingPopup(
+  kind: "downloads" | "menu",
+  x: number,
+  y: number,
+  width: number,
+  height: number
+): Promise<void> {
+  if (!isTauri()) return;
+  return invoke<void>("open_floating_popup", { kind, x, y, width, height });
+}
+
+export async function ipcCloseFloatingPopup(): Promise<void> {
+  if (!isTauri()) return;
+  return invoke<void>("close_floating_popup");
+}

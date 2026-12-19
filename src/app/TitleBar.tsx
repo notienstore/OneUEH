@@ -36,7 +36,9 @@ import { toast } from "sonner";
 import {
   ipcOpenDownloadedFile,
   ipcOpenDownloadFolder,
+  ipcOpenFloatingPopup,
   ipcRevealPath,
+  isTauri,
   ipcWindowClose,
   ipcWindowIsMaximized,
   ipcWindowMinimize,
@@ -205,10 +207,7 @@ export function TitleBar() {
 
         {/* Open tabs — attached white folder tab (Chrome style) with concave bottom fillets */}
         {tabs.length > 0 && (
-          <div
-            data-tauri-drag-region
-            className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full px-2.5"
-          >
+          <div className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full px-2.5">
             {tabs.map((tab, idx) => {
               const isActive = route === "tab" && activeTabId === tab.id;
               const nextIsActive =
@@ -302,6 +301,8 @@ export function TitleBar() {
             >
               <Plus className="h-4 w-4 stroke-[1.75]" />
             </button>
+
+            <div data-tauri-drag-region className="flex-1 min-w-[24px] h-full" />
           </div>
         )}
       </div>
@@ -428,7 +429,48 @@ export function TitleBar() {
           </>
         )}
 
-        {/* Download manager button — Chrome-style dropdown popover (auto-opens on download start) */}
+        {/* Download manager button — floating WebviewWindow on desktop, dropdown on web preview */}
+        {isTauri() ? (
+          <button
+            type="button"
+            data-tour="titlebar-downloads"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const w = 320;
+              const h = 340;
+              const x = Math.round(window.screenX + rect.right - w);
+              const y = Math.round(window.screenY + rect.bottom + 6);
+              void ipcOpenFloatingPopup("downloads", x, y, w, h);
+            }}
+            className={cn(
+              "relative flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer",
+              route === "downloads"
+                ? "bg-primary-soft/80 text-primary"
+                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]"
+            )}
+            title={
+              activeDownloadCount > 0
+                ? `Đang tải ${activeDownloadCount} tệp…`
+                : "Tải xuống gần đây"
+            }
+            aria-label="Tải xuống"
+          >
+            <Download
+              className={cn(
+                "h-3.5 w-3.5",
+                activeDownloadCount > 0 && "text-primary animate-pulse"
+              )}
+            />
+            {(activeDownloadCount > 0 || hasUnreadDownload) && (
+              <span
+                className={cn(
+                  "absolute right-1 top-1 h-1.5 w-1.5 rounded-full",
+                  activeDownloadCount > 0 ? "bg-primary animate-pulse" : "bg-success"
+                )}
+              />
+            )}
+          </button>
+        ) : (
         <DropdownMenu open={downloadMenuOpen} onOpenChange={setDownloadMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
@@ -563,8 +605,27 @@ export function TitleBar() {
             </button>
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
 
-        {/* 3-dot quick menu (AdGuard AdBlocker toggle) */}
+        {/* 3-dot quick menu (AdGuard AdBlocker toggle) — floating WebviewWindow on desktop */}
+        {isTauri() ? (
+          <button
+            type="button"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const w = 244;
+              const h = 96;
+              const x = Math.round(window.screenX + rect.right - w);
+              const y = Math.round(window.screenY + rect.bottom + 6);
+              void ipcOpenFloatingPopup("menu", x, y, w, h);
+            }}
+            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors cursor-pointer"
+            title="Tiện ích mở rộng & AdGuard"
+            aria-label="Mở menu tùy chọn"
+          >
+            <MoreVertical className="h-3.5 w-3.5" />
+          </button>
+        ) : (
         <DropdownMenu onOpenChange={(open) => setTitlebarMenuOffset(open ? 108 : 0)}>
           <DropdownMenuTrigger asChild>
             <button
@@ -623,6 +684,7 @@ export function TitleBar() {
             </button>
           </DropdownMenuContent>
         </DropdownMenu>
+        )}
 
         {/* Bare command trigger — zero nested chip/kbd boxes */}
         <button

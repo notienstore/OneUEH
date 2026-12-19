@@ -230,6 +230,8 @@ pub fn run() {
             commands::get_default_download_dir,
             commands::open_download_folder,
             commands::open_downloaded_file,
+            commands::open_floating_popup,
+            commands::close_floating_popup,
             commands::write_export_json,
             commands::read_import_json,
             commands::window_minimize,
