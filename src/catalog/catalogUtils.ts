@@ -29,6 +29,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   downloadDir: "",
   autoOpenDownloadFolder: false,
   showDownloadToast: true,
+  adBlockEnabled: true,
   communityEnabled: false,
   messagingEnabled: false,
   cloudSyncEnabled: false,

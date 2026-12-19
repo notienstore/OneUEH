@@ -161,6 +161,7 @@ interface AppState {
   tabs: OpenTab[];
   activeTabId: string | null;
   commandOpen: boolean;
+  titlebarMenuOpen: boolean;
   drawerOpen: boolean;
   zenMode: boolean;
   railCollapsed: boolean;
@@ -187,6 +188,7 @@ interface AppState {
   setSortMode: (mode: SortMode) => void;
   resetHomeFilters: () => void;
   setCommandOpen: (open: boolean) => void;
+  setTitlebarMenuOpen: (open: boolean) => void;
   setDrawerOpen: (open: boolean) => void;
   toggleZenMode: () => void;
   setZenMode: (zen: boolean) => void;
@@ -275,6 +277,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   tabs: [],
   activeTabId: null,
   commandOpen: false,
+  titlebarMenuOpen: false,
   drawerOpen: false,
   zenMode: false,
   railCollapsed: false,
@@ -308,6 +311,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             downloadDir: loaded.preferences?.downloadDir ?? "",
             autoOpenDownloadFolder: loaded.preferences?.autoOpenDownloadFolder ?? false,
             showDownloadToast: loaded.preferences?.showDownloadToast ?? true,
+            adBlockEnabled: loaded.preferences?.adBlockEnabled ?? true,
           },
           auth: {
             ...defaults.auth,
@@ -408,6 +412,15 @@ export const useAppStore = create<AppState>((set, get) => ({
     navSeq += 1;
     set({ commandOpen });
     if (commandOpen) {
+      void ipcSetOverlayHidden(true);
+    } else {
+      get().syncInsets();
+    }
+  },
+
+  setTitlebarMenuOpen: (titlebarMenuOpen) => {
+    set({ titlebarMenuOpen });
+    if (titlebarMenuOpen) {
       void ipcSetOverlayHidden(true);
     } else {
       get().syncInsets();

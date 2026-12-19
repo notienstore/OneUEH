@@ -105,6 +105,7 @@ export interface UserPreferences {
   downloadDir: string;
   autoOpenDownloadFolder: boolean;
   showDownloadToast: boolean;
+  adBlockEnabled: boolean;
   // Phase 2 Supabase Feature Flags (always false in MVP — local-first)
   communityEnabled: boolean;
   messagingEnabled: boolean;

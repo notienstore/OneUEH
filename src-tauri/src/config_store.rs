@@ -84,6 +84,8 @@ pub struct UserPreferences {
     pub auto_open_download_folder: bool,
     #[serde(default = "default_true")]
     pub show_download_toast: bool,
+    #[serde(default = "default_true")]
+    pub ad_block_enabled: bool,
     // Phase 2 Supabase Feature Flags (always false in MVP, ready for future toggle)
     #[serde(default)]
     pub community_enabled: bool,
@@ -129,6 +131,7 @@ impl Default for UserPreferences {
             download_dir: String::new(),
             auto_open_download_folder: false,
             show_download_toast: true,
+            ad_block_enabled: true,
             community_enabled: false,
             messaging_enabled: false,
             cloud_sync_enabled: false,

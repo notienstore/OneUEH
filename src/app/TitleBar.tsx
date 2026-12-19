@@ -10,9 +10,11 @@ import {
   Maximize2,
   Minimize2,
   Minus,
+  MoreVertical,
   Plus,
   RotateCw,
   Search,
+  ShieldCheck,
   Square,
   X,
   ZoomIn,
@@ -65,6 +67,8 @@ export function TitleBar() {
     tabReload,
     adjustActiveZoom,
     setActiveZoom,
+    setTitlebarMenuOpen,
+    updatePreferences,
     openActiveExternal,
     setCommandOpen,
     toggleZenMode,
@@ -87,18 +91,20 @@ export function TitleBar() {
 
   if (zenMode) {
     return (
-      <div className="fixed top-2.5 right-3 z-50 flex items-center gap-1.5 rounded-full bg-surface border border-border px-2 py-1 shadow-modal">
-        <span className="text-[11px] font-medium text-muted-foreground pl-1.5">Tập trung</span>
+      <header className="flex h-9 w-full shrink-0 items-center justify-between border-b border-border bg-surface px-3 select-none">
+        <span className="text-[11.5px] font-medium text-muted-foreground">
+          Chế độ toàn màn hình — nhấn <kbd className="font-mono text-[10.5px] px-1 rounded bg-surface-recessed border border-border-soft">F11</kbd> hoặc <kbd className="font-mono text-[10.5px] px-1 rounded bg-surface-recessed border border-border-soft">Esc</kbd> để thoát
+        </span>
         <button
           type="button"
           onClick={toggleZenMode}
-          className="inline-flex h-6 items-center gap-1 rounded-full bg-primary px-2.5 text-[11px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
-          title="Thoát chế độ tập trung (F11)"
+          className="inline-flex h-6 items-center gap-1 rounded-[7px] bg-primary px-2.5 text-[11.5px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
+          title="Thoát chế độ toàn màn hình (F11 / Esc)"
         >
           <Minimize2 className="h-3 w-3" />
           Thoát
         </button>
-      </div>
+      </header>
     );
   }
 
@@ -397,7 +403,7 @@ export function TitleBar() {
         )}
 
         {/* Download manager button — Chrome-style dropdown popover */}
-        <DropdownMenu>
+        <DropdownMenu onOpenChange={setTitlebarMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
@@ -528,6 +534,68 @@ export function TitleBar() {
               className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed/60 transition-colors cursor-pointer"
             >
               Xem toàn bộ tải xuống →
+            </button>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {/* 3-dot quick menu (AdGuard AdBlocker toggle) */}
+        <DropdownMenu onOpenChange={setTitlebarMenuOpen}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors cursor-pointer"
+              title="Tiện ích mở rộng & AdGuard"
+              aria-label="Mở menu tùy chọn"
+            >
+              <MoreVertical className="h-3.5 w-3.5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60 p-1.5">
+            <DropdownMenuLabel className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-2 py-1">
+              Tiện ích trình duyệt
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <button
+              type="button"
+              onClick={() => {
+                const next = !(config.preferences.adBlockEnabled ?? true);
+                updatePreferences({ adBlockEnabled: next });
+                toast.success(
+                  next
+                    ? "Đã bật chặn quảng cáo (AdGuard)."
+                    : "Đã tắt chặn quảng cáo."
+                );
+              }}
+              className="flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-left hover:bg-surface-recessed transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-2 min-w-0">
+                <ShieldCheck
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    (config.preferences.adBlockEnabled ?? true)
+                      ? "text-success"
+                      : "text-muted-foreground"
+                  )}
+                />
+                <span className="min-w-0">
+                  <span className="block text-[12.5px] font-semibold text-foreground leading-tight">
+                    Chặn quảng cáo
+                  </span>
+                  <span className="block text-[11px] text-muted-foreground leading-tight">
+                    Bộ lọc kiểu AdGuard
+                  </span>
+                </span>
+              </span>
+              <span
+                className={cn(
+                  "text-[11px] font-semibold shrink-0",
+                  (config.preferences.adBlockEnabled ?? true)
+                    ? "text-success"
+                    : "text-muted-foreground"
+                )}
+              >
+                {(config.preferences.adBlockEnabled ?? true) ? "Bật" : "Tắt"}
+              </span>
             </button>
           </DropdownMenuContent>
         </DropdownMenu>

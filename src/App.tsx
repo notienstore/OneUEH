@@ -48,6 +48,7 @@ function AppContent() {
     tabs,
     activeTabId,
     commandOpen,
+    titlebarMenuOpen,
     customLinkModal,
     drawerOpen,
     topAutoHidden,
@@ -101,6 +102,7 @@ function AppContent() {
         }
       })
       .catch(() => {});
+    if (!isTauri()) return;
     const t = window.setTimeout(() => {
       void checkForAppUpdate()
         .then((res) => {
@@ -279,6 +281,7 @@ function AppContent() {
     route !== "tab" ||
     isNewTabActive ||
     commandOpen ||
+    titlebarMenuOpen ||
     customLinkModal.open;
 
   // Single source of truth for child WebView2 visibility (prevents ghost webviews over Home/modals)
