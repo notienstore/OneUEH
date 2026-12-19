@@ -464,8 +464,18 @@ pub async fn download_and_install_update(
 
     #[cfg(target_os = "windows")]
     {
-        std::process::Command::new(&installer_path)
-            .arg("/S")
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        let current_exe = std::env::current_exe()
+            .map_err(|e| format!("Không xác định được đường dẫn ứng dụng: {e}"))?;
+        let ps_script = format!(
+            "Start-Sleep -Milliseconds 400; Start-Process -FilePath '{}' -ArgumentList '/S' -Wait; Start-Process -FilePath '{}'",
+            installer_path.to_string_lossy().replace('\'', "''"),
+            current_exe.to_string_lossy().replace('\'', "''")
+        );
+        std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-WindowStyle", "Hidden", "-Command", &ps_script])
+            .creation_flags(CREATE_NO_WINDOW)
             .spawn()
             .map_err(|e| format!("Không thể khởi chạy bộ cài: {e}"))?;
     }

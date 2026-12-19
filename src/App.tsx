@@ -60,10 +60,24 @@ export function App() {
   const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
   const [mandatoryUpdate, setMandatoryUpdate] = React.useState<UpdateInfo | null>(null);
 
-  // Initialize config & App Lock status from Rust, plus mandatory update check
+  // Initialize config & App Lock status from Rust, plus post-update toast & mandatory update check
   React.useEffect(() => {
     void init();
     void ipcGetAppLockStatus().then(setLockStatus);
+    void import("@/lib/tauriApi")
+      .then((m) => m.ipcGetAppInfo())
+      .then((info) => {
+        if (!info.version || info.version.endsWith("-web")) return;
+        const key = "oneueh_last_seen_version";
+        const prev = localStorage.getItem(key);
+        localStorage.setItem(key, info.version);
+        if (prev && prev !== info.version) {
+          toast.success(`Đã cập nhật thành công lên OneUEH v${info.version}!`, {
+            duration: 6000,
+          });
+        }
+      })
+      .catch(() => {});
     const t = window.setTimeout(() => {
       void checkForAppUpdate()
         .then((res) => {
