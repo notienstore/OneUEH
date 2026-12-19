@@ -1140,6 +1140,15 @@ export const useAppStore = create<AppState>((set, get) => ({
               : "UEH";
         toast.success(`Đã nhận diện phiên đăng nhập ${label}! Các cổng UEH sẽ dùng chung phiên này.`);
       }
+      if (isAuthTab) {
+        const hasAuthTab = get().tabs.some((t) => t.id === ev.tabId);
+        if (hasAuthTab) {
+          void get().closeTab(ev.tabId);
+        }
+        if (get().route !== "home") {
+          get().setRoute("home");
+        }
+      }
       return;
     }
 

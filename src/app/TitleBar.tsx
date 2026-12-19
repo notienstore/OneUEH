@@ -182,6 +182,7 @@ export function TitleBar() {
             <span className="truncate pointer-events-none">{routeLabel}</span>
             <button
               type="button"
+              data-tour="titlebar-newtab"
               onClick={() => void openNewBrowserTab()}
               className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
               title="Mở tab trình duyệt mới"
@@ -248,6 +249,7 @@ export function TitleBar() {
 
             <button
               type="button"
+              data-tour="titlebar-newtab"
               onClick={() => void openNewBrowserTab()}
               className="mb-[3px] ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-foreground/70 hover:bg-foreground/[0.08] hover:text-foreground transition-colors cursor-pointer"
               title="Mở tab trình duyệt mới"
@@ -399,6 +401,7 @@ export function TitleBar() {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
+              data-tour="titlebar-downloads"
               className={cn(
                 "relative flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer",
                 route === "downloads"

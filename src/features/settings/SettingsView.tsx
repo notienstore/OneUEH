@@ -235,6 +235,20 @@ export function SettingsView() {
               </Button>
             </Row>
 
+            <Row title="Hướng dẫn ban đầu" note="Xem lại toàn bộ luồng giới thiệu & hướng dẫn sử dụng.">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  localStorage.removeItem("oneueh_onboarding_done_v1");
+                  localStorage.removeItem("oneueh_home_tour_done_v1");
+                  window.location.reload();
+                }}
+              >
+                Xem lại
+              </Button>
+            </Row>
+
             <Row
               title="Cập nhật ứng dụng"
               note={

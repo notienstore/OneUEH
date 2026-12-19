@@ -119,6 +119,7 @@ export function AdaptiveRail() {
               <img
                 src="/oneueh-logo.png"
                 alt="OneUEH"
+                data-logo-target
                 className="h-[42px] w-[42px] shrink-0 rounded-[10px] object-cover ring-1 ring-black/10 dark:ring-white/15 shadow-sm transition-transform duration-150 group-hover:scale-[1.03]"
               />
               <div className="min-w-0 leading-tight">
@@ -152,6 +153,7 @@ export function AdaptiveRail() {
                 <img
                   src="/oneueh-logo.png"
                   alt="OneUEH"
+                  data-logo-target
                   className={cn(
                     compact ? "h-[32px] w-[32px]" : "h-[36px] w-[36px]",
                     "rounded-[9px] object-cover ring-1 ring-black/10 dark:ring-white/15 shadow-sm hover:scale-[1.04] transition-transform duration-150"
@@ -193,29 +195,33 @@ export function AdaptiveRail() {
           icon={<Home className="h-[17px] w-[17px]" />}
         />
 
-        <NavItem
-          tier={1}
-          expanded={expanded}
-          compact={compact}
-          active={drawerOpen}
-          label="Danh mục"
-          expandedLabel="Ngăn danh mục"
-          fullLabel="Mở ngăn danh mục UEH"
-          onClick={() => setDrawerOpen(!drawerOpen)}
-          icon={<LayoutGrid className="h-[17px] w-[17px]" />}
-        />
+        <div data-tour="nav-drawer" className="w-full">
+          <NavItem
+            tier={1}
+            expanded={expanded}
+            compact={compact}
+            active={drawerOpen}
+            label="Danh mục"
+            expandedLabel="Ngăn danh mục"
+            fullLabel="Mở ngăn danh mục UEH"
+            onClick={() => setDrawerOpen(!drawerOpen)}
+            icon={<LayoutGrid className="h-[17px] w-[17px]" />}
+          />
+        </div>
 
-        <NavItem
-          tier={1}
-          expanded={expanded}
-          compact={compact}
-          active={route === "contacts"}
-          label="Liên hệ"
-          expandedLabel="Liên hệ phòng ban"
-          fullLabel="Danh bạ email & SĐT phòng ban UEH"
-          onClick={() => setRoute("contacts")}
-          icon={<Phone className="h-[16px] w-[16px]" />}
-        />
+        <div data-tour="nav-contacts" className="w-full">
+          <NavItem
+            tier={1}
+            expanded={expanded}
+            compact={compact}
+            active={route === "contacts"}
+            label="Liên hệ"
+            expandedLabel="Liên hệ phòng ban"
+            fullLabel="Danh bạ email & SĐT phòng ban UEH"
+            onClick={() => setRoute("contacts")}
+            icon={<Phone className="h-[16px] w-[16px]" />}
+          />
+        </div>
       </div>
 
       {/* TIER 2 — Pinned UEH Portals (illustrated SVG emblems, clean vertical rhythm) */}
@@ -240,7 +246,8 @@ export function AdaptiveRail() {
           </span>
         )}
 
-        {pinnedModules.length === 0 ? (
+        <div data-tour="rail-pinned" className="flex flex-col gap-0.5 min-h-0">
+          {pinnedModules.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-muted-foreground/45">
             <Pin className="h-3.5 w-3.5" />
           </div>
@@ -267,6 +274,7 @@ export function AdaptiveRail() {
             );
           })
         )}
+        </div>
       </div>
 
       {/* TIER 3 — System Utilities (subtle recessed footer surface for unmistakable hierarchy!) */}
@@ -282,17 +290,19 @@ export function AdaptiveRail() {
           </span>
         )}
 
-        <NavItem
-          tier={3}
-          expanded={expanded}
-          compact={compact}
-          active={false}
-          label="Thêm"
-          expandedLabel="Thêm liên kết riêng"
-          fullLabel="Thêm liên kết riêng"
-          onClick={() => openCustomLinkModal(null)}
-          icon={<Plus className="h-[15px] w-[15px]" />}
-        />
+        <div data-tour="rail-add" className="w-full">
+          <NavItem
+            tier={3}
+            expanded={expanded}
+            compact={compact}
+            active={false}
+            label="Thêm"
+            expandedLabel="Thêm liên kết riêng"
+            fullLabel="Thêm liên kết riêng"
+            onClick={() => openCustomLinkModal(null)}
+            icon={<Plus className="h-[15px] w-[15px]" />}
+          />
+        </div>
 
         <NavItem
           tier={3}
@@ -306,29 +316,33 @@ export function AdaptiveRail() {
           icon={<ThemeIcon className="h-[14px] w-[14px]" />}
         />
 
-        <NavItem
-          tier={3}
-          expanded={expanded}
-          compact={compact}
-          active={route === "personalize"}
-          label="Tùy biến"
-          expandedLabel="Cá nhân hóa"
-          fullLabel="Cá nhân hóa bố cục"
-          onClick={() => setRoute("personalize")}
-          icon={<SlidersHorizontal className="h-[14px] w-[14px]" />}
-        />
+        <div data-tour="nav-personalize" className="w-full">
+          <NavItem
+            tier={3}
+            expanded={expanded}
+            compact={compact}
+            active={route === "personalize"}
+            label="Tùy biến"
+            expandedLabel="Cá nhân hóa"
+            fullLabel="Cá nhân hóa bố cục"
+            onClick={() => setRoute("personalize")}
+            icon={<SlidersHorizontal className="h-[14px] w-[14px]" />}
+          />
+        </div>
 
-        <NavItem
-          tier={3}
-          expanded={expanded}
-          compact={compact}
-          active={route === "settings"}
-          label="Cài đặt"
-          expandedLabel="Cài đặt"
-          fullLabel="Cài đặt (Ctrl+,)"
-          onClick={() => setRoute("settings")}
-          icon={<Settings className="h-[14px] w-[14px]" />}
-        />
+        <div data-tour="nav-settings" className="w-full">
+          <NavItem
+            tier={3}
+            expanded={expanded}
+            compact={compact}
+            active={route === "settings"}
+            label="Cài đặt"
+            expandedLabel="Cài đặt"
+            fullLabel="Cài đặt (Ctrl+,)"
+            onClick={() => setRoute("settings")}
+            icon={<Settings className="h-[14px] w-[14px]" />}
+          />
+        </div>
 
         {!expanded && (
           <button
@@ -345,6 +359,7 @@ export function AdaptiveRail() {
 
       {/* ACCOUNT / LOGIN FOOTER — dedicated section mirroring the top Brand Header */}
       <div
+        data-tour="rail-auth"
         className={cn(
           "border-t border-border-soft bg-surface shrink-0",
           expanded ? "h-[60px] flex items-center px-3" : "h-[52px] flex items-center justify-center px-1"

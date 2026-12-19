@@ -12,9 +12,18 @@ import { ContactsView } from "@/features/contacts/ContactsView";
 import { DownloadsView } from "@/features/downloads/DownloadsView";
 import { LoginHubView } from "@/features/auth/LoginHubView";
 import { HomeDashboard } from "@/features/launcher/HomeDashboard";
+import {
+  FirstRunOnboarding,
+  ONBOARDING_STORAGE_KEY,
+} from "@/features/onboarding/FirstRunOnboarding";
+import {
+  HomeSpotlightTour,
+  HOME_TOUR_STORAGE_KEY,
+} from "@/features/onboarding/HomeSpotlightTour";
 import { CustomLinkDialog } from "@/features/personalize/CustomLinkDialog";
 import { PersonalizeView } from "@/features/personalize/PersonalizeView";
 import { SettingsView } from "@/features/settings/SettingsView";
+import { LogoSplash } from "@/features/splash/LogoSplash";
 import { UpdateGateScreen } from "@/features/update/UpdateGateScreen";
 import {
   ipcGetAppLockStatus,
@@ -31,7 +40,7 @@ import {
 import { flushPendingSave, useAppStore } from "@/store/useAppStore";
 import { checkForAppUpdate, type UpdateInfo } from "@/lib/updater";
 
-export function App() {
+function AppContent() {
   const {
     initialized,
     config,
@@ -59,6 +68,20 @@ export function App() {
 
   const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
   const [mandatoryUpdate, setMandatoryUpdate] = React.useState<UpdateInfo | null>(null);
+  const [showOnboarding, setShowOnboarding] = React.useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_STORAGE_KEY) !== "1";
+    } catch {
+      return false;
+    }
+  });
+  const [showHomeTour, setShowHomeTour] = React.useState<boolean>(() => {
+    try {
+      return localStorage.getItem(HOME_TOUR_STORAGE_KEY) !== "1";
+    } catch {
+      return false;
+    }
+  });
 
   // Initialize config & App Lock status from Rust, plus post-update toast & mandatory update check
   React.useEffect(() => {
@@ -252,6 +275,7 @@ export function App() {
     !lockStatus ||
     isLocked ||
     !!mandatoryUpdate ||
+    showOnboarding ||
     route !== "tab" ||
     isNewTabActive ||
     commandOpen ||
@@ -322,6 +346,24 @@ export function App() {
         <AppLockScreen
           initialCooldownSecs={lockStatus?.cooldownSecs ?? 0}
           onUnlocked={(status) => setLockStatus(status)}
+        />
+        <Toaster position="bottom-right" richColors closeButton />
+      </TooltipProvider>
+    );
+  }
+
+  if (showOnboarding) {
+    return (
+      <TooltipProvider delayDuration={260}>
+        <FirstRunOnboarding
+          onFinish={(target) => {
+            setShowOnboarding(false);
+            if (target === "home") {
+              setRoute("home");
+            } else {
+              void useAppStore.getState().startLoginFlow(target);
+            }
+          }}
         />
         <Toaster position="bottom-right" richColors closeButton />
       </TooltipProvider>
@@ -402,9 +444,29 @@ export function App() {
 
         <CommandPalette />
         <CustomLinkDialog />
+        {initialized &&
+          !showOnboarding &&
+          showHomeTour &&
+          route === "home" &&
+          !commandOpen &&
+          !customLinkModal.open && (
+            <HomeSpotlightTour onDone={() => setShowHomeTour(false)} />
+          )}
         <Toaster position="bottom-right" richColors closeButton />
       </div>
     </TooltipProvider>
+  );
+}
+
+/** Root: plays the logo splash on every launch (first run included), then hands over to the app. */
+export function App() {
+  const [splashActive, setSplashActive] = React.useState(true);
+  const handleSplashDone = React.useCallback(() => setSplashActive(false), []);
+  return (
+    <>
+      <AppContent />
+      {splashActive && <LogoSplash onDone={handleSplashDone} />}
+    </>
   );
 }
 

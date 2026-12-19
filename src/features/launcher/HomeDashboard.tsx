@@ -145,27 +145,19 @@ export function HomeDashboard() {
       )}
     >
       <div className="mx-auto w-full max-w-[1040px] px-7 py-5 space-y-5">
-        {/* Top bar — single calm line with crisp OneUEH logo anchored cleanly beside title */}
+        {/* Top bar — single calm line */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <img
-              src="/oneueh-logo.png"
-              alt="OneUEH"
-              draggable={false}
-              className="h-9 w-9 rounded-[9px] object-contain shrink-0"
-            />
-            <div className="space-y-0.5">
-              <h1 className="font-heading text-[22px] font-bold tracking-tight text-foreground leading-tight">
-                Bạn có biết?
-              </h1>
-              <p className="text-[12.5px] text-muted-foreground">
-                Bấm vào từng mục bên dưới để mở thẳng trang — cùng{" "}
-                <span className="font-semibold text-foreground/85">Zeen</span> làm quen OneUEH.
-              </p>
-            </div>
+          <div className="space-y-0.5">
+            <h1 className="font-heading text-[22px] font-bold tracking-tight text-foreground leading-tight">
+              Bạn có biết?
+            </h1>
+            <p className="text-[12.5px] text-muted-foreground">
+              Bấm vào từng mục bên dưới để mở thẳng trang — cùng{" "}
+              <span className="font-semibold text-foreground/85">Zeen</span> làm quen OneUEH.
+            </p>
           </div>
 
-          <div className="relative w-full sm:w-64 shrink-0">
+          <div data-tour="home-search" className="relative w-full sm:w-64 shrink-0">
             <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
@@ -253,7 +245,7 @@ export function HomeDashboard() {
           <div className="flex flex-col md:flex-row items-center gap-6 md:gap-8">
             {/* Zeen mascot framed cleanly in a calm circular halo with crisp "Chào UEHers!" speech bubble */}
             <div className="flex flex-col items-center shrink-0 md:w-[232px]">
-              <div className="relative mb-3 max-w-[214px] rounded-[14px] border border-border bg-surface px-4 py-2 text-center shadow-card">
+              <div className="relative mb-2.5 max-w-[222px] rounded-[22px] border border-primary/15 bg-gradient-to-b from-surface to-surface/90 px-4 py-2.5 text-center shadow-[0_8px_24px_-10px_rgba(12,107,115,0.22)] animate-[bubble-float_3.4s_ease-in-out_infinite]">
                 <p className="font-heading text-[13.5px] font-bold text-[#C94E16] dark:text-[#F58B55] leading-snug">
                   Chào UEHers!
                 </p>
@@ -263,26 +255,21 @@ export function HomeDashboard() {
                     : "Bấm từng mục bên cạnh để bắt đầu nhé →"}
                 </p>
                 <span
-                  className="hidden md:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r border-b border-border bg-surface"
+                  className="hidden md:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 rounded-br-[3px] border-r border-b border-primary/15 bg-surface"
                   aria-hidden="true"
                 />
               </div>
 
               <div className="relative flex items-end justify-center w-[210px] h-[222px]">
-                {/* Calm soft backdrop circle framing Zeen cleanly — zero extra logo clutter */}
-                <span
-                  className="absolute bottom-2 h-[184px] w-[184px] rounded-full bg-surface border border-border-soft shadow-card"
-                  aria-hidden="true"
-                />
                 <img
                   src="/zeen-mascot.png"
                   alt="Linh vật củ cải Zeen của UEH"
                   draggable={false}
-                  className="relative z-10 w-[198px] md:w-[208px] h-auto object-contain select-none pointer-events-none"
+                  className="relative z-10 w-[204px] md:w-[214px] h-auto object-contain select-none pointer-events-none"
                 />
               </div>
 
-              {!anySignedIn && (
+              {!anySignedIn ? (
                 <button
                   type="button"
                   onClick={() => setRoute("login")}
@@ -291,11 +278,20 @@ export function HomeDashboard() {
                   <span>Đăng nhập ngay</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
+              ) : (
+                <div className="mt-4 max-w-[224px] text-center space-y-1">
+                  <p className="text-[12px] font-semibold text-primary">
+                    Em đã đăng nhập rồi
+                  </p>
+                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    Phiên được lưu cục bộ trên máy và dùng chung cho các cổng UEH (giữ nguyên khi cập nhật app). Bấm bất kỳ mục bên cạnh để mở thẳng.
+                  </p>
+                </div>
               )}
             </div>
 
             {/* Single unified "Bạn có biết?" container divided by hairline borders (instead of 4 separate boxes) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[14px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
+            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[14px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
               {DID_YOU_KNOW_CARDS.map((card, idx) => (
                 <article
                   key={card.num}

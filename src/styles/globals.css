@@ -188,6 +188,14 @@
   }
 }
 
+/* Launch splash: hide the real logo while the splash logo glides into place */
+[data-logo-target] {
+  transition: opacity 140ms ease-out;
+}
+html.splash-active [data-logo-target] {
+  opacity: 0;
+}
+
 /* Restrained hairline accent under internal page titles */
 .ueh-underline {
   height: 2px;
@@ -331,4 +339,13 @@ input,
 textarea,
 [data-selectable="true"] {
   user-select: text;
+}
+
+@keyframes bubble-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
