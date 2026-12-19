@@ -48,7 +48,7 @@ function AppContent() {
     tabs,
     activeTabId,
     commandOpen,
-    titlebarMenuOpen,
+    titlebarMenuOffset,
     customLinkModal,
     drawerOpen,
     topAutoHidden,
@@ -152,6 +152,7 @@ function AppContent() {
       const showToast = useAppStore.getState().config.preferences.showDownloadToast ?? true;
       if (!showToast) return;
       if (ev.status === "started") {
+        useAppStore.getState().setDownloadMenuOpen(true);
         toast.info(`Đang tải xuống: ${ev.fileName}`, {
           action: {
             label: "Xem",
@@ -303,7 +304,7 @@ function AppContent() {
       if (rect.width <= 0 || rect.height <= 0) return;
       void ipcUpdateLayoutInsets({
         left: Math.round(rect.left),
-        top: Math.round(rect.top) + (titlebarMenuOpen ? 120 : 0),
+        top: Math.round(rect.top) + titlebarMenuOffset,
         right: 0,
         bottom: 0,
       });
@@ -324,7 +325,7 @@ function AppContent() {
     drawerOpen,
     topAutoHidden,
     isLocked,
-    titlebarMenuOpen,
+    titlebarMenuOffset,
     config.preferences.railExpanded,
     config.preferences.compactRail,
   ]);

@@ -1,6 +1,6 @@
 [package]
 name = "oneueh"
-version = "1.1.4"
+version = "1.1.5"
 description = "Trung tâm điều hướng tập trung hệ sinh thái web UEH"
 authors = ["OneUEH"]
 edition = "2021"

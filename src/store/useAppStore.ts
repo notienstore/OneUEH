@@ -161,7 +161,8 @@ interface AppState {
   tabs: OpenTab[];
   activeTabId: string | null;
   commandOpen: boolean;
-  titlebarMenuOpen: boolean;
+  titlebarMenuOffset: number;
+  downloadMenuOpen: boolean;
   drawerOpen: boolean;
   zenMode: boolean;
   railCollapsed: boolean;
@@ -188,7 +189,8 @@ interface AppState {
   setSortMode: (mode: SortMode) => void;
   resetHomeFilters: () => void;
   setCommandOpen: (open: boolean) => void;
-  setTitlebarMenuOpen: (open: boolean) => void;
+  setTitlebarMenuOffset: (offset: number) => void;
+  setDownloadMenuOpen: (open: boolean) => void;
   setDrawerOpen: (open: boolean) => void;
   toggleZenMode: () => void;
   setZenMode: (zen: boolean) => void;
@@ -204,6 +206,7 @@ interface AppState {
   navigateTab: (tabId: string, rawInput: string) => Promise<void>;
   activateTab: (tabId: string) => Promise<void>;
   closeTab: (tabId: string) => Promise<void>;
+  reorderTabs: (fromId: string, toId: string) => void;
   tabBack: () => void;
   tabForward: () => void;
   tabReload: () => void;
@@ -277,7 +280,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   tabs: [],
   activeTabId: null,
   commandOpen: false,
-  titlebarMenuOpen: false,
+  titlebarMenuOffset: 0,
+  downloadMenuOpen: false,
   drawerOpen: false,
   zenMode: false,
   railCollapsed: false,
@@ -418,8 +422,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setTitlebarMenuOpen: (titlebarMenuOpen) => {
-    set({ titlebarMenuOpen });
+  setTitlebarMenuOffset: (titlebarMenuOffset) => {
+    set({ titlebarMenuOffset });
+  },
+  setDownloadMenuOpen: (downloadMenuOpen) => {
+    set({ downloadMenuOpen, titlebarMenuOffset: downloadMenuOpen ? 380 : 0 });
+  },
+  reorderTabs: (fromId, toId) => {
+    if (fromId === toId) return;
+    set((s) => {
+      const fromIdx = s.tabs.findIndex((t) => t.id === fromId);
+      const toIdx = s.tabs.findIndex((t) => t.id === toId);
+      if (fromIdx === -1 || toIdx === -1) return s;
+      const next = [...s.tabs];
+      const [moved] = next.splice(fromIdx, 1);
+      next.splice(toIdx, 0, moved);
+      return { tabs: next };
+    });
   },
 
   setDrawerOpen: (drawerOpen) => {

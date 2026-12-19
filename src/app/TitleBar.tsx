@@ -43,7 +43,7 @@ import {
   ipcWindowToggleMaximize,
   onWindowMaximized,
 } from "@/lib/tauriApi";
-import { cn, getHostname } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 export function TitleBar() {
@@ -56,17 +56,20 @@ export function TitleBar() {
     zenMode,
     downloads,
     hasUnreadDownload,
+    downloadMenuOpen,
     setRoute,
     openNewBrowserTab,
     navigateTab,
     activateTab,
     closeTab,
+    reorderTabs,
     tabBack,
     tabForward,
     tabReload,
     adjustActiveZoom,
     setActiveZoom,
-    setTitlebarMenuOpen,
+    setTitlebarMenuOffset,
+    setDownloadMenuOpen,
     updatePreferences,
     openActiveExternal,
     setCommandOpen,
@@ -76,6 +79,8 @@ export function TitleBar() {
 
   const [maximized, setMaximized] = React.useState(false);
   const [urlEditing, setUrlEditing] = React.useState(false);
+  const [dragTabId, setDragTabId] = React.useState<string | null>(null);
+  const [dragOverTabId, setDragOverTabId] = React.useState<string | null>(null);
   const [urlDraft, setUrlDraft] = React.useState("");
   const urlInputRef = React.useRef<HTMLInputElement | null>(null);
 
@@ -212,12 +217,47 @@ export function TitleBar() {
               return (
                 <div
                   key={tab.id}
+                  draggable
+                  onDragStart={(e) => {
+                    setDragTabId(tab.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", tab.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragTabId || dragTabId === tab.id) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = "move";
+                    if (dragOverTabId !== tab.id) setDragOverTabId(tab.id);
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverTabId === tab.id) setDragOverTabId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    const fromId = dragTabId || e.dataTransfer.getData("text/plain");
+                    if (fromId && fromId !== tab.id) reorderTabs(fromId, tab.id);
+                    setDragTabId(null);
+                    setDragOverTabId(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragTabId(null);
+                    setDragOverTabId(null);
+                  }}
                   onClick={() => void activateTab(tab.id)}
+                  onDoubleClick={(e) => {
+                    e.stopPropagation();
+                    void activateTab(tab.id);
+                    setUrlDraft(tab.url === "oneueh://newtab" ? "" : tab.url);
+                    setUrlEditing(true);
+                    window.setTimeout(() => urlInputRef.current?.select(), 0);
+                  }}
                   className={cn(
-                    "group relative flex max-w-[208px] min-w-[104px] shrink-0 items-center gap-2 px-3 text-[12px] transition-colors cursor-pointer",
+                    "group relative flex flex-1 max-w-[208px] min-w-[44px] items-center gap-2 px-2.5 text-[12px] transition-colors cursor-pointer select-none overflow-hidden",
                     isActive
                       ? "oneueh-tab-active h-[34px] text-foreground font-semibold"
-                      : "h-[30px] mb-[2px] rounded-[8px] text-muted-foreground font-medium hover:bg-foreground/[0.06] hover:text-foreground"
+                      : "h-[30px] mb-[2px] rounded-[8px] text-muted-foreground font-medium hover:bg-foreground/[0.06] hover:text-foreground",
+                    dragTabId === tab.id && "opacity-50",
+                    dragOverTabId === tab.id && "ring-2 ring-inset ring-primary/60"
                   )}
                   title={`${tab.title} — ${tab.url}`}
                 >
@@ -293,23 +333,10 @@ export function TitleBar() {
                     }
                   }}
                   placeholder="Nhập URL hoặc tìm kiếm..."
-                  className="h-[26px] w-[230px] lg:w-[290px] rounded-[7px] border border-primary bg-surface px-2.5 text-[11.5px] font-mono text-foreground outline-none"
+                  className="h-[26px] w-[260px] lg:w-[340px] rounded-[7px] border border-primary bg-surface px-2.5 text-[11.5px] font-mono text-foreground outline-none"
                 />
               </form>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setUrlDraft(isNewTab ? "" : activeTab.url);
-                  setUrlEditing(true);
-                  window.setTimeout(() => urlInputRef.current?.select(), 0);
-                }}
-                className="hidden sm:inline-flex h-[26px] max-w-[200px] items-center rounded-[7px] px-2 mr-1 text-[11px] font-mono text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-text truncate"
-                title="Bấm để nhập địa chỉ web hoặc tìm kiếm"
-              >
-                {isNewTab ? "Nhập URL hoặc tìm kiếm..." : getHostname(activeTab.url)}
-              </button>
-            )}
+            ) : null}
 
             {activeMod && (
               <DropdownMenu>
@@ -401,8 +428,8 @@ export function TitleBar() {
           </>
         )}
 
-        {/* Download manager button — Chrome-style dropdown popover */}
-        <DropdownMenu onOpenChange={setTitlebarMenuOpen}>
+        {/* Download manager button — Chrome-style dropdown popover (auto-opens on download start) */}
+        <DropdownMenu open={downloadMenuOpen} onOpenChange={setDownloadMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
@@ -538,7 +565,7 @@ export function TitleBar() {
         </DropdownMenu>
 
         {/* 3-dot quick menu (AdGuard AdBlocker toggle) */}
-        <DropdownMenu onOpenChange={setTitlebarMenuOpen}>
+        <DropdownMenu onOpenChange={(open) => setTitlebarMenuOffset(open ? 108 : 0)}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
