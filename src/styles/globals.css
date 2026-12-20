@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 /* =====================================================================
-   OneUEH v1.1 Design System
-   Structure & Minimalism: AppCloner-main (flat neutral surfaces, crisp
-   10px/14px desktop geometry, hairline borders, calm hover elevation)
-   Brand Palette (60/30/10): UEH Core Look · Formal Look · Sustainability
+   OneUEH — Notion Design System Tokens (Option B: UEH Orange Brand Accent)
+   Source of truth: notion-design-system/skills/notion-design-system/design.md
+   Light: #FFFFFF surface · #F4F4F4 surface-container · #E0E0E0 outline
+          #000000 on-surface · #097FE8 primary/focus-ring
    ===================================================================== */
 
 @layer base {
@@ -61,7 +61,7 @@
 
     --success: 133 74% 39%;            /* #1AAE39 */
     --success-soft: 133 60% 94%;
-    --success-foreground: 0 0% 100%;
+    --success-foreground: 0 0% 0%;
 
     --warning: 41 100% 53%;            /* #FFB110 */
     --warning-soft: 42 100% 94%;
@@ -75,14 +75,13 @@
     --input: 0 0% 88%;                 /* #E0E0E0 */
     --ring: 208 93% 47%;               /* #097FE8 — Notion focus-ring */
 
-    /* Browser-style attached tab strip */
-    --tab-strip: 0 0% 96%;             /* #F4F4F4 */
+    /* Browser-style attached tab strip (high contrast vs #FFFFFF active tab) */
+    --tab-strip: 0 0% 88%;             /* #E0E0E0 — Notion outline gray */
+    --tab-strip-border: 0 0% 76%;      /* #C2C2C2 */
     --tab-active: 0 0% 100%;           /* #FFFFFF */
 
-    /* Subtle glass strictly for overlaid popovers */
-    --glass-bg: rgba(255, 255, 255, 0.96);
-    --glass-bg-strong: rgba(255, 255, 255, 0.99);
-    --glass-border: rgba(0, 0, 0, 0.08);
+    /* Flat Notion modal/dialog scrim */
+    --scrim: rgba(0, 0, 0, 0.45);
   }
 
   .dark {
@@ -132,7 +131,7 @@
 
     --success: 133 70% 48%;
     --success-soft: 133 40% 14%;
-    --success-foreground: 0 0% 100%;
+    --success-foreground: 0 0% 0%;
 
     --warning: 41 100% 60%;
     --warning-soft: 41 50% 15%;
@@ -146,12 +145,11 @@
     --input: 0 0% 24%;
     --ring: 208 93% 56%;
 
-    --tab-strip: 0 0% 10%;
-    --tab-active: 0 0% 15%;
+    --tab-strip: 0 0% 7%;              /* #121212 — clearly recessed in dark mode */
+    --tab-strip-border: 0 0% 20%;
+    --tab-active: 0 0% 16%;            /* #292929 — Notion dark surface-container */
 
-    --glass-bg: rgba(31, 31, 31, 0.94);
-    --glass-bg-strong: rgba(31, 31, 31, 0.98);
-    --glass-border: rgba(255, 255, 255, 0.08);
+    --scrim: rgba(0, 0, 0, 0.62);
   }
 
   * {
@@ -195,18 +193,17 @@ html.splash-active [data-logo-target] {
   opacity: 0;
 }
 
-/* Restrained hairline accent under internal page titles */
+/* Restrained Notion hairline divider under internal page titles */
 .ueh-underline {
-  height: 2px;
-  width: 28px;
-  border-radius: 9999px;
-  background-color: hsl(var(--primary) / 0.55);
+  height: 1px;
+  width: 32px;
+  background-color: hsl(var(--border));
 }
 
 /* Chrome-style attached active tab with concave bottom corner fillets */
 .oneueh-tab-strip {
   background-color: hsl(var(--tab-strip));
-  box-shadow: inset 0 -1px 0 hsl(var(--border));
+  box-shadow: inset 0 -1px 0 hsl(var(--tab-strip-border));
 }
 
 .oneueh-tab-active {
@@ -236,22 +233,7 @@ html.splash-active [data-logo-target] {
   background: radial-gradient(circle at 10px 0, transparent 9.5px, hsl(var(--tab-active)) 10px);
 }
 
-/* Calm surface helpers */
-.glass-surface {
-  background-color: var(--glass-bg);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-color: var(--glass-border);
-}
-
-.glass-surface-strong {
-  background-color: var(--glass-bg-strong);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border-color: var(--glass-border);
-}
-
-/* Slim Apple HIG / AppCloner scrollbar */
+/* Slim minimal scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -286,10 +268,10 @@ html.splash-active [data-logo-target] {
 }
 
 [data-sonner-toast] {
-  border-radius: 12px !important;
+  border-radius: 8px !important;
   padding: 0.75rem 1rem !important;
   font-family: inherit !important;
-  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.04) !important;
+  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.12) !important;
 }
 
 [data-sonner-toast]:not([data-type="error"]) {
@@ -299,16 +281,16 @@ html.splash-active [data-logo-target] {
 }
 
 [data-sonner-toast][data-type="error"] {
-  background: #F64932 !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(246, 73, 50, 0.3) !important;
+  background: hsl(var(--destructive)) !important;
+  color: hsl(var(--destructive-foreground)) !important;
+  border: 1px solid hsl(var(--destructive)) !important;
 }
 
 [data-sonner-toast][data-type="error"] [data-title],
 [data-sonner-toast][data-type="error"] [data-description],
 [data-sonner-toast][data-type="error"] [data-icon],
 [data-sonner-toast][data-type="error"] [data-close-button] {
-  color: #ffffff !important;
+  color: hsl(var(--destructive-foreground)) !important;
 }
 
 [data-sonner-toast][data-type="success"] [data-icon] {

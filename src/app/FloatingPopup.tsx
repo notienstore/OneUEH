@@ -110,7 +110,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
             void emit("popup-action", { type: "toggle-adblock", enabled: next });
             void ipcCloseFloatingPopup();
           }}
-          className="mt-1 flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-left hover:bg-surface-recessed transition-colors cursor-pointer"
+          className="mt-1 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2.5 min-w-0">
             <img
@@ -153,7 +153,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
             void ipcOpenDownloadFolder();
             void ipcCloseFloatingPopup();
           }}
-          className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
           title="Mở thư mục tải xuống"
           aria-label="Mở thư mục tải xuống"
         >
@@ -179,7 +179,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
                   className={cn(
                     "h-4 w-4 shrink-0",
                     item.status === "started"
-                      ? "text-primary animate-pulse"
+                      ? "text-foreground animate-pulse"
                       : item.status === "failed"
                         ? "text-destructive"
                         : "text-muted-foreground"
@@ -206,7 +206,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
                         void ipcOpenDownloadedFile(item.path!);
                         void ipcCloseFloatingPopup();
                       }}
-                      className="rounded-[5px] px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary-soft transition-colors cursor-pointer"
+                      className="rounded-md px-2 py-1 text-[11px] font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                     >
                       Mở
                     </button>
@@ -216,7 +216,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
                         void ipcRevealPath(item.path!);
                         void ipcCloseFloatingPopup();
                       }}
-                      className="rounded-[5px] p-1 text-muted-foreground hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+                      className="rounded-md p-1 text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                       title="Hiện trong thư mục"
                       aria-label="Hiện trong thư mục"
                     >
@@ -236,7 +236,7 @@ export function FloatingPopup({ kind }: { kind: "downloads" | "menu" }) {
           void emit("popup-action", { type: "open-downloads" });
           void ipcCloseFloatingPopup();
         }}
-        className="w-full shrink-0 border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed/60 transition-colors cursor-pointer"
+        className="w-full shrink-0 border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
       >
         Xem toàn bộ tải xuống →
       </button>

@@ -232,6 +232,68 @@ export function sortModulesByMode(
   return modules;
 }
 
+function normalizeMatchHost(hostname: string): string {
+  return hostname.toLowerCase().replace(/^www\./, "");
+}
+
+function normalizeMatchPath(pathname: string): string {
+  if (!pathname || pathname === "/") return "/";
+  const trimmed = pathname.replace(/\/+$/, "");
+  return trimmed || "/";
+}
+
+/**
+ * Matches a URL against embeddable web modules using normalized hostname
+ * (ignoring leading `www.`) and longest matching path prefix.
+ */
+export function matchModuleForUrl(
+  rawUrl: string,
+  modules: ResolvedModule[]
+): ResolvedModule | null {
+  let target: URL;
+  try {
+    target = new URL(rawUrl);
+  } catch {
+    return null;
+  }
+  if (target.protocol !== "http:" && target.protocol !== "https:") return null;
+  const targetHost = normalizeMatchHost(target.hostname);
+  const targetPath = normalizeMatchPath(target.pathname);
+
+  let best: ResolvedModule | null = null;
+  let bestPathLen = -1;
+
+  for (const mod of modules) {
+    if (
+      mod.kind !== "external-web" ||
+      mod.openExternal ||
+      mod.requiresExternalBrowser ||
+      !mod.url
+    ) {
+      continue;
+    }
+    let modUrl: URL;
+    try {
+      modUrl = new URL(mod.url);
+    } catch {
+      continue;
+    }
+    if (normalizeMatchHost(modUrl.hostname) !== targetHost) continue;
+    const modPath = normalizeMatchPath(modUrl.pathname);
+    const matchesPath =
+      modPath === "/" ||
+      targetPath === modPath ||
+      targetPath.startsWith(`${modPath}/`);
+    if (!matchesPath) continue;
+    const pathLen = modPath === "/" ? 0 : modPath.length;
+    if (pathLen > bestPathLen) {
+      best = mod;
+      bestPathLen = pathLen;
+    }
+  }
+  return best;
+}
+
 export function computeChromeInsets(opts: {
   isHomeOrInternal: boolean;
   zenMode: boolean;

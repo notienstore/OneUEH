@@ -44,7 +44,7 @@ const HIGHLIGHT_PORTALS = [
   { icon: "Mail", name: "Gmail & Teams", note: "Liên lạc lớp học" },
 ];
 
-const EYEBROW = "text-[11px] font-semibold uppercase tracking-wider text-[#C94E16] dark:text-[#F58B55]";
+const EYEBROW = "text-[11px] font-semibold uppercase tracking-wider text-ueh-orange-text";
 
 /** Mascot column: vertically centered with the copy (full-body poses only). */
 function MascotColumn({
@@ -83,7 +83,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
 
   return (
     <div className="fixed inset-0 z-[950] flex items-center justify-center bg-background p-6 select-none">
-      <div className="w-full max-w-[680px] overflow-hidden rounded-[16px] border border-border bg-card shadow-modal flex flex-col">
+      <div className="w-full max-w-[680px] overflow-hidden rounded-md border border-border bg-card shadow-lg flex flex-col">
         {/* Centered brand mark — no skip, no step dots */}
         <div className="flex items-center justify-center gap-2.5 border-b border-border-soft px-6 py-3.5">
           <img
@@ -91,9 +91,9 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
             alt="OneUEH"
             data-logo-target
             draggable={false}
-            className="h-8 w-8 rounded-[8px] object-contain"
+            className="h-8 w-8 rounded-md object-contain"
           />
-          <span className="font-heading text-[16px] font-bold tracking-tight text-foreground">
+          <span className="font-sans text-[16px] font-bold tracking-tight text-foreground">
             OneUEH
           </span>
         </div>
@@ -108,7 +108,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <MascotColumn src="/zeen-welcome.png" alt="Zeen chào mừng" className="h-[210px]" />
               <div className="space-y-3 pb-6">
                 <p className={EYEBROW}>Bước 01 · Chào mừng UEHers</p>
-                <h1 className="font-heading text-[21px] font-bold tracking-tight text-foreground leading-snug text-balance">
+                <h1 className="font-sans text-[21px] font-bold tracking-tight text-foreground leading-snug text-balance">
                   Mọi cổng UEH, gọn trong một cửa sổ.
                 </h1>
                 <p className="text-[13px] text-muted-foreground leading-relaxed">
@@ -124,14 +124,14 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 02 · Cần lưu ý</p>
-                  <h2 className="font-heading text-[20px] font-bold tracking-tight text-foreground leading-snug">
+                  <h2 className="font-sans text-[20px] font-bold tracking-tight text-foreground leading-snug">
                     Vài điều em nên biết trước khi dùng
                   </h2>
                 </div>
                 <div className="divide-y divide-border-soft border-t border-border-soft">
                   {SAFETY_NOTES.map((n) => (
                     <div key={n.title} className="py-2.5 space-y-0.5">
-                      <p className="text-[13px] font-semibold text-primary">{n.title}</p>
+                      <p className="text-[13px] font-semibold text-foreground">{n.title}</p>
                       <p className="text-[12px] text-muted-foreground leading-relaxed">{n.desc}</p>
                     </div>
                   ))}
@@ -146,7 +146,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 03 · Tiện ích sẵn có</p>
-                  <h2 className="font-heading text-[20px] font-bold tracking-tight text-foreground leading-snug">
+                  <h2 className="font-sans text-[20px] font-bold tracking-tight text-foreground leading-snug">
                     Những cổng em sẽ dùng nhiều nhất
                   </h2>
                 </div>
@@ -177,7 +177,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 04 · Sẵn sàng khám phá</p>
-                  <h2 className="font-heading text-[21px] font-bold tracking-tight text-foreground leading-snug text-balance">
+                  <h2 className="font-sans text-[21px] font-bold tracking-tight text-foreground leading-snug text-balance">
                     Mọi thứ đã sẵn sàng cho em
                   </h2>
                 </div>
@@ -198,7 +198,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
         </div>
 
         {/* Footer controls: back / next only (no skip) */}
-        <div className="flex items-center justify-between border-t border-border-soft px-6 py-3.5 bg-surface-recessed/35">
+        <div className="flex items-center justify-between border-t border-border-soft px-6 py-3.5 bg-surface-recessed">
           <Button
             variant="ghost"
             size="sm"

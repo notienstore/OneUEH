@@ -1,5 +1,6 @@
 import { ArrowRight, ChevronRight, ExternalLink, Plus, Search, X } from "lucide-react";
 import { PortalIcon } from "@/components/PortalIcon";
+import { Button } from "@/components/ui/button";
 import {
   filterModules,
   getOrderedCategories,
@@ -147,7 +148,7 @@ export function HomeDashboard() {
         {/* Top bar — single calm line */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
-            <h1 className="font-heading text-[22px] font-bold tracking-tight text-foreground leading-tight">
+            <h1 className="font-sans text-[22px] font-bold tracking-tight text-foreground leading-tight">
               Bạn có biết?
             </h1>
             <p className="text-[12.5px] text-muted-foreground">
@@ -163,13 +164,13 @@ export function HomeDashboard() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Tìm nhanh ${catalogVisibleModules.length} cổng...`}
-              className="flex h-9 w-full rounded-[4px] border border-border bg-surface pl-9 pr-8 text-[12.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-colors"
+              className="flex h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-8 text-[12.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring transition-colors"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-[5px] text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 aria-label="Xóa tìm kiếm"
               >
                 <X className="h-3 w-3" />
@@ -188,7 +189,7 @@ export function HomeDashboard() {
               <button
                 type="button"
                 onClick={resetHomeFilters}
-                className="text-foreground/80 hover:text-primary font-medium transition-colors cursor-pointer"
+                className="rounded-sm text-foreground/80 hover:text-primary font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               >
                 ← Quay lại trang chính
               </button>
@@ -244,8 +245,8 @@ export function HomeDashboard() {
           <div className="flex flex-col md:flex-row items-center gap-6 md:gap-8">
             {/* Zeen mascot framed cleanly in a calm circular halo with crisp "Chào UEHers!" speech bubble */}
             <div className="flex flex-col items-center shrink-0 md:w-[232px]">
-              <div className="relative mb-2.5 max-w-[222px] rounded-[22px] border border-primary/15 bg-gradient-to-b from-surface to-surface/90 px-4 py-2.5 text-center shadow-[0_8px_24px_-10px_rgba(12,107,115,0.22)] animate-[bubble-float_3.4s_ease-in-out_infinite]">
-                <p className="font-heading text-[13.5px] font-bold text-[#C94E16] dark:text-[#F58B55] leading-snug">
+              <div className="relative mb-2.5 max-w-[222px] rounded-md border border-border bg-surface px-4 py-2.5 text-center shadow-md animate-[bubble-float_3.4s_ease-in-out_infinite]">
+                <p className="font-sans text-[13.5px] font-bold text-ueh-orange-text leading-snug">
                   Chào UEHers!
                 </p>
                 <p className="text-[11.5px] text-muted-foreground leading-snug mt-0.5">
@@ -254,7 +255,7 @@ export function HomeDashboard() {
                     : "Bấm từng mục bên cạnh để bắt đầu nhé →"}
                 </p>
                 <span
-                  className="hidden md:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 rounded-br-[3px] border-r border-b border-primary/15 bg-surface"
+                  className="hidden md:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r border-b border-border bg-surface"
                   aria-hidden="true"
                 />
               </div>
@@ -269,17 +270,13 @@ export function HomeDashboard() {
               </div>
 
               {!anySignedIn ? (
-                <button
-                  type="button"
-                  onClick={() => setRoute("login")}
-                  className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-primary px-4 text-[12px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
-                >
+                <Button size="sm" onClick={() => setRoute("login")} className="mt-4">
                   <span>Đăng nhập ngay</span>
                   <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               ) : (
                 <div className="mt-4 max-w-[224px] text-center space-y-1">
-                  <p className="text-[12px] font-semibold text-primary">
+                  <p className="text-[12px] font-semibold text-foreground">
                     Em đã đăng nhập rồi
                   </p>
                   <p className="text-[11px] text-muted-foreground leading-relaxed">
@@ -290,7 +287,7 @@ export function HomeDashboard() {
             </div>
 
             {/* Single unified "Bạn có biết?" container divided by hairline borders (instead of 4 separate boxes) */}
-            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-[8px] border border-border bg-card shadow-card dark:shadow-card-dark overflow-hidden">
+            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark overflow-hidden">
               {DID_YOU_KNOW_CARDS.map((card, idx) => (
                 <article
                   key={card.num}
@@ -301,10 +298,10 @@ export function HomeDashboard() {
                     idx % 2 === 0 && "sm:border-r"
                   )}
                 >
-                  {/* Tier 1 — Parent heading in authentic UEH Orange (`#C94E16` WCAG-AA / `#F26F33` family) */}
+                  {/* Tier 1 — Parent heading using UEH Orange brand token */}
                   <div className="pb-2.5 border-b border-border-soft space-y-0.5">
-                    <h2 className="flex items-baseline gap-2 font-heading text-[14.5px] font-bold tracking-tight leading-snug text-[#C94E16] dark:text-[#F58B55]">
-                      <span className="font-mono text-[12px] font-bold shrink-0 text-[#F26F33] dark:text-[#F58B55]">
+                    <h2 className="flex items-baseline gap-2 font-sans text-[14.5px] font-bold tracking-tight leading-snug text-ueh-orange-text">
+                      <span className="font-mono text-[12px] font-bold shrink-0 text-ueh-orange-text">
                         {card.num}
                       </span>
                       <span>{card.title}</span>
@@ -327,7 +324,7 @@ export function HomeDashboard() {
                           type="button"
                           onClick={() => handleOpenLink(lk)}
                           title={mod?.url ? `Mở ${mod.title} (${getHostname(mod.url)})` : `Mở ${lk.label}`}
-                          className="group w-[calc(100%+12px)] -ml-2 px-2 py-2 flex items-center gap-2.5 text-left rounded-[7px] hover:bg-surface-recessed/65 transition-colors cursor-pointer"
+                          className="group w-[calc(100%+12px)] -ml-2 px-2 py-2 flex items-center gap-2.5 text-left rounded-md hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                         >
                           <PortalIcon
                             name={mod?.icon ?? lk.icon ?? "Globe"}
@@ -390,7 +387,7 @@ export function HomeDashboard() {
             <button
               type="button"
               onClick={() => setRoute("catalog")}
-              className="inline-flex items-center gap-1.5 font-medium text-foreground/80 hover:text-primary transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-sm font-medium text-foreground/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             >
               <span>Xem đủ {catalogVisibleModules.length} cổng trong Ngăn danh mục</span>
               <ArrowRight className="h-3.5 w-3.5" />

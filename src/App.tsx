@@ -4,6 +4,7 @@ import { Toaster, toast } from "sonner";
 import { AdaptiveRail } from "@/app/AdaptiveRail";
 import { FloatingPopup } from "@/app/FloatingPopup";
 import { TitleBar } from "@/app/TitleBar";
+import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLockScreen } from "@/features/auth/AppLockScreen";
 import { NewTabView } from "@/features/browser/NewTabView";
@@ -364,7 +365,7 @@ function AppContent() {
   if (!lockStatus) {
     return (
       <div className="flex h-screen w-screen items-center justify-center bg-background text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
       </div>
     );
   }
@@ -373,7 +374,7 @@ function AppContent() {
     return (
       <TooltipProvider delayDuration={260}>
         <UpdateGateScreen update={mandatoryUpdate} />
-        <Toaster position="bottom-right" richColors closeButton />
+        <Toaster position="bottom-right" closeButton />
       </TooltipProvider>
     );
   }
@@ -385,7 +386,7 @@ function AppContent() {
           initialCooldownSecs={lockStatus?.cooldownSecs ?? 0}
           onUnlocked={(status) => setLockStatus(status)}
         />
-        <Toaster position="bottom-right" richColors closeButton />
+        <Toaster position="bottom-right" closeButton />
       </TooltipProvider>
     );
   }
@@ -403,7 +404,7 @@ function AppContent() {
             }
           }}
         />
-        <Toaster position="bottom-right" richColors closeButton />
+        <Toaster position="bottom-right" closeButton />
       </TooltipProvider>
     );
   }
@@ -420,7 +421,7 @@ function AppContent() {
             <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-hidden relative bg-background">
             {!initialized ? (
               <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                 Đang khởi tạo OneUEH...
               </div>
             ) : route === "home" ? (
@@ -445,12 +446,12 @@ function AppContent() {
                 {activeTab ? (
                   <>
                     {activeTab.loading ? (
-                      <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                     ) : (
-                      <ExternalLink className="h-6 w-6 text-primary/70" />
+                      <ExternalLink className="h-6 w-6 text-muted-foreground" />
                     )}
                     <div className="space-y-1">
-                      <p className="font-heading text-base font-bold text-foreground">
+                      <p className="font-sans text-base font-bold text-foreground">
                         {isTauri()
                           ? `Đang mở ${activeTab.title}...`
                           : `Chế độ xem trước web — ${activeTab.title}`}
@@ -464,14 +465,15 @@ function AppContent() {
                         </p>
                       )}
                     </div>
-                    <button
-                      type="button"
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={openActiveExternal}
-                      className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-[9px] bg-primary-soft px-4 text-xs font-semibold text-primary hover:bg-primary/15 transition-colors cursor-pointer"
+                      className="mt-2"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
                       Mở bằng trình duyệt ngoài
-                    </button>
+                    </Button>
                   </>
                 ) : null}
               </div>
@@ -490,7 +492,7 @@ function AppContent() {
           !customLinkModal.open && (
             <HomeSpotlightTour onDone={() => setShowHomeTour(false)} />
           )}
-        <Toaster position="bottom-right" richColors closeButton />
+        <Toaster position="bottom-right" closeButton />
       </div>
     </TooltipProvider>
   );

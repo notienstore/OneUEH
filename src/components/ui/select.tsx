@@ -14,7 +14,7 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-9 w-full items-center justify-between rounded-[10px] border border-border bg-surface px-3 py-1.5 text-[13px] text-foreground placeholder:text-muted-foreground transition-colors duration-150 hover:border-card-border-hover focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary disabled:cursor-not-allowed disabled:opacity-45 [&>span]:line-clamp-1 cursor-pointer",
+      "flex h-9 w-full items-center justify-between rounded-sm border border-border bg-surface px-3 py-1.5 text-[13px] text-foreground placeholder:text-muted-foreground transition-colors duration-150 focus-visible:outline-none focus:outline-none focus:ring-2 focus:ring-ring focus:border-ring disabled:cursor-not-allowed disabled:opacity-45 [&>span]:line-clamp-1 cursor-pointer",
       className
     )}
     {...props}
@@ -55,7 +55,7 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-72 min-w-[9rem] overflow-hidden rounded-[12px] border border-border bg-surface p-1 text-foreground shadow-modal data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-120",
+        "relative z-50 max-h-72 min-w-[9rem] overflow-hidden rounded-md border border-border bg-surface p-1 text-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-120",
         className
       )}
       sideOffset={6}
@@ -84,7 +84,7 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-[8px] py-1.5 pl-7 pr-2.5 text-[13px] font-medium outline-none transition-colors hover:bg-surface-recessed focus:bg-surface-recessed data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
+      "relative flex w-full cursor-pointer select-none items-center rounded-md py-1.5 pl-7 pr-2.5 text-[13px] font-medium outline-none transition-colors hover:bg-surface-recessed focus:bg-surface-recessed data-[disabled]:pointer-events-none data-[disabled]:opacity-40",
       className
     )}
     {...props}

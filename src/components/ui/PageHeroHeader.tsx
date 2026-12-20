@@ -34,7 +34,7 @@ export function PageHeroHeader({
           <button
             type="button"
             onClick={onHomeClick}
-            className="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+            className="inline-flex items-center gap-1 hover:text-primary transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Home className="w-3 h-3 shrink-0" />
             <span>OneUEH</span>
@@ -49,7 +49,7 @@ export function PageHeroHeader({
                   <button
                     type="button"
                     onClick={crumb.onClick}
-                    className="hover:text-primary transition-colors cursor-pointer"
+                    className="hover:text-primary transition-colors cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {crumb.label}
                   </button>
@@ -69,7 +69,7 @@ export function PageHeroHeader({
 
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="space-y-1.5 min-w-0">
-          <h1 className="font-heading text-[22px] font-bold tracking-tight text-foreground leading-tight">
+          <h1 className="font-sans text-[24px] font-bold tracking-tight text-foreground leading-tight">
             {title}
           </h1>
           <div className="ueh-underline" aria-hidden="true" />

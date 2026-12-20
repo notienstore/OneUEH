@@ -112,13 +112,13 @@ export function CatalogView() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={`Lọc nhanh ${allVisible.length} cổng...`}
-                className="flex h-8 w-full rounded-[4px] border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-colors"
+                className="flex h-8 w-full rounded-sm border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring transition-colors"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                   aria-label="Xóa tìm kiếm"
                 >
                   <X className="h-3 w-3" />
@@ -143,7 +143,7 @@ export function CatalogView() {
               type="button"
               onClick={() => setSelectedCategoryId("all")}
               className={cn(
-                "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px transition-colors cursor-pointer",
+                "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                 selectedCategoryId === "all"
                   ? "border-primary text-foreground font-semibold"
                   : "border-transparent text-muted-foreground hover:text-foreground"
@@ -159,7 +159,7 @@ export function CatalogView() {
                   type="button"
                   onClick={() => setSelectedCategoryId(cat.id)}
                   className={cn(
-                    "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px transition-colors cursor-pointer",
+                    "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                     active
                       ? "border-primary text-foreground font-semibold"
                       : "border-transparent text-muted-foreground hover:text-foreground"
@@ -184,7 +184,7 @@ export function CatalogView() {
                 type="button"
                 onClick={() => setScope(s.id)}
                 className={cn(
-                  "transition-colors cursor-pointer",
+                  "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                   scope === s.id
                     ? "font-semibold text-primary"
                     : "text-muted-foreground hover:text-foreground"
@@ -221,14 +221,14 @@ export function CatalogView() {
           <div className="space-y-6">
             {visibleSections.map(({ cat, items }, idx) => (
               <section key={cat.id} className="space-y-2">
-                {/* Tier 1 — UEH Gold/Orange uppercase category heading */}
+                {/* Tier 1 — UEH Orange brand token category heading */}
                 <div className="flex flex-wrap items-baseline justify-between gap-2 px-0.5">
-                  <h2 className="flex items-baseline gap-2.5 font-heading text-[15.5px] font-bold uppercase tracking-tight text-[#D97706] dark:text-[#FBBF24]">
-                    <span className="font-mono text-[13px] text-[#F26F33] dark:text-[#F58B55]">
+                  <h2 className="flex items-baseline gap-2.5 font-sans text-[15.5px] font-bold uppercase tracking-tight text-ueh-orange-text">
+                    <span className="font-mono text-[13px] text-ueh-orange-text">
                       {String(idx + 1).padStart(2, "0")}
                     </span>
-                    <span className="text-[#C94E16] dark:text-[#F58B55]">{cat.title}</span>
-                    <span className="font-mono text-[11px] font-normal lowercase text-muted-foreground/80">
+                    <span>{cat.title}</span>
+                    <span className="font-mono text-[11px] font-normal lowercase text-muted-foreground">
                       · {items.length} cổng
                     </span>
                   </h2>
@@ -237,8 +237,8 @@ export function CatalogView() {
                   </p>
                 </div>
 
-                {/* Tier 2 — Unified hairline 3-column directory grid (no separate card-box spam) */}
-                <div className="border-t border-b border-border bg-card overflow-hidden">
+                {/* Tier 2 — Unified hairline 3-column directory grid */}
+                <div className="rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark overflow-hidden">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -mr-px -mb-px">
                     {items.map((mod) => {
                       const openTab = runningByModule.get(mod.id);
@@ -260,7 +260,7 @@ export function CatalogView() {
                               else void openModule(mod);
                             }
                           }}
-                          className="group flex items-start gap-3 border-r border-b border-border-soft px-4 py-3.5 text-left hover:bg-surface-recessed/70 transition-colors cursor-pointer focus-visible:outline-none focus-visible:bg-surface-recessed/70"
+                          className="group flex items-start gap-3 border-r border-b border-border-soft px-4 py-3.5 text-left hover:bg-surface-recessed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                         >
                           <PortalIcon
                             name={mod.icon}
@@ -280,7 +280,7 @@ export function CatalogView() {
                                 )}
                                 {mod.requiresExternalBrowser && (
                                   <ExternalLink
-                                    className="h-3 w-3 shrink-0 text-[#C94E16] dark:text-[#F58B55]"
+                                    className="h-3 w-3 shrink-0 text-ueh-orange-text"
                                     aria-label="Mở bằng trình duyệt / SEB ngoài"
                                   />
                                 )}
@@ -294,7 +294,7 @@ export function CatalogView() {
                                       e.stopPropagation();
                                       openCustomLinkModal(customItem);
                                     }}
-                                    className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 group-hover:opacity-100 hover:bg-surface-recessed hover:text-foreground transition-all cursor-pointer"
+                                    className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all cursor-pointer"
                                     title="Sửa liên kết riêng"
                                     aria-label={`Sửa ${mod.title}`}
                                   >
@@ -308,10 +308,10 @@ export function CatalogView() {
                                     togglePin(mod.id);
                                   }}
                                   className={cn(
-                                    "flex h-6 w-6 items-center justify-center rounded-[6px] transition-all cursor-pointer",
+                                    "flex h-6 w-6 items-center justify-center rounded-md focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all cursor-pointer",
                                     mod.pinned
-                                      ? "text-[#F26F33] opacity-100"
-                                      : "text-muted-foreground/55 opacity-0 group-hover:opacity-100 hover:text-[#F26F33]"
+                                      ? "text-ueh-orange opacity-100"
+                                      : "text-muted-foreground/55 opacity-0 group-hover:opacity-100 hover:text-ueh-orange"
                                   )}
                                   title={mod.pinned ? "Bỏ ghim khỏi thanh trái" : "Ghim lên thanh trái"}
                                   aria-label={mod.pinned ? `Bỏ ghim ${mod.title}` : `Ghim ${mod.title}`}

@@ -64,7 +64,7 @@ export function AppLockScreen({
           <button
             type="button"
             onClick={() => void ipcWindowMinimize()}
-            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Thu nhỏ"
           >
             <Minus className="h-3.5 w-3.5" />
@@ -72,7 +72,7 @@ export function AppLockScreen({
           <button
             type="button"
             onClick={() => void ipcWindowToggleMaximize()}
-            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Phóng to / Khôi phục"
           >
             <Square className="h-3 w-3" />
@@ -80,7 +80,7 @@ export function AppLockScreen({
           <button
             type="button"
             onClick={() => void ipcWindowClose(true)}
-            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-destructive hover:text-white transition-colors cursor-pointer"
+            className="flex h-full w-11 items-center justify-center text-muted-foreground hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Thoát OneUEH"
           >
             <X className="h-3.5 w-3.5" />
@@ -92,16 +92,16 @@ export function AppLockScreen({
       <div className="flex flex-1 items-center justify-center p-6">
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="w-full max-w-[360px] rounded-[18px] border border-border bg-card p-7 shadow-modal space-y-5 animate-scale-in"
+          className="w-full max-w-[360px] rounded-md border border-border bg-card p-7 shadow-lg space-y-5 animate-scale-in"
         >
           <div className="flex flex-col items-center text-center gap-3">
             <img
               src="/oneueh-logo.png"
               alt="OneUEH"
-              className="h-14 w-14 rounded-[14px] object-cover ring-1 ring-black/10 dark:ring-white/15 shadow-sm"
+              className="h-14 w-14 rounded-md object-cover ring-1 ring-border shadow-sm"
             />
             <div className="space-y-1">
-              <h1 className="font-heading text-xl font-bold tracking-tight text-foreground">
+              <h1 className="font-sans text-xl font-bold tracking-tight text-foreground">
                 OneUEH đang khóa
               </h1>
               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -125,7 +125,7 @@ export function AppLockScreen({
               <button
                 type="button"
                 onClick={() => setShow((v) => !v)}
-                className="flex h-7 w-7 items-center justify-center rounded-[7px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
                 aria-label={show ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
               >
                 {show ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}

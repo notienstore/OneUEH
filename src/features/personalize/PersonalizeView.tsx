@@ -57,7 +57,7 @@ function SortableRow({ id, children }: { id: string; children: React.ReactNode }
       ref={setNodeRef}
       style={style}
       className={`flex items-center gap-3 py-3 bg-card ${
-        isDragging ? "rounded-[10px] shadow-card-hover px-2 -mx-2 opacity-95" : ""
+        isDragging ? "rounded-md shadow-md px-2 -mx-2 opacity-95" : ""
       }`}
     >
       <button
@@ -295,19 +295,21 @@ export function PersonalizeView() {
                   <button
                     type="button"
                     onClick={() => togglePin(mod.id)}
-                    className={`inline-flex h-7 items-center gap-1 rounded-[6px] px-2 text-[11.5px] transition-colors cursor-pointer ${
+                    aria-label={mod.pinned ? `Bỏ ghim ${mod.title}` : `Ghim ${mod.title}`}
+                    title={mod.pinned ? "Bỏ ghim khỏi thanh điều hướng" : "Ghim lên thanh điều hướng"}
+                    className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
                       mod.pinned
-                        ? "text-foreground font-semibold"
+                        ? "text-foreground font-semibold hover:bg-surface-recessed"
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-recessed"
                     }`}
                   >
-                    <Pin className={`h-3 w-3 ${mod.pinned ? "fill-current" : ""}`} />
+                    <Pin className={`h-3 w-3 ${mod.pinned ? "fill-current text-ueh-orange" : ""}`} />
                     {mod.pinned ? "Đã ghim" : "Ghim"}
                   </button>
                   <button
                     type="button"
                     onClick={() => toggleModuleHidden(mod.id)}
-                    className={`flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer ${
+                    className={`flex h-7 w-7 items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
                       mod.homeHidden
                         ? "text-muted-foreground/50 hover:text-foreground hover:bg-surface-recessed"
                         : "text-foreground/75 hover:bg-surface-recessed"
@@ -335,36 +337,53 @@ export function PersonalizeView() {
                 </div>
               ) : (
                 <div className="divide-y divide-border-soft">
-                  {config.customLinks.map((link) => (
-                    <div key={link.id} className="flex items-center gap-3 py-3">
-                      <PortalIcon name={link.icon} className="h-5 w-5 shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13.5px] font-medium text-foreground truncate">
-                          {link.title}
-                        </p>
-                        <p className="text-[11px] font-mono text-muted-foreground truncate">
-                          {link.url}
-                        </p>
+                  {config.customLinks.map((link) => {
+                    const isPinned = pinnedIds.includes(link.id);
+                    return (
+                      <div key={link.id} className="flex items-center gap-3 py-3">
+                        <PortalIcon name={link.icon} className="h-5 w-5 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[13.5px] font-medium text-foreground truncate">
+                            {link.title}
+                          </p>
+                          <p className="text-[11px] font-mono text-muted-foreground truncate">
+                            {link.openExternal ? `${link.url} · Mở ngoài` : link.url}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => togglePin(link.id)}
+                          aria-label={isPinned ? `Bỏ ghim ${link.title}` : `Ghim ${link.title}`}
+                          title={isPinned ? "Bỏ ghim khỏi thanh điều hướng" : "Ghim lên thanh điều hướng"}
+                          className={`inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
+                            isPinned
+                              ? "text-foreground font-semibold hover:bg-surface-recessed"
+                              : "text-muted-foreground hover:text-foreground hover:bg-surface-recessed"
+                          }`}
+                        >
+                          <Pin className={`h-3 w-3 ${isPinned ? "fill-current text-ueh-orange" : ""}`} />
+                          {isPinned ? "Đã ghim" : "Ghim"}
+                        </button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => openCustomLinkModal(link)}
+                          aria-label="Sửa"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-muted-foreground hover:text-destructive"
+                          onClick={() => deleteCustomLink(link.id)}
+                          aria-label="Xóa"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => openCustomLinkModal(link)}
-                        aria-label="Sửa"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => deleteCustomLink(link.id)}
-                        aria-label="Xóa"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </Card>
@@ -404,7 +423,7 @@ export function PersonalizeView() {
                 onChange={(e) => setImportText(e.target.value)}
                 rows={8}
                 placeholder="Dán JSON cấu hình tại đây..."
-                className="w-full rounded-[10px] border border-border bg-background p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="w-full rounded-sm border border-border bg-surface p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
               />
 
               <div className="flex items-center justify-between gap-2">
@@ -438,7 +457,7 @@ export function PersonalizeView() {
                     <AlertDialogFooter>
                       <AlertDialogCancel>Hủy</AlertDialogCancel>
                       <AlertDialogAction
-                        className="bg-destructive text-white hover:opacity-90"
+                        className="bg-destructive text-destructive-foreground hover:opacity-90"
                         onClick={() => void resetAllConfig()}
                       >
                         Khôi phục

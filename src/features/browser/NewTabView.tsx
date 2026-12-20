@@ -34,7 +34,7 @@ export function NewTabView({ tabId }: { tabId: string }) {
       <div className="w-full max-w-lg space-y-6">
         <div className="flex flex-col items-center text-center gap-2">
           <Globe className="h-7 w-7 text-muted-foreground" />
-          <h1 className="font-heading text-[20px] font-bold tracking-tight text-foreground">
+          <h1 className="font-sans text-[20px] font-bold tracking-tight text-foreground">
             Tab mới
           </h1>
           <p className="text-xs text-muted-foreground">
@@ -50,10 +50,10 @@ export function NewTabView({ tabId }: { tabId: string }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="URL hoặc từ khóa..."
-              className="h-10 pl-10 pr-4 text-sm rounded-[10px] bg-card"
+              className="h-10 pl-10 pr-4 text-sm"
             />
           </div>
-          <Button type="submit" className="h-10 rounded-[10px] px-4 shrink-0" disabled={!query.trim()}>
+          <Button type="submit" size="lg" className="shrink-0" disabled={!query.trim()}>
             Mở
             <ArrowRight className="h-4 w-4" />
           </Button>
@@ -65,7 +65,7 @@ export function NewTabView({ tabId }: { tabId: string }) {
               key={site.url}
               type="button"
               onClick={() => void navigateTab(tabId, site.url)}
-              className="group flex flex-col items-center justify-center gap-1.5 rounded-[10px] py-3 px-2 hover:bg-surface-recessed transition-colors cursor-pointer"
+              className="group flex flex-col items-center justify-center gap-1.5 rounded-md py-3 px-2 hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title={site.url}
             >
               <PortalIcon name={site.icon} className="h-6 w-6 transition-transform duration-150 group-hover:scale-[1.06]" />
@@ -80,7 +80,7 @@ export function NewTabView({ tabId }: { tabId: string }) {
           <button
             type="button"
             onClick={() => setRoute("home")}
-            className="text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
           >
             ← Không gian UEH
           </button>

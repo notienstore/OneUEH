@@ -94,7 +94,7 @@ export function AdaptiveRail() {
     <aside
       className={cn(
         widthClass,
-        "shrink-0 h-full flex flex-col border-r border-border bg-surface-recessed/65 select-none z-20 overflow-hidden"
+        "shrink-0 h-full flex flex-col border-r border-border bg-surface select-none z-20 overflow-hidden"
       )}
       aria-label="Thanh điều hướng OneUEH"
     >
@@ -111,7 +111,7 @@ export function AdaptiveRail() {
             <button
               type="button"
               onClick={() => setRoute("home")}
-              className="group flex items-center gap-2.5 min-w-0 flex-1 rounded-[10px] py-0.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+              className="group flex items-center gap-2.5 min-w-0 flex-1 rounded-md py-0.5 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="OneUEH — Quay về Trang chủ (Ctrl+T)"
               aria-label="OneUEH — Quay về Trang chủ"
             >
@@ -119,10 +119,10 @@ export function AdaptiveRail() {
                 src="/oneueh-logo.png"
                 alt="OneUEH"
                 data-logo-target
-                className="h-[42px] w-[42px] shrink-0 rounded-[10px] object-cover ring-1 ring-black/10 dark:ring-white/15 shadow-sm transition-transform duration-150 group-hover:scale-[1.03]"
+                className="h-[42px] w-[42px] shrink-0 rounded-md object-cover ring-1 ring-border shadow-sm transition-transform duration-150 group-hover:scale-[1.03]"
               />
               <div className="min-w-0 leading-tight">
-                <p className="font-heading text-[15.5px] font-bold tracking-tight text-foreground truncate">
+                <p className="font-sans text-[15.5px] font-bold tracking-tight text-foreground truncate">
                   OneUEH
                 </p>
                 <p className="text-[10.5px] font-medium text-muted-foreground truncate mt-0.5">
@@ -133,7 +133,7 @@ export function AdaptiveRail() {
             <button
               type="button"
               onClick={toggleRailExpandedMode}
-              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed cursor-pointer transition-colors"
+              className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer transition-colors"
               title="Thu gọn thành thanh nhãn ngắn (Alt+S)"
               aria-label="Thu gọn thanh điều hướng"
             >
@@ -146,7 +146,7 @@ export function AdaptiveRail() {
               <button
                 type="button"
                 onClick={() => setRoute("home")}
-                className="rounded-[10px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45"
+                className="rounded-md cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label="OneUEH — Quay về Trang chủ"
               >
                 <img
@@ -155,7 +155,7 @@ export function AdaptiveRail() {
                   data-logo-target
                   className={cn(
                     compact ? "h-[32px] w-[32px]" : "h-[36px] w-[36px]",
-                    "rounded-[9px] object-cover ring-1 ring-black/10 dark:ring-white/15 shadow-sm hover:scale-[1.04] transition-transform duration-150"
+                    "rounded-md object-cover ring-1 ring-border shadow-sm hover:scale-[1.04] transition-transform duration-150"
                   )}
                 />
               </button>
@@ -279,7 +279,7 @@ export function AdaptiveRail() {
       {/* TIER 3 — System Utilities (subtle recessed footer surface for unmistakable hierarchy!) */}
       <div
         className={cn(
-          "flex flex-col border-t border-border-soft bg-background/60 dark:bg-black/20 shrink-0",
+          "flex flex-col border-t border-border-soft bg-surface shrink-0",
           expanded ? "gap-0.5 py-2.5 px-2.5" : "gap-0 py-1.5 px-1"
         )}
       >
@@ -347,7 +347,7 @@ export function AdaptiveRail() {
           <button
             type="button"
             onClick={toggleRailExpandedMode}
-            className="mt-0.5 flex h-5 w-full items-center justify-center rounded-[6px] text-muted-foreground/70 hover:text-primary hover:bg-surface-recessed transition-colors cursor-pointer"
+            className="mt-0.5 flex h-5 w-full items-center justify-center rounded-md text-muted-foreground/70 hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             title="Mở rộng thanh điều hướng (Alt+S)"
             aria-label="Mở rộng thanh điều hướng"
           >
@@ -370,10 +370,10 @@ export function AdaptiveRail() {
             onClick={() => setRoute("login")}
             aria-label={`${authTitle} — ${authStatusText}`}
             className={cn(
-              "relative group flex w-full items-center gap-2.5 rounded-[10px] py-1.5 px-1.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+              "relative group flex w-full items-center gap-2.5 rounded-md py-1.5 px-1.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
               route === "login"
-                ? "bg-primary-soft/75"
-                : "hover:bg-surface-recessed/80"
+                ? "bg-primary-soft"
+                : "hover:bg-surface-recessed"
             )}
           >
             {route === "login" && (
@@ -420,7 +420,7 @@ export function AdaptiveRail() {
                 onClick={() => setRoute("login")}
                 aria-label={`${authTitle} — ${authStatusText}`}
                 className={cn(
-                  "relative flex items-center justify-center rounded-[10px] transition-transform duration-150 hover:scale-[1.05] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+                  "relative flex items-center justify-center rounded-md transition-transform duration-150 hover:scale-[1.05] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   route === "login" && "ring-primary ring-2"
                 )}
               >
@@ -483,16 +483,16 @@ function NavItem({
       onClick={onClick}
       aria-label={fullLabel}
       className={cn(
-        "relative flex w-full items-center gap-2.5 rounded-[8px] px-2 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+        "relative flex w-full items-center gap-2.5 rounded-md px-2 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         tier === 1 && "h-[34px] text-[13px]",
         tier === 2 && "h-[33px] text-[12.5px]",
         tier === 3 && "h-[30px] text-[12px]",
         active
-          ? "text-primary bg-primary-soft/75 font-semibold"
+          ? "text-primary bg-primary-soft font-semibold"
           : tier === 1
             ? "text-foreground font-semibold hover:bg-surface-recessed"
             : tier === 3
-              ? "text-muted-foreground font-medium hover:text-foreground hover:bg-surface-recessed/80"
+              ? "text-muted-foreground font-medium hover:text-foreground hover:bg-surface-recessed"
               : "text-foreground/90 font-medium hover:text-primary hover:bg-surface-recessed"
       )}
     >
@@ -509,9 +509,9 @@ function NavItem({
       onClick={onClick}
       aria-label={fullLabel}
       className={cn(
-        "relative flex flex-col items-center justify-center gap-0.5 w-full rounded-[7px] px-0.5 py-1 transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/45",
+        "relative flex flex-col items-center justify-center gap-0.5 w-full rounded-md px-0.5 py-1 transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active
-          ? "text-primary bg-primary-soft/75 font-semibold"
+          ? "text-primary bg-primary-soft font-semibold"
           : tier === 3
             ? "text-muted-foreground hover:text-foreground hover:bg-surface-recessed font-medium"
             : "text-foreground/80 hover:text-primary hover:bg-surface-recessed font-medium"

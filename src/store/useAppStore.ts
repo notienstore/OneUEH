@@ -6,6 +6,7 @@ import {
   getHiddenCategoryIds,
   getOrderedCategories,
   getPinnedIds,
+  matchModuleForUrl,
   resolveAllModules,
 } from "@/catalog/catalogUtils";
 import type {
@@ -548,7 +549,11 @@ export const useAppStore = create<AppState>((set, get) => ({
 
     const state = get();
     const existing = state.tabs.find((t) => t.moduleId === mod.id);
-    const tabId = existing?.id ?? mod.id;
+    const tabId =
+      existing?.id ??
+      (state.tabs.some((t) => t.id === mod.id)
+        ? `${mod.id}-${Date.now().toString(36)}`
+        : mod.id);
     const targetUrl = existing?.url ?? url;
     const targetZoom = mod.zoomFactor || state.config.preferences.defaultZoom || 1;
 
@@ -677,11 +682,59 @@ export const useAppStore = create<AppState>((set, get) => ({
     const state = get();
     const tab = state.tabs.find((t) => t.id === tabId);
     if (!tab) return;
+    if (targetUrl === tab.url) {
+      set({ route: "tab", activeTabId: tabId, drawerOpen: false, commandOpen: false });
+      return;
+    }
     const wasNewTab = tab.url === "oneueh://newtab";
-    const displayTitle = tab.isBrowser ? getHostname(targetUrl) : tab.title;
+    const allModules = resolveAllModules(state.config);
+    const matchedMod = matchModuleForUrl(targetUrl, allModules);
+    const matchedAlreadyOpen =
+      !!matchedMod && state.tabs.some((t) => t.id !== tabId && t.moduleId === matchedMod.id);
+
+    let nextModuleId = tab.moduleId;
+    let nextTitle = tab.title;
+    let nextIcon = tab.icon;
+    let nextLayoutHint = tab.layoutHint;
+    let nextIsBrowser = !!tab.isBrowser;
+    let nextZoom = tab.zoom;
+
+    if (matchedMod && matchedMod.id === tab.moduleId && !tab.isBrowser) {
+      // Navigating within the same catalog module (e.g. drs.ueh.edu.vn/subpage)
+      nextTitle = matchedMod.shortTitle;
+      nextIcon = matchedMod.icon;
+    } else if (matchedMod && !matchedAlreadyOpen) {
+      // Explicit navigation to another catalog module not yet open in another tab
+      nextModuleId = matchedMod.id;
+      nextTitle = matchedMod.shortTitle;
+      nextIcon = matchedMod.icon;
+      nextLayoutHint = matchedMod.layoutHint;
+      nextIsBrowser = false;
+      nextZoom = matchedMod.zoomFactor || state.config.preferences.defaultZoom || 1;
+    } else {
+      // Detach to a free browser tab so sidebar module link & title never get stuck
+      nextModuleId = "browser";
+      nextTitle = getHostname(targetUrl);
+      nextIcon = "Globe";
+      nextLayoutHint = "top-nav";
+      nextIsBrowser = true;
+    }
+
+    const displayTitle = nextTitle;
     const nextTabs = state.tabs.map((t) =>
       t.id === tabId
-        ? { ...t, url: targetUrl, title: displayTitle, loading: true, evicted: false }
+        ? {
+            ...t,
+            moduleId: nextModuleId,
+            url: targetUrl,
+            title: displayTitle,
+            icon: nextIcon,
+            layoutHint: nextLayoutHint,
+            isBrowser: nextIsBrowser,
+            zoom: nextZoom,
+            loading: true,
+            evicted: false,
+          }
         : t
     );
     const nextConfig: AppConfig = {
@@ -866,21 +919,24 @@ export const useAppStore = create<AppState>((set, get) => ({
     const tab = s.tabs.find((t) => t.id === s.activeTabId);
     if (!tab) return;
     const clamped = Math.round(Math.min(1.5, Math.max(0.7, zoom)) * 100) / 100;
+    const shouldSaveModuleZoom = !tab.isBrowser && tab.moduleId !== "browser";
     set({
       tabs: s.tabs.map((t) => (t.id === tab.id ? { ...t, zoom: clamped } : t)),
-      config: {
-        ...s.config,
-        catalogOverrides: {
-          ...s.config.catalogOverrides,
-          [tab.moduleId]: {
-            ...s.config.catalogOverrides[tab.moduleId],
-            zoomFactor: clamped,
-          },
-        },
-      },
+      config: shouldSaveModuleZoom
+        ? {
+            ...s.config,
+            catalogOverrides: {
+              ...s.config.catalogOverrides,
+              [tab.moduleId]: {
+                ...s.config.catalogOverrides[tab.moduleId],
+                zoomFactor: clamped,
+              },
+            },
+          }
+        : s.config,
     });
     void ipcTabSetZoom(tab.id, clamped).catch(() => {});
-    scheduleSave(() => get().config);
+    if (shouldSaveModuleZoom) scheduleSave(() => get().config);
   },
 
   openActiveExternal: () => {
@@ -894,25 +950,48 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   applyTabMeta: (event) => {
+    let shouldPersistTabs = false;
     set((s) => {
       const idx = s.tabs.findIndex((t) => t.id === event.tabId);
       if (idx === -1) return s;
       const cur = s.tabs[idx];
+      const nextUrl = event.url ?? cur.url;
+      // Browser tabs update title from web page; UEH catalog tabs keep crisp catalog short names!
+      const nextTitle =
+        cur.isBrowser && event.title && event.title.trim()
+          ? event.title.trim().slice(0, 28)
+          : cur.title;
       const next: OpenTab = {
         ...cur,
-        url: event.url ?? cur.url,
-        // Browser tabs update title from web page; UEH catalog tabs keep crisp catalog short names!
-        title:
-          cur.isBrowser && event.title && event.title.trim()
-            ? event.title.trim().slice(0, 28)
-            : cur.title,
+        url: nextUrl,
+        title: nextTitle,
         loading: event.loading ?? cur.loading,
         evicted: event.evicted ?? cur.evicted,
       };
       const nextTabs = [...s.tabs];
       nextTabs[idx] = next;
+      const metaChanged = nextUrl !== cur.url || nextTitle !== cur.title;
+      if (
+        !cur.id.startsWith("auth-") &&
+        nextUrl !== "oneueh://newtab" &&
+        metaChanged
+      ) {
+        shouldPersistTabs = true;
+        return {
+          tabs: nextTabs,
+          config: {
+            ...s.config,
+            lastOpenTabs: nextTabs
+              .filter((t) => !t.id.startsWith("auth-") && t.url !== "oneueh://newtab")
+              .map((t) => ({ id: t.id, moduleId: t.moduleId, title: t.title, url: t.url })),
+          },
+        };
+      }
       return { tabs: nextTabs };
     });
+    if (shouldPersistTabs) {
+      scheduleSave(() => get().config);
+    }
     // Refresh live WebView2 cookie metadata once a tab finishes loading (throttled to avoid IPC bursts)
     if (event.loading === false) {
       const now = Date.now();
@@ -1067,8 +1146,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       },
     });
     scheduleSave(() => get().config);
-    if (s.tabs.some((t) => t.moduleId === id)) {
-      void get().closeTab(id);
+    const matchingTabs = s.tabs.filter((t) => t.moduleId === id);
+    for (const t of matchingTabs) {
+      void get().closeTab(t.id);
     }
     toast.success("Đã xóa liên kết cá nhân");
   },

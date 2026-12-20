@@ -211,10 +211,10 @@ export function CustomLinkDialog() {
                   type="button"
                   onClick={() => setIcon(name)}
                   className={cn(
-                    "flex h-10 w-full items-center justify-center rounded-[10px] border transition-colors cursor-pointer",
+                    "flex h-10 w-full items-center justify-center rounded-md border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                     icon === name
-                      ? "bg-primary-soft border-primary ring-2 ring-primary/20"
-                      : "bg-surface-recessed/70 border-transparent hover:border-border hover:bg-surface-recessed"
+                      ? "bg-primary-soft border-ring"
+                      : "bg-surface-recessed border-transparent hover:border-border hover:bg-surface-hover"
                   )}
                   aria-label={name}
                 >
@@ -224,7 +224,7 @@ export function CustomLinkDialog() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-2xl bg-surface-recessed px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-md bg-surface-recessed px-3.5 py-2.5">
             <div>
               <p className="text-xs font-semibold text-foreground">Luôn mở bằng trình duyệt ngoài</p>
               <p className="text-[11px] text-muted-foreground">
@@ -235,7 +235,7 @@ export function CustomLinkDialog() {
           </div>
 
           {error && (
-            <p className="text-xs font-medium text-destructive rounded-xl bg-destructive/10 px-3 py-2">
+            <p className="text-xs font-medium text-destructive rounded-sm bg-destructive-soft px-3 py-2">
               {error}
             </p>
           )}

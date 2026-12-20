@@ -15,7 +15,7 @@ const DialogOverlay = React.forwardRef<
     <DialogPrimitive.Overlay
       ref={ref}
       className={cn(
-        "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150",
+        "fixed inset-0 z-50 bg-[var(--scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150",
         className
       )}
       {...props}
@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
           ref={ref}
           className={cn(
             "pointer-events-auto relative grid w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto gap-4",
-            "rounded-[18px] border border-border bg-surface p-6 shadow-modal",
+            "rounded-md border border-border bg-surface p-6 shadow-lg",
             "data-[state=open]:animate-scale-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150",
             className
           )}
@@ -59,7 +59,7 @@ const DialogContent = React.forwardRef<
           {children}
           {showCloseButton && (
             <DialogPrimitive.Close
-              className="absolute right-4 top-4 rounded-full p-1.5 bg-black/5 dark:bg-white/10 text-muted-foreground hover:text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:pointer-events-none cursor-pointer"
+              className="absolute right-4 top-4 rounded-md p-1.5 text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none cursor-pointer"
               aria-label="Đóng"
             >
               <X className="h-4 w-4" />
@@ -92,7 +92,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("font-heading text-lg font-bold tracking-tight text-foreground", className)}
+    className={cn("font-sans text-lg font-bold tracking-tight text-foreground", className)}
     {...props}
   />
 ));

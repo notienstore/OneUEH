@@ -225,12 +225,12 @@ export function TitleBar() {
     return (
       <header className="flex h-9 w-full shrink-0 items-center justify-between border-b border-border bg-surface px-3 select-none">
         <span className="text-[11.5px] font-medium text-muted-foreground">
-          Chế độ toàn màn hình — nhấn <kbd className="font-mono text-[10.5px] px-1 rounded bg-surface-recessed border border-border-soft">F11</kbd> hoặc <kbd className="font-mono text-[10.5px] px-1 rounded bg-surface-recessed border border-border-soft">Esc</kbd> để thoát
+          Chế độ toàn màn hình — nhấn <kbd className="font-mono text-[10.5px] px-1 rounded-sm bg-surface-recessed border border-border">F11</kbd> hoặc <kbd className="font-mono text-[10.5px] px-1 rounded-sm bg-surface-recessed border border-border">Esc</kbd> để thoát
         </span>
         <button
           type="button"
           onClick={toggleZenMode}
-          className="inline-flex h-6 items-center gap-1 rounded-[7px] bg-primary px-2.5 text-[11.5px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
+          className="inline-flex h-6 items-center gap-1 rounded-md bg-primary px-2.5 text-[11.5px] font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
           title="Thoát chế độ toàn màn hình (F11 / Esc)"
         >
           <Minimize2 className="h-3 w-3" />
@@ -260,8 +260,7 @@ export function TitleBar() {
     <header
       data-tauri-drag-region
       className={cn(
-        "relative z-30 flex items-center justify-between select-none shrink-0 transition-all duration-150",
-        tabs.length > 0 ? "oneueh-tab-strip" : "border-b border-border bg-surface",
+        "relative z-30 flex items-center justify-between select-none shrink-0 transition-all duration-150 oneueh-tab-strip",
         route === "tab" && topAutoHidden
           ? "h-[6px] overflow-hidden opacity-40 hover:h-[40px] hover:opacity-100"
           : "h-[40px]"
@@ -280,7 +279,7 @@ export function TitleBar() {
             <button
               type="button"
               onClick={tabBack}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Quay lại"
               aria-label="Quay lại"
             >
@@ -289,7 +288,7 @@ export function TitleBar() {
             <button
               type="button"
               onClick={tabForward}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Tiến tới"
               aria-label="Tiến tới"
             >
@@ -298,22 +297,22 @@ export function TitleBar() {
             <button
               type="button"
               onClick={tabReload}
-              className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/[0.07] hover:text-foreground transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Tải lại (F5)"
               aria-label="Tải lại"
             >
-              <RotateCw className={cn("h-3 w-3", activeTab.loading && "animate-spin text-primary")} />
+              <RotateCw className={cn("h-3 w-3", activeTab.loading && "animate-spin text-foreground")} />
             </button>
           </div>
         ) : tabs.length === 0 ? (
-          <div className="flex items-center gap-2 text-[12px] font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-primary/70 shrink-0" />
+          <div className="flex items-center gap-2 text-[12px] font-medium text-foreground/75">
+            <span className="h-1.5 w-1.5 rounded-full bg-foreground/45 shrink-0" />
             <span className="truncate pointer-events-none">{routeLabel}</span>
             <button
               type="button"
               data-tour="titlebar-newtab"
               onClick={() => void openNewBrowserTab()}
-              className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+              className="ml-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Mở tab trình duyệt mới"
               aria-label="Mở tab trình duyệt mới"
             >
@@ -379,8 +378,8 @@ export function TitleBar() {
                     isDragging ? "cursor-grabbing shadow-md transition-none" : !isEditingUrl && "cursor-pointer",
                     isActive
                       ? "oneueh-tab-active h-[34px] text-foreground font-semibold"
-                      : "h-[30px] mb-[2px] rounded-[8px] text-muted-foreground font-medium hover:bg-foreground/[0.06] hover:text-foreground",
-                    isDragging && !isActive && "bg-surface/95 text-foreground"
+                      : "h-[30px] mb-[2px] rounded-md text-foreground/75 font-medium hover:bg-surface/55 hover:text-foreground",
+                    isDragging && !isActive && "bg-surface/90 text-foreground"
                   )}
                   title={draggingTabId || isEditingUrl ? undefined : `${tab.title} — ${tab.url}`}
                 >
@@ -391,7 +390,7 @@ export function TitleBar() {
                         e.preventDefault();
                         const val = urlDraft.trim();
                         setEditingTabId(null);
-                        if (val) void navigateTab(tab.id, val);
+                        if (val && val !== tab.url) void navigateTab(tab.id, val);
                       }}
                       className="flex flex-1 min-w-0 items-center"
                       onClick={(e) => e.stopPropagation()}
@@ -411,7 +410,7 @@ export function TitleBar() {
                           }
                         }}
                         placeholder="Nhập URL hoặc tìm kiếm..."
-                        className="h-[24px] w-full min-w-0 rounded-[6px] border border-primary/70 bg-background px-2 text-[11.5px] font-mono font-normal text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+                        className="h-[24px] w-full min-w-0 rounded-sm border border-ring bg-surface px-2 text-[11.5px] font-mono font-normal text-foreground outline-none focus:ring-2 focus:ring-ring"
                       />
                     </form>
                   ) : (
@@ -427,10 +426,10 @@ export function TitleBar() {
                       void closeTab(tab.id);
                     }}
                     className={cn(
-                      "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors cursor-pointer",
+                      "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                       isActive
-                        ? "text-foreground/60 hover:bg-foreground/[0.08] hover:text-foreground"
-                        : "opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:bg-foreground/[0.09]"
+                        ? "text-foreground/60 hover:bg-surface-hover hover:text-foreground"
+                        : "opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:bg-surface-hover"
                     )}
                     aria-label={`Đóng ${tab.title}`}
                   >
@@ -438,7 +437,7 @@ export function TitleBar() {
                   </button>
                   {showRightDivider && (
                     <span
-                      className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-4 w-px bg-foreground/[0.14] group-hover:opacity-0"
+                      className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-4 w-px bg-foreground/20 group-hover:opacity-0"
                       aria-hidden="true"
                     />
                   )}
@@ -450,7 +449,7 @@ export function TitleBar() {
               type="button"
               data-tour="titlebar-newtab"
               onClick={() => void openNewBrowserTab()}
-              className="mb-[3px] ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-foreground/70 hover:bg-foreground/[0.08] hover:text-foreground transition-colors cursor-pointer"
+              className="mb-[3px] ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Mở tab trình duyệt mới"
               aria-label="Mở tab trình duyệt mới"
             >
@@ -471,7 +470,7 @@ export function TitleBar() {
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+                    className="flex h-6 w-6 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                     title="Bố cục thanh điều hướng cho trang này"
                     aria-label="Bố cục thanh điều hướng"
                   >
@@ -499,7 +498,7 @@ export function TitleBar() {
                       <button
                         type="button"
                         onClick={() => adjustActiveZoom(-0.1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-[6px] hover:bg-surface-recessed cursor-pointer"
+                        className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                         title="Thu nhỏ"
                       >
                         <ZoomOut className="h-3 w-3" />
@@ -507,7 +506,7 @@ export function TitleBar() {
                       <button
                         type="button"
                         onClick={() => setActiveZoom(1)}
-                        className="px-1 text-[11px] font-mono font-semibold hover:text-primary cursor-pointer"
+                        className="px-1 rounded-sm text-[11px] font-mono font-semibold hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                         title="Đặt lại 100%"
                       >
                         {Math.round(activeTab.zoom * 100)}%
@@ -515,7 +514,7 @@ export function TitleBar() {
                       <button
                         type="button"
                         onClick={() => adjustActiveZoom(0.1)}
-                        className="flex h-6 w-6 items-center justify-center rounded-[6px] hover:bg-surface-recessed cursor-pointer"
+                        className="flex h-6 w-6 items-center justify-center rounded-md hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                         title="Phóng to"
                       >
                         <ZoomIn className="h-3 w-3" />
@@ -531,7 +530,7 @@ export function TitleBar() {
                 <button
                   type="button"
                   onClick={openActiveExternal}
-                  className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                   aria-label="Mở bằng trình duyệt ngoài"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -545,7 +544,7 @@ export function TitleBar() {
                 <button
                   type="button"
                   onClick={toggleZenMode}
-                  className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+                  className="flex h-6 w-6 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                   aria-label="Chế độ tập trung"
                 >
                   <Maximize2 className="h-3.5 w-3.5" />
@@ -566,10 +565,10 @@ export function TitleBar() {
               void ipcOpenFloatingPopup("downloads", rect.right, rect.bottom, 320, 340, true);
             }}
             className={cn(
-              "relative flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer",
+              "relative flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
               route === "downloads"
-                ? "bg-primary-soft/80 text-primary"
-                : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]"
+                ? "bg-primary-soft text-primary"
+                : "text-foreground/75 hover:text-foreground hover:bg-surface/65"
             )}
             title={
               activeDownloadCount > 0
@@ -600,10 +599,10 @@ export function TitleBar() {
               type="button"
               data-tour="titlebar-downloads"
               className={cn(
-                "relative flex h-7 w-7 items-center justify-center rounded-[6px] transition-colors cursor-pointer",
+                "relative flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                 route === "downloads"
-                  ? "bg-primary-soft/80 text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06]"
+                  ? "bg-primary-soft text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-surface-hover"
               )}
               title={
                 activeDownloadCount > 0
@@ -636,7 +635,7 @@ export function TitleBar() {
               <button
                 type="button"
                 onClick={() => void ipcOpenDownloadFolder().catch((e) => toast.error(String(e)))}
-                className="flex h-6 w-6 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                 title="Mở thư mục tải xuống"
                 aria-label="Mở thư mục tải xuống"
               >
@@ -667,7 +666,7 @@ export function TitleBar() {
                           className={cn(
                             "h-4 w-4 shrink-0",
                             item.status === "started"
-                              ? "text-primary animate-pulse"
+                              ? "text-foreground animate-pulse"
                               : item.status === "failed"
                                 ? "text-destructive"
                                 : "text-muted-foreground"
@@ -696,7 +695,7 @@ export function TitleBar() {
                                 toast.error(String(e))
                               )
                             }
-                            className="h-6 px-1.5 rounded-[5px] text-[11px] font-medium text-primary hover:bg-primary-soft/70 cursor-pointer"
+                            className="h-6 px-1.5 rounded-md text-[11px] font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                           >
                             Mở
                           </button>
@@ -705,7 +704,7 @@ export function TitleBar() {
                             onClick={() =>
                               void ipcRevealPath(item.path!).catch((e) => toast.error(String(e)))
                             }
-                            className="flex h-6 w-6 items-center justify-center rounded-[5px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed cursor-pointer"
+                            className="flex h-6 w-6 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                             title="Hiện trong thư mục"
                             aria-label="Hiện trong thư mục"
                           >
@@ -722,7 +721,7 @@ export function TitleBar() {
             <button
               type="button"
               onClick={() => setRoute("downloads")}
-              className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed/60 transition-colors cursor-pointer"
+              className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             >
               Xem toàn bộ tải xuống →
             </button>
@@ -738,7 +737,7 @@ export function TitleBar() {
               const rect = e.currentTarget.getBoundingClientRect();
               void ipcOpenFloatingPopup("menu", rect.right, rect.bottom, 244, 96, true);
             }}
-            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:text-foreground hover:bg-surface/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             title="Tiện ích mở rộng & AdGuard"
             aria-label="Mở menu tùy chọn"
           >
@@ -749,7 +748,7 @@ export function TitleBar() {
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-foreground/[0.06] transition-colors cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:text-foreground hover:bg-surface/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Tiện ích mở rộng & AdGuard"
               aria-label="Mở menu tùy chọn"
             >
@@ -772,7 +771,7 @@ export function TitleBar() {
                     : "Đã tắt chặn quảng cáo."
                 );
               }}
-              className="flex w-full items-center justify-between gap-2 rounded-[7px] px-2.5 py-2 text-left hover:bg-surface-recessed transition-colors cursor-pointer"
+              className="flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2.5 min-w-0">
                 <img
@@ -809,20 +808,20 @@ export function TitleBar() {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          className="hidden sm:flex h-6 items-center gap-1.5 rounded-[6px] px-2 text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer mr-1"
+          className="hidden sm:flex h-6 items-center gap-1.5 rounded-md px-2 text-[11.5px] font-medium text-foreground/75 hover:text-foreground hover:bg-surface/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer mr-1"
           title="Tìm nhanh (Ctrl+K)"
         >
           <Search className="h-3.5 w-3.5" />
           <span className="font-mono text-[10.5px] opacity-80">Ctrl K</span>
         </button>
 
-        <span className="h-3.5 w-px bg-border/70 mr-0.5" aria-hidden="true" />
+        <span className="h-3.5 w-px bg-foreground/20 mr-0.5" aria-hidden="true" />
 
         <div className="flex items-center h-full">
           <button
             type="button"
             onClick={() => void ipcWindowMinimize()}
-            className="flex h-full w-10 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            className="flex h-full w-10 items-center justify-center text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Thu nhỏ"
           >
             <Minus className="h-3.5 w-3.5" />
@@ -830,7 +829,7 @@ export function TitleBar() {
           <button
             type="button"
             onClick={() => void ipcWindowToggleMaximize().then(setMaximized)}
-            className="flex h-full w-10 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            className="flex h-full w-10 items-center justify-center text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label={maximized ? "Khôi phục" : "Phóng to"}
           >
             <Square className={cn("h-3 w-3", maximized && "stroke-[2.2]")} />
@@ -838,7 +837,7 @@ export function TitleBar() {
           <button
             type="button"
             onClick={() => void ipcWindowClose(false)}
-            className="flex h-full w-10 items-center justify-center text-muted-foreground hover:bg-destructive hover:text-white transition-colors cursor-pointer"
+            className="flex h-full w-10 items-center justify-center text-foreground/75 hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Đóng cửa sổ"
           >
             <X className="h-3.5 w-3.5" />

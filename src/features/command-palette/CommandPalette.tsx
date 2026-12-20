@@ -42,14 +42,14 @@ export function CommandPalette() {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 backdrop-blur-[2px] pt-[11vh] px-4 animate-in fade-in-0 duration-150"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[var(--scrim)] pt-[11vh] px-4 animate-in fade-in-0 duration-150"
       onClick={() => setCommandOpen(false)}
       role="dialog"
       aria-modal="true"
       aria-label="Tìm nhanh cổng thông tin UEH"
     >
       <div
-        className="w-full max-w-xl rounded-[16px] border border-border bg-surface shadow-modal overflow-hidden animate-scale-in"
+        className="w-full max-w-xl rounded-md border border-border bg-surface shadow-lg overflow-hidden animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
         <Command
@@ -62,8 +62,8 @@ export function CommandPalette() {
             return terms.every((t) => nv.includes(t)) ? 1 : 0;
           }}
         >
-          <div className="flex items-center gap-3 border-b border-border/70 px-4">
-            <Search className="h-4 w-4 text-primary shrink-0" />
+          <div className="flex items-center gap-3 border-b border-border px-4">
+            <Search className="h-4 w-4 text-muted-foreground shrink-0" />
             <Command.Input
               autoFocus
               value={search}
@@ -71,7 +71,7 @@ export function CommandPalette() {
               placeholder="Gõ tên trang, viết tắt (DKHP, DRS, LMS, học bổng, KTX...)"
               className="flex h-12 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
             />
-            <kbd className="rounded-lg bg-surface-recessed px-2 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
+            <kbd className="rounded-sm bg-surface-recessed border border-border px-2 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
               ESC
             </kbd>
           </div>
@@ -91,9 +91,9 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   setRoute("home");
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
-                <Home className="h-4 w-4 text-primary shrink-0" />
+                <Home className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Trang chủ danh mục</span>
               </Command.Item>
               <Command.Item
@@ -102,9 +102,9 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   setRoute("catalog");
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
-                <LayoutGrid className="h-4 w-4 text-primary shrink-0" />
+                <LayoutGrid className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Ngăn danh mục UEH</span>
               </Command.Item>
               <Command.Item
@@ -113,9 +113,9 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   void openNewBrowserTab();
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
-                <Globe className="h-4 w-4 text-primary shrink-0" />
+                <Globe className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Mở tab trình duyệt mới (tự nhập web / tìm kiếm)</span>
               </Command.Item>
               <Command.Item
@@ -124,9 +124,9 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   setRoute("login");
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
-                <LogIn className="h-4 w-4 text-primary shrink-0" />
+                <LogIn className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Trung tâm Đăng nhập UEH (SSO / Teams)</span>
               </Command.Item>
               <Command.Item
@@ -135,9 +135,9 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   setRoute("personalize");
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
-                <SlidersHorizontal className="h-4 w-4 text-primary shrink-0" />
+                <SlidersHorizontal className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Cá nhân hóa không gian</span>
               </Command.Item>
               <Command.Item
@@ -146,7 +146,7 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   openCustomLinkModal(null);
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
                 <Plus className="h-4 w-4 text-ueh-orange-text shrink-0" />
                 <span className="font-medium">Thêm liên kết cá nhân</span>
@@ -157,7 +157,7 @@ export function CommandPalette() {
                   setCommandOpen(false);
                   setRoute("settings");
                 }}
-                className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
                 <Settings className="h-4 w-4 text-muted-foreground shrink-0" />
                 <span className="font-medium">Cài đặt ứng dụng</span>
@@ -175,7 +175,7 @@ export function CommandPalette() {
                     key={mod.id}
                     value={`${mod.title} ${mod.shortTitle} ${mod.description} ${mod.url ?? ""} ${mod.keywords.join(" ")} ${cat?.title ?? ""}`}
                     onSelect={() => void openModule(mod)}
-                    className="flex items-center gap-3 rounded-[10px] px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft"
+                    className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft"
                   >
                     <PortalIcon name={mod.icon} className="h-[20px] w-[20px] shrink-0" />
                     <div className="min-w-0 flex-1">

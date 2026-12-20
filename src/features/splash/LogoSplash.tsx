@@ -94,14 +94,14 @@ export function LogoSplash({ onDone }: { onDone: () => void }) {
 
       {/* Wordmark under the centered logo */}
       <div
-        className="absolute left-0 right-0 text-center font-heading text-[22px] font-bold tracking-tight text-foreground"
+        className="absolute left-0 right-0 text-center font-sans text-[22px] font-bold tracking-tight text-foreground"
         style={{
           top: window.innerHeight / 2 + LOGO_SIZE / 2 - 4,
           opacity: flying ? 0 : 1,
           transition: "opacity 260ms ease-out",
         }}
       >
-        One<span className="text-[#F26F33]">UEH</span>
+        One<span className="text-ueh-orange">UEH</span>
       </div>
 
       <img
@@ -117,7 +117,7 @@ export function LogoSplash({ onDone }: { onDone: () => void }) {
           height: rect.size,
           borderRadius: rect.radius,
           objectFit: "cover",
-          boxShadow: flying ? "0 1px 2px rgba(15,23,42,0.08)" : "0 18px 40px -12px rgba(0,95,105,0.35)",
+          boxShadow: flying ? "0 1px 2px rgba(0,0,0,0.06)" : "0 10px 15px rgba(0,0,0,0.12)",
           opacity: landed ? 0 : 1,
           transition: flying
             ? `left ${FLY_MS}ms cubic-bezier(0.65,0,0.35,1), top ${FLY_MS}ms cubic-bezier(0.65,0,0.35,1), width ${FLY_MS}ms cubic-bezier(0.65,0,0.35,1), height ${FLY_MS}ms cubic-bezier(0.65,0,0.35,1), border-radius ${FLY_MS}ms ease, box-shadow ${FLY_MS}ms ease, opacity 160ms ease-out`

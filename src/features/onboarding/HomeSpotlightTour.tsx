@@ -190,20 +190,20 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
   if (showWelcome) {
     return (
       <div
-        className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/60 backdrop-blur-[2px] p-4"
+        className="fixed inset-0 z-[120] flex items-center justify-center bg-[var(--scrim)] p-4"
         role="dialog"
         aria-modal="true"
         aria-label="Chào mừng đến với OneUEH"
       >
-        <div className="w-full max-w-[440px] overflow-hidden rounded-[18px] border border-border bg-card shadow-2xl">
+        <div className="w-full max-w-[440px] overflow-hidden rounded-md border border-border bg-card shadow-lg">
           <div className="flex items-center justify-center gap-2.5 border-b border-border-soft py-3.5">
             <img
               src="/oneueh-logo.png"
               alt="OneUEH"
               draggable={false}
-              className="h-7 w-7 rounded-[7px] object-contain"
+              className="h-7 w-7 rounded-md object-contain"
             />
-            <span className="font-heading text-[16px] font-bold tracking-tight text-foreground">
+            <span className="font-sans text-[16px] font-bold tracking-tight text-foreground">
               OneUEH
             </span>
           </div>
@@ -216,7 +216,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
               className="mx-auto h-[176px] w-auto object-contain select-none pointer-events-none"
             />
 
-            <h2 className="mt-3 font-heading text-[21px] font-bold tracking-tight text-foreground leading-snug">
+            <h2 className="mt-3 font-sans text-[21px] font-bold tracking-tight text-foreground leading-snug">
               Chào mừng em đến với OneUEH!
             </h2>
             <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
@@ -227,7 +227,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
             <button
               type="button"
               onClick={finish}
-              className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] bg-primary px-5 text-[13.5px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
+              className="mt-6 inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-5 text-[13.5px] font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 transition-colors cursor-pointer"
             >
               <span>Bắt đầu sử dụng OneUEH</span>
               <ArrowRight className="h-4 w-4" />
@@ -355,19 +355,19 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
         <>
           <div className="absolute inset-0 bg-transparent" onClick={finish} />
           <div
-            className="pointer-events-none fixed rounded-[11px] ring-2 ring-ueh-orange/90 transition-all duration-300 ease-out"
+            className="pointer-events-none fixed rounded-md ring-2 ring-ring transition-all duration-300 ease-out"
             style={{
               top: targetRect.top - PAD,
               left: targetRect.left - PAD,
               width: targetRect.width + PAD * 2,
               height: targetRect.height + PAD * 2,
-              boxShadow: "0 0 0 9999px rgba(15, 23, 42, 0.62)",
+              boxShadow: "0 0 0 9999px var(--scrim)",
             }}
           />
         </>
       ) : (
         <div
-          className="absolute inset-0 bg-slate-900/60 backdrop-blur-[1px]"
+          className="absolute inset-0 bg-[var(--scrim)]"
           onClick={finish}
         />
       )}
@@ -375,7 +375,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
       {/* Tooltip card with pointer arrow */}
       <div
         ref={cardRef}
-        className="fixed z-[121] w-[308px] rounded-[14px] border border-border bg-card p-4 shadow-2xl transition-all duration-300 ease-out"
+        className="fixed z-[121] w-[308px] rounded-md border border-border bg-card p-4 shadow-lg transition-all duration-300 ease-out"
         style={{ top: cardTop, left: cardLeft }}
       >
         {arrowNode}
@@ -385,14 +385,14 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
             <p className="text-[11px] font-bold uppercase tracking-wider text-ueh-orange-text">
               Bước {stepIndex + 1} / {TOUR_STEPS.length}
             </p>
-            <h3 className="font-heading text-[15px] font-bold text-foreground leading-snug">
+            <h3 className="font-sans text-[15px] font-bold text-foreground leading-snug">
               {step.title}
             </h3>
           </div>
           <button
             type="button"
             onClick={finish}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[6px] text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-recessed hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             aria-label="Đóng hướng dẫn"
             title="Bỏ qua (Esc)"
           >
@@ -408,7 +408,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
           <button
             type="button"
             onClick={finish}
-            className="text-[11.5px] font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            className="rounded-sm text-[11.5px] font-medium text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
           >
             Bỏ qua
           </button>
@@ -418,7 +418,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
               <button
                 type="button"
                 onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
-                className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+                className="inline-flex h-8 items-center gap-1 rounded-md border border-border bg-surface px-2.5 text-[12px] font-medium text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />
                 Lùi
@@ -430,7 +430,7 @@ export function HomeSpotlightTour({ onDone }: { onDone: () => void }) {
                 if (isLast) setShowWelcome(true);
                 else setStepIndex((i) => Math.min(TOUR_STEPS.length - 1, i + 1));
               }}
-              className="inline-flex h-8 items-center gap-1 rounded-[8px] bg-primary px-3 text-[12px] font-semibold text-primary-foreground hover:bg-primary-hover transition-colors cursor-pointer"
+              className="inline-flex h-8 items-center gap-1 rounded-md bg-primary px-3 text-[12px] font-semibold text-primary-foreground hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 transition-colors cursor-pointer"
             >
               <span>{isLast ? "Xong" : "Tiếp"}</span>
               {!isLast && <ArrowRight className="h-3.5 w-3.5" />}

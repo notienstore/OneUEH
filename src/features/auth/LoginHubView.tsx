@@ -138,7 +138,7 @@ export function LoginHubView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-6">
+      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
         <PageHeroHeader
           title="Đăng nhập UEH"
           breadcrumbs={[
@@ -195,7 +195,7 @@ export function LoginHubView() {
                         }
                       }}
                       className={cn(
-                        "inline-flex items-center gap-1 text-[11.5px] transition-colors cursor-pointer px-1.5",
+                        "inline-flex items-center gap-1 rounded-sm text-[11.5px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer px-1.5",
                         isPreferred
                           ? "text-foreground font-semibold"
                           : "text-muted-foreground hover:text-foreground"
@@ -225,7 +225,7 @@ export function LoginHubView() {
                     key={mod.id}
                     type="button"
                     onClick={() => void openModule(mod)}
-                    className="inline-flex items-center gap-1.5 text-[12px] font-medium text-foreground/80 hover:text-primary transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-sm text-[12px] font-medium text-foreground/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                   >
                     <PortalIcon name={mod.icon} className="h-4 w-4 shrink-0" />
                     <span>{mod.shortTitle}</span>
@@ -317,7 +317,7 @@ export function LoginHubView() {
                     <AlertDialogFooter>
                       <AlertDialogCancel>Hủy</AlertDialogCancel>
                       <AlertDialogAction
-                        className="bg-destructive text-white hover:opacity-90"
+                        className="bg-destructive text-destructive-foreground hover:opacity-90"
                         onClick={() => void clearBrowserSession()}
                       >
                         Đăng xuất & xóa

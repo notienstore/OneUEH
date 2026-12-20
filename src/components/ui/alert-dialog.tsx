@@ -13,7 +13,7 @@ const AlertDialogOverlay = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Overlay
     className={cn(
-      "fixed inset-0 z-50 bg-black/40 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150",
+      "fixed inset-0 z-50 bg-[var(--scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 duration-150",
       className
     )}
     {...props}
@@ -47,7 +47,7 @@ const AlertDialogContent = React.forwardRef<
           ref={ref}
           className={cn(
             "pointer-events-auto relative grid w-full max-w-md gap-4",
-            "rounded-[18px] border border-border bg-surface p-6 shadow-modal",
+            "rounded-md border border-border bg-surface p-6 shadow-lg",
             "data-[state=open]:animate-scale-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150",
             className
           )}
@@ -75,7 +75,7 @@ const AlertDialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Title
     ref={ref}
-    className={cn("font-heading text-lg font-bold tracking-tight text-foreground", className)}
+    className={cn("font-sans text-lg font-bold tracking-tight text-foreground", className)}
     {...props}
   />
 ));
@@ -95,7 +95,7 @@ const AlertDialogAction = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Action
     ref={ref}
-    className={cn(buttonVariants(), "rounded-full h-10 text-sm font-semibold", className)}
+    className={cn(buttonVariants({ size: "lg" }), className)}
     {...props}
   />
 ));
@@ -107,7 +107,7 @@ const AlertDialogCancel = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <AlertDialogPrimitive.Cancel
     ref={ref}
-    className={cn(buttonVariants({ variant: "outline" }), "rounded-full h-10 text-sm font-semibold mt-0", className)}
+    className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-0", className)}
     {...props}
   />
 ));

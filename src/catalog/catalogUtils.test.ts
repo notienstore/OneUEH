@@ -6,6 +6,7 @@ import {
   getHiddenCategoryIds,
   getOrderedCategories,
   getPinnedIds,
+  matchModuleForUrl,
   resolveAllModules,
   sortModulesByMode,
 } from "./catalogUtils";
@@ -161,5 +162,18 @@ describe("URL guards", () => {
     expect(byId.get("daotao")?.homeHidden).toBe(true);
     expect(byId.get("global")?.hidden).toBe(false); // still visible in Ngăn danh mục!
     expect(byId.get("daotao")?.hidden).toBe(false);
+  });
+
+  it("matches URLs by normalized hostname and longest path prefix", () => {
+    const cfg = createDefaultConfig();
+    const mods = resolveAllModules(cfg);
+    expect(matchModuleForUrl("https://drs.ueh.edu.vn/lich-su", mods)?.id).toBe("drs");
+    expect(matchModuleForUrl("https://www.drs.ueh.edu.vn/", mods)?.id).toBe("drs");
+    expect(matchModuleForUrl("https://dsa.ueh.edu.vn/hoc-bong/2026", mods)?.id).toBe("dsa-hoc-bong");
+    expect(matchModuleForUrl("https://dsa.ueh.edu.vn/tin-tuc", mods)?.id).toBe("dsa");
+    expect(matchModuleForUrl("https://dsa.ueh.edu.vn/hoc-bong-2", mods)?.id).toBe("dsa");
+    expect(matchModuleForUrl("https://ueh.edu.vn/college/cob/about", mods)?.id).toBe("cob");
+    expect(matchModuleForUrl("https://www.ueh.edu.vn/khoa-hoc/bai-viet", mods)?.id).toBe("ueh-research");
+    expect(matchModuleForUrl("https://www.google.com/search?q=ueh", mods)).toBeNull();
   });
 });

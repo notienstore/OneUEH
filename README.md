@@ -9,10 +9,12 @@
 - **Thi trực tuyến an toàn (SEB):** Mục *Hướng dẫn thi trực tuyến* được gắn nhãn `Mở ngoài` và không nhúng vào trong ứng dụng.
 
 ## Ngôn ngữ thiết kế
-- **Component & chuẩn HIG:** Đồng nhất hệ thống component kiểu Apple HIG / Liquid Glass (phân lớp chức năng mờ & lớp nội dung sạch, Radix UI + Tailwind CSS 3.4 + `Be Vietnam Pro` / `Inter` bundle offline + `Sonner` toast). Quy chuẩn review nằm tại `.agents/skills/apple-design/`.
-- **Bảng màu thương hiệu UEH:**
-  - `UEH Blue`: `#005F69` (Light, tương phản `7.39:1` trên nền trắng) / `#3BB5C2` (Dark, `6.58:1`)
-  - `UEH Orange`: `#F26F33` (chấm/icon đồ họa) & `#C94E16` (chữ/CTA nền sáng, đạt chuẩn WCAG AA `4.58:1`) / `#F58B55` (Dark, `6.68:1`)
+- **Notion Design System (Option B):** Chuẩn hóa màu sắc, bo góc (`sm: 4px` cho input/badge, `md: 8px` cho button/card/modal/popover), elevation (`sm/md/lg`), focus ring `#097FE8` và typography `Inter` bundle offline theo [SKILL.md](notion-design-system/skills/notion-design-system/SKILL.md) và [design.md](notion-design-system/skills/notion-design-system/design.md).
+- **Bảng màu chính:**
+  - `Primary / Focus-Ring`: `#097FE8` (hover `#076BC4`)
+  - `Surface / Container / Outline / On-Surface`: `#FFFFFF` / `#F4F4F4` / `#E0E0E0` / `#000000` (Dark Mode trung tính `#191919` / `#1F1F1F` / `#292929`)
+  - `Semantic`: Error `#F64932`, Success `#1AAE39`, Warning `#FFB110`
+  - `UEH Brand Accent` (giới hạn cho vạch active, icon pin, tiêu đề phân tầng và linh vật Zeen): `--ueh-orange` (`#F26F33`) / `--ueh-orange-text` (`#B5430F` trên nền sáng / `#F58B55` trên nền tối).
 
 ## Phiên bản phát hành đầu tiên (v1.0.0)
 - **Tối giản màn hình cập nhật:** bỏ thanh tiến trình & chỉ số `1/2 → 2/2`, chỉ giữ trạng thái gọn nhẹ *“Đang tải… / Đang cài đặt…”*.
@@ -36,8 +38,8 @@
   - Hỗ trợ 3 phương thức đăng nhập chính thức ngay trong app: **(1) Tài khoản UEH mặc định** (`loginst.ueh.edu.vn/signin`), **(2) UEH Single Sign-On / Google Workspace** (`loginst.ueh.edu.vn/signin-with-google`), và **(3) Microsoft Teams / 365** (`loginst.ueh.edu.vn/signin-with-microsoft` — giữ chung phiên UEH lẫn Microsoft Entra ID).
   - Mọi tab cổng UEH, Gmail và Microsoft Teams chia sẻ chung `data_directory` WebView2 cục bộ nên tự nhận diện đã đăng nhập.
   - Tự phát hiện trạng thái qua điều hướng và metadata cookie (`cookies_for_url` chỉ đọc cờ tồn tại/hết hạn, **tuyệt đối không lưu mật khẩu, OTP hay giá trị cookie/token thô**). Kèm nút **Đăng xuất & Xóa toàn bộ phiên** an toàn cho máy phòng lab.
-- **Thiết kế tối giản kiểu `AppCloner-main` × Hệ màu 60/30/10 UEH:**
-  - Nền trung tính sạch (`#F2F3F7` Light / `#141519` Dark, thẻ `#FFFFFF` / `#1C1C1E`), bo góc desktop tinh tế (`10px / 14px`), đường kẻ hairline mảnh, vạch nhấn UEH Blue→Orange (`36×3px`), và chấm định danh `6px` theo 3 hệ màu UEH (*Core Look*, *Formal Look*, *Sustainability*).
+- **Thiết kế tối giản chuẩn Notion × nhấn thương hiệu UEH (`Option B`):**
+  - Bề mặt phẳng trung tính (`#FFFFFF` / `#F4F4F4` / `#E0E0E0` Light, `#191919` / `#1F1F1F` / `#292929` Dark), bo góc nhất quán `4px` (input/badge) & `8px` (button/card/modal/dropdown/popup), bóng đổ chuẩn `elevation.sm/md/lg`, focus ring `#097FE8` trên mọi phần tử tương tác.
   - **Thanh điều hướng trái 2 chế độ — mặc định luôn bung ra `216px` (không tự ẩn):** đặt **logo OneUEH cỡ lớn (`42×42px`)** ngay đầu thanh trái kèm tên đầy đủ từng trang ngay từ lúc mở app lẫn khi duyệt web; chỉ thu gọn về **`74px` (`62px` compact) có nhãn ngắn dưới từng icon minh họa** khi sinh viên tự bấm `<|` hoặc nhấn `Alt+S` (tự ghi nhớ lựa chọn). Phân 3 tầng rõ rệt (*Điều hướng chính → Đã ghim → Tiện ích*).
   - **Thanh điều hướng web trên (`40px`) căn thẳng với nội dung:** tách hẳn khỏi cột trái (`x = 216px`), có cụm nút `← → ↻` dạng pill gọn, dải tab bo góc sạch và lề trái thoáng (không thục sát mép cửa sổ).
   - **Bộ icon minh họa SVG duotone & tối giản không lạm dụng chip box:** thay toàn bộ icon nét mảnh bằng 46 biểu tượng vector phẳng duotone theo bảng màu UEH, nhãn phụ dạng `● dot + chữ` (bỏ hộp pill dày), tab *Phạm vi* gạch chân mảnh, nút `•••` không hộp nền, và chỉ hiển thị 1 logo OneUEH duy nhất (không lặp lại khi mở web).

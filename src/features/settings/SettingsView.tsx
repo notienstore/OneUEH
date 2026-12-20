@@ -135,7 +135,7 @@ export function SettingsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-6">
+      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
         <PageHeroHeader
           title="Cài đặt"
           breadcrumbs={[
@@ -163,18 +163,6 @@ export function SettingsView() {
               />
             </Row>
 
-            <Row title="Bố cục Trang chủ" note="Kiểu hiển thị mặc định.">
-              <Segmented
-                value={prefs.viewMode}
-                options={[
-                  { id: "icons", label: "Icon" },
-                  { id: "grid", label: "Lưới" },
-                  { id: "list", label: "Danh sách" },
-                ]}
-                onChange={(v) => updatePreferences({ viewMode: v })}
-              />
-            </Row>
-
             <SwitchRow
               title="Mở rộng thanh điều hướng"
               note="Hiện tên đầy đủ cả khi mở web (Alt+S)."
@@ -187,13 +175,6 @@ export function SettingsView() {
               note="Dùng khi thu gọn thanh trái."
               checked={prefs.compactRail}
               onCheckedChange={(v) => updatePreferences({ compactRail: v })}
-            />
-
-            <SwitchRow
-              title="Vạch màu cạnh trái thẻ"
-              note="Đánh dấu nhóm trên thẻ Trang chủ."
-              checked={prefs.showCardAccentStrip}
-              onCheckedChange={(v) => updatePreferences({ showCardAccentStrip: v })}
             />
 
             <SwitchRow
@@ -328,7 +309,7 @@ export function SettingsView() {
                     <AlertDialogFooter>
                       <AlertDialogCancel>Hủy</AlertDialogCancel>
                       <AlertDialogAction
-                        className="bg-destructive text-white hover:opacity-90"
+                        className="bg-destructive text-destructive-foreground hover:opacity-90"
                         onClick={() => void resetAllConfig()}
                       >
                         Đặt lại
@@ -360,7 +341,7 @@ export function SettingsView() {
                   <AlertDialogFooter>
                     <AlertDialogCancel>Hủy</AlertDialogCancel>
                     <AlertDialogAction
-                      className="bg-destructive text-white hover:opacity-90"
+                      className="bg-destructive text-destructive-foreground hover:opacity-90"
                       onClick={() => void clearBrowserSession()}
                     >
                       Xóa ngay
@@ -453,7 +434,7 @@ export function SettingsView() {
                 <button
                   type="button"
                   onClick={() => setShowPwd((v) => !v)}
-                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 >
                   {showPwd ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                   {showPwd ? "Ẩn" : "Hiện"} mật khẩu
@@ -530,15 +511,15 @@ function Segmented<T extends string>({
   onChange: (id: T) => void;
 }) {
   return (
-    <div className="inline-flex h-8 items-center gap-0.5 rounded-[8px] bg-surface-recessed p-0.5">
+    <div className="inline-flex h-8 items-center gap-0.5 rounded-md bg-surface-recessed p-0.5">
       {options.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
-          className={`h-7 rounded-[6px] px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+          className={`h-7 rounded-md px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
             value === opt.id
-              ? "bg-surface text-foreground shadow-card"
+              ? "bg-surface text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

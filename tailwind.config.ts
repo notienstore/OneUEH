@@ -85,12 +85,11 @@ const config: Config = {
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "var(--radius)",
-        sm: "var(--radius-sm)",
-        xl: "12px",
-        "2xl": "16px",
-        pill: "9999px",
+        sm: "4px",
+        md: "8px",
+        lg: "12px",
+        xl: "16px",
+        full: "9999px",
       },
       fontFamily: {
         sans: [
@@ -126,11 +125,14 @@ const config: Config = {
         "slide-in-left": "slide-in-left 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       },
       boxShadow: {
+        sm: "0 1px 2px rgba(0, 0, 0, 0.06)",
+        md: "0 4px 6px rgba(0, 0, 0, 0.10)",
+        lg: "0 10px 15px rgba(0, 0, 0, 0.12)",
         card: "0 1px 2px rgba(0, 0, 0, 0.06)",
         "card-hover": "0 4px 6px rgba(0, 0, 0, 0.10)",
         "card-dark": "0 1px 2px rgba(0, 0, 0, 0.28)",
         "card-dark-hover": "0 4px 6px rgba(0, 0, 0, 0.40)",
-        modal: "0 10px 15px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(0, 0, 0, 0.05)",
+        modal: "0 10px 15px rgba(0, 0, 0, 0.12)",
       },
       transitionDuration: {
         fast: "120ms",

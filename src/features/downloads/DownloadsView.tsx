@@ -74,7 +74,7 @@ export function DownloadsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-6">
+      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
         <PageHeroHeader
           title="Tải xuống"
           breadcrumbs={[
@@ -129,7 +129,7 @@ export function DownloadsView() {
                       <FileDown
                         className={`h-4 w-4 shrink-0 ${
                           item.status === "started"
-                            ? "text-primary animate-pulse"
+                            ? "text-foreground animate-pulse"
                             : item.status === "failed"
                               ? "text-destructive"
                               : "text-muted-foreground"
@@ -141,7 +141,7 @@ export function DownloadsView() {
                         </p>
                         <p className="text-[11px] text-muted-foreground truncate">
                           {item.status === "started" ? (
-                            <span className="text-primary font-medium">Đang tải xuống…</span>
+                            <span className="text-foreground font-medium">Đang tải xuống…</span>
                           ) : item.status === "failed" ? (
                             <span className="text-destructive font-medium">Tải thất bại</span>
                           ) : (
@@ -164,7 +164,7 @@ export function DownloadsView() {
                                 toast.error(String(e))
                               )
                             }
-                            className="h-7 px-2 rounded-[6px] text-[11.5px] font-medium text-primary hover:bg-primary-soft/70 transition-colors cursor-pointer"
+                            className="h-7 px-2 rounded-md text-[11.5px] font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                           >
                             Mở
                           </button>
@@ -173,7 +173,7 @@ export function DownloadsView() {
                             onClick={() =>
                               void ipcRevealPath(item.path!).catch((e) => toast.error(String(e)))
                             }
-                            className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+                            className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                             title="Hiện trong thư mục"
                             aria-label="Hiện trong thư mục"
                           >
@@ -184,7 +184,7 @@ export function DownloadsView() {
                       <button
                         type="button"
                         onClick={() => removeDownload(item.id)}
-                        className="flex h-7 w-7 items-center justify-center rounded-[6px] text-muted-foreground/60 hover:text-foreground hover:bg-surface-recessed transition-colors cursor-pointer"
+                        className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                         title="Xóa khỏi danh sách"
                         aria-label="Xóa khỏi danh sách"
                       >

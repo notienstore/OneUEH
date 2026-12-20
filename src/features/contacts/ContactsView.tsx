@@ -83,13 +83,13 @@ export function ContactsView() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Tìm phòng, email, phụ trách..."
-              className="flex h-8 w-full rounded-[4px] border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-1 focus:ring-ring transition-colors"
+              className="flex h-8 w-full rounded-sm border border-border bg-surface pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring transition-colors"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                 aria-label="Xóa tìm kiếm"
               >
                 <X className="h-3 w-3" />
@@ -105,7 +105,7 @@ export function ContactsView() {
             <button
               type="button"
               onClick={() => copyText(UEH_MAIN_SWITCHBOARD.phone, "SĐT")}
-              className="font-mono font-semibold text-foreground hover:text-primary transition-colors cursor-pointer"
+              className="rounded-sm font-mono font-semibold text-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
             >
               {UEH_MAIN_SWITCHBOARD.phone}
             </button>
@@ -114,7 +114,7 @@ export function ContactsView() {
           <button
             type="button"
             onClick={() => copyText(UEH_MAIN_SWITCHBOARD.email, "email")}
-            className="font-mono text-primary hover:underline cursor-pointer"
+            className="rounded-sm font-mono text-primary hover:text-primary-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
           >
             {UEH_MAIN_SWITCHBOARD.email}
           </button>
@@ -147,7 +147,7 @@ export function ContactsView() {
                 type="button"
                 onClick={() => setGroupFilter(tab.id)}
                 className={cn(
-                  "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px transition-colors cursor-pointer",
+                  "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                   active
                     ? "border-primary text-foreground font-semibold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
@@ -167,18 +167,18 @@ export function ContactsView() {
           <div className="space-y-6">
             {visibleGroups.map((group) => (
               <section key={group.id} className="space-y-2">
-                {/* Tier 1 — UEH brand gold/orange uppercase heading (1.5x department size) */}
-                <h2 className="flex items-baseline gap-2.5 px-1 font-heading text-[18px] font-bold uppercase tracking-tight text-[#D97706] dark:text-[#FBBF24]">
-                  <span className="font-mono text-[15px] text-[#F26F33] dark:text-[#F58B55]">
+                {/* Tier 1 — UEH Orange brand token heading */}
+                <h2 className="flex items-baseline gap-2.5 px-1 font-sans text-[18px] font-bold uppercase tracking-tight text-ueh-orange-text">
+                  <span className="font-mono text-[15px] text-ueh-orange-text">
                     {group.num}
                   </span>
                   <span>{group.label}</span>
                 </h2>
 
-                <div className="overflow-x-auto border-t border-b border-border">
+                <div className="overflow-x-auto rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark">
                   <table className="w-full min-w-[760px] text-left border-collapse">
                     <thead>
-                      <tr className="border-b border-border bg-white dark:bg-card text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      <tr className="border-b border-border bg-surface text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                         <th className="py-2.5 pl-4 pr-3 w-[30%]">Đơn vị / Đầu mối</th>
                         <th className="py-2.5 px-3 w-[28%]">Chức năng / Phụ trách</th>
                         <th className="py-2.5 px-3 w-[22%]">Email</th>
@@ -191,18 +191,18 @@ export function ContactsView() {
                         const isOpen = hasSubs && (normQ.length > 0 || expandedIds.has(dept.id));
                         return (
                           <React.Fragment key={dept.id}>
-                            {/* Tier 2 — Department row (always light UEH Teal background) */}
+                            {/* Tier 2 — Department row (Notion neutral surface-container) */}
                             <tr
                               className={cn(
-                                "align-top bg-[#EBF4F5]/80 dark:bg-primary/15 transition-colors",
-                                hasSubs && "hover:bg-[#E0EEF0] dark:hover:bg-primary/20 cursor-pointer"
+                                "align-top bg-surface-recessed transition-colors",
+                                hasSubs && "hover:bg-surface-hover cursor-pointer"
                               )}
                               onClick={() => (hasSubs ? toggleExpand(dept.id) : undefined)}
                             >
                               <td className="relative py-3 pl-4 pr-3">
                                 {isOpen && (
                                   <span
-                                    className="absolute left-[22px] top-[28px] bottom-0 w-[1.5px] bg-[#F26F33]/60"
+                                    className="absolute left-[22px] top-[28px] bottom-0 w-[1.5px] bg-ueh-orange/65"
                                     aria-hidden="true"
                                   />
                                 )}
@@ -222,9 +222,7 @@ export function ContactsView() {
                                       <span
                                         className={cn(
                                           "font-semibold uppercase tracking-[0.015em] leading-snug text-balance",
-                                          isOpen
-                                            ? "text-[#005F69] dark:text-[#5DC4CE]"
-                                            : "text-foreground"
+                                          isOpen ? "text-foreground" : "text-foreground"
                                         )}
                                       >
                                         {dept.name}
@@ -305,18 +303,18 @@ export function ContactsView() {
                                 return (
                                   <tr
                                     key={`${dept.id}-sub-${i}`}
-                                    className="align-top bg-white/80 dark:bg-white/[0.03] text-[11.5px] hover:bg-white dark:hover:bg-white/[0.06] transition-colors"
+                                    className="align-top bg-surface text-[11.5px] hover:bg-surface-recessed transition-colors"
                                   >
-                                    <td className="relative py-2.5 pl-[42px] pr-3 text-foreground/80">
+                                    <td className="relative py-2.5 pl-[42px] pr-3 text-foreground/85">
                                       <span
                                         className={cn(
-                                          "absolute left-[22px] top-0 w-[1.5px] bg-[#F26F33]/60",
+                                          "absolute left-[22px] top-0 w-[1.5px] bg-ueh-orange/65",
                                           isLastSub ? "h-[19px]" : "bottom-0"
                                         )}
                                         aria-hidden="true"
                                       />
                                       <span
-                                        className="absolute left-[22px] top-[18px] h-[1.5px] w-3 bg-[#F26F33]/60"
+                                        className="absolute left-[22px] top-[18px] h-[1.5px] w-3 bg-ueh-orange/65"
                                         aria-hidden="true"
                                       />
                                       <div className="leading-snug">

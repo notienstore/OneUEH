@@ -52,14 +52,14 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
 
   return (
     <div className="fixed inset-0 z-[999] flex items-center justify-center bg-background p-6 select-none">
-      <div className="w-full max-w-[600px] overflow-hidden rounded-[16px] border border-border bg-card shadow-modal grid grid-cols-1 sm:grid-cols-[200px_1fr]">
+      <div className="w-full max-w-[600px] overflow-hidden rounded-md border border-border bg-card shadow-lg grid grid-cols-1 sm:grid-cols-[200px_1fr]">
         {/* Left: Calm mascot column */}
-        <div className="flex flex-col items-center justify-center gap-3 bg-surface-recessed/55 dark:bg-surface-elevated/60 border-b sm:border-b-0 sm:border-r border-border-soft px-5 py-6">
+        <div className="flex flex-col items-center justify-center gap-3 bg-surface-recessed border-b sm:border-b-0 sm:border-r border-border-soft px-5 py-6">
           <img
             src="/oneueh-logo.png"
             alt="OneUEH"
             draggable={false}
-            className={`h-9 w-9 rounded-[9px] object-contain transition-transform ${
+            className={`h-9 w-9 rounded-md object-contain transition-transform ${
               busy ? "animate-pulse scale-105" : ""
             }`}
           />
@@ -78,16 +78,16 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
         <div className="flex flex-col justify-between p-6 space-y-5">
           <div className="space-y-3">
             <div className="space-y-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-[#C94E16] dark:text-[#F58B55]">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-ueh-orange-text">
                 Cập nhật bắt buộc
               </p>
-              <h1 className="font-heading text-[20px] font-bold tracking-tight text-foreground leading-tight">
+              <h1 className="font-sans text-[20px] font-bold tracking-tight text-foreground leading-tight">
                 Đã có OneUEH mới
               </h1>
               <div className="flex items-center gap-2 pt-0.5 text-[12.5px] font-mono">
                 <span className="text-muted-foreground">v{update.currentVersion}</span>
                 <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/60" />
-                <span className="font-bold text-primary">v{update.latestVersion}</span>
+                <span className="font-bold text-foreground">v{update.latestVersion}</span>
               </div>
             </div>
 
@@ -101,8 +101,8 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
 
           <div className="space-y-3">
             {busy && statusMsg && (
-              <div className="rounded-[10px] bg-primary-soft/60 px-3 py-2 text-center space-y-1">
-                <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-primary">
+              <div className="rounded-md border border-border bg-surface-recessed px-3 py-2 text-center space-y-1">
+                <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-foreground">
                   <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
                   <span>{statusMsg}</span>
                 </div>
@@ -143,7 +143,7 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
                 <button
                   type="button"
                   onClick={() => void ipcOpenExternal(update.releaseUrl)}
-                  className="inline-flex items-center gap-1 text-[11.5px] text-muted-foreground hover:text-primary transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 rounded-sm text-[11.5px] text-muted-foreground hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                 >
                   <span>Kiểm tra bản phát hành trên GitHub</span>
                   <ExternalLink className="h-3 w-3" />
