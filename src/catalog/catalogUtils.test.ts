@@ -10,7 +10,7 @@ import {
   resolveAllModules,
   sortModulesByMode,
 } from "./catalogUtils";
-import { isValidHttpUrl, normalizeSearchText, normalizeUrl, resolveOmniboxInput } from "@/lib/utils";
+import { extractDroppedUrl, isValidHttpUrl, normalizeSearchText, normalizeUrl, resolveOmniboxInput } from "@/lib/utils";
 
 describe("catalogUtils", () => {
   it("hides expected secondary categories by default", () => {
@@ -175,5 +175,38 @@ describe("URL guards", () => {
     expect(matchModuleForUrl("https://ueh.edu.vn/college/cob/about", mods)?.id).toBe("cob");
     expect(matchModuleForUrl("https://www.ueh.edu.vn/khoa-hoc/bai-viet", mods)?.id).toBe("ueh-research");
     expect(matchModuleForUrl("https://www.google.com/search?q=ueh", mods)).toBeNull();
+  });
+
+  it("extracts safe http(s) URLs from HTML5 DataTransfer payloads", () => {
+    const dt = (map: Record<string, string>) => ({
+      getData: (type: string) => map[type] ?? "",
+    });
+    expect(
+      extractDroppedUrl(
+        dt({
+          "text/uri-list": "# comment line\r\nhttps://lms.ueh.edu.vn/my/\r\nhttps://example.com",
+        })
+      )
+    ).toEqual({ url: "https://lms.ueh.edu.vn/my/", rejectedUnsafe: false });
+    expect(extractDroppedUrl(dt({ "text/plain": "https://example.com/path" }))).toEqual({
+      url: "https://example.com/path",
+      rejectedUnsafe: false,
+    });
+    expect(extractDroppedUrl(dt({ "text/plain": "ueh.edu.vn" }))).toEqual({
+      url: "https://ueh.edu.vn",
+      rejectedUnsafe: false,
+    });
+    expect(extractDroppedUrl(dt({ "text/plain": "hello world" }))).toEqual({
+      url: null,
+      rejectedUnsafe: false,
+    });
+    expect(extractDroppedUrl(dt({ "text/uri-list": "javascript:alert(1)" }))).toEqual({
+      url: null,
+      rejectedUnsafe: true,
+    });
+    expect(extractDroppedUrl(dt({ "text/plain": "file:///C:/Windows" }))).toEqual({
+      url: null,
+      rejectedUnsafe: true,
+    });
   });
 });

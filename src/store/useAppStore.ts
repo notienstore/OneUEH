@@ -115,7 +115,9 @@ export const LOGIN_FLOW_META: Record<
 
 let saveTimer: number | null = null;
 let navSeq = 0;
+let tabSeq = 0;
 let lastAuthProbeAt = 0;
+let authProbeInFlight = false;
 
 function scheduleSave(getCfg: () => AppConfig) {
   if (saveTimer !== null) window.clearTimeout(saveTimer);
@@ -208,6 +210,7 @@ interface AppState {
   // Tab actions
   openModule: (mod: ResolvedModule) => Promise<void>;
   openNewBrowserTab: (initialInput?: string) => Promise<void>;
+  openUrlInNewTab: (rawUrl: string) => Promise<void>;
   navigateTab: (tabId: string, rawInput: string) => Promise<void>;
   activateTab: (tabId: string) => Promise<void>;
   closeTab: (tabId: string) => Promise<void>;
@@ -645,7 +648,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openNewBrowserTab: async (initialInput) => {
     const state = get();
-    const tabId = `browser-${Date.now().toString(36)}`;
+    const tabId = `browser-${Date.now().toString(36)}-${++tabSeq}`;
     const target = initialInput?.trim() || "https://www.google.com";
     const newTab: OpenTab = {
       id: tabId,
@@ -671,6 +674,93 @@ export const useAppStore = create<AppState>((set, get) => ({
       topAutoHidden: false,
     });
     await get().navigateTab(tabId, target);
+  },
+
+  openUrlInNewTab: async (rawUrl) => {
+    const targetUrl = rawUrl.trim();
+    if (!isValidHttpUrl(targetUrl)) {
+      toast.error("Chỉ hỗ trợ mở liên kết http:// hoặc https://.");
+      return;
+    }
+    const state = get();
+    const allModules = resolveAllModules(state.config);
+    const matched = matchModuleForUrl(targetUrl, allModules);
+    const matchedAlreadyOpen =
+      !!matched && state.tabs.some((t) => t.moduleId === matched.id);
+
+    const useModule = !!matched && !matchedAlreadyOpen;
+    const baseId = useModule
+      ? state.tabs.some((t) => t.id === matched.id)
+        ? `${matched.id}-${Date.now().toString(36)}-${++tabSeq}`
+        : matched.id
+      : `browser-${Date.now().toString(36)}-${++tabSeq}`;
+
+    const newTab: OpenTab = {
+      id: baseId,
+      moduleId: useModule ? matched.id : "browser",
+      title: useModule ? matched.shortTitle : getHostname(targetUrl),
+      url: targetUrl,
+      icon: useModule ? matched.icon : "Globe",
+      layoutHint: useModule ? matched.layoutHint : "top-nav",
+      loading: true,
+      evicted: false,
+      zoom: useModule
+        ? matched.zoomFactor || state.config.preferences.defaultZoom || 1
+        : state.config.preferences.defaultZoom || 1,
+      isBrowser: !useModule,
+    };
+
+    const nextTabs = [...state.tabs, newTab];
+    const nextConfig: AppConfig = {
+      ...state.config,
+      lastOpenTabs: nextTabs
+        .filter((t) => !t.id.startsWith("auth-") && t.url !== "oneueh://newtab")
+        .map((t) => ({ id: t.id, moduleId: t.moduleId, title: t.title, url: t.url })),
+    };
+
+    const seq = ++navSeq;
+    set({
+      route: "tab",
+      tabs: nextTabs,
+      activeTabId: baseId,
+      config: nextConfig,
+      drawerOpen: false,
+      commandOpen: false,
+      zenMode: false,
+      railCollapsed: false,
+      topAutoHidden: false,
+    });
+    scheduleSave(() => get().config);
+
+    const insets = computeChromeInsets({
+      isHomeOrInternal: false,
+      zenMode: false,
+      railCollapsed: false,
+      railExpanded: nextConfig.preferences.railExpanded ?? true,
+      drawerOpen: false,
+      topAutoHidden: false,
+      compactRail: nextConfig.preferences.compactRail,
+    });
+    await ipcUpdateLayoutInsets(insets);
+    if (navSeq !== seq || isOverlayActive(get())) {
+      void ipcSetOverlayHidden(true);
+      return;
+    }
+    await ipcSetOverlayHidden(false);
+
+    try {
+      await ipcOpenTab({
+        tabId: baseId,
+        url: targetUrl,
+        title: newTab.title,
+        zoom: newTab.zoom,
+      });
+    } catch (err) {
+      toast.error(`Không thể mở liên kết: ${String(err)}`);
+    }
+    if (navSeq !== seq || isOverlayActive(get())) {
+      void ipcSetOverlayHidden(true);
+    }
   },
 
   navigateTab: async (tabId, rawInput) => {
@@ -992,12 +1082,17 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (shouldPersistTabs) {
       scheduleSave(() => get().config);
     }
-    // Refresh live WebView2 cookie metadata once a tab finishes loading (throttled to avoid IPC bursts)
-    if (event.loading === false) {
+    // Refresh live WebView2 cookie metadata once a tab finishes loading (throttled to avoid blocking main thread)
+    if (event.loading === false && !authProbeInFlight) {
       const now = Date.now();
-      if (now - lastAuthProbeAt > 4000) {
+      if (now - lastAuthProbeAt > 8000) {
         lastAuthProbeAt = now;
-        void get().refreshAuthSessions();
+        authProbeInFlight = true;
+        void get()
+          .refreshAuthSessions()
+          .finally(() => {
+            authProbeInFlight = false;
+          });
       }
     }
   },

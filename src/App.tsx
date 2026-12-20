@@ -36,6 +36,7 @@ import {
   isTauri,
   onAuthStatus,
   onDownloadEvent,
+  onOpenUrlNewTab,
   onShellShortcut,
   onTabMeta,
   type AppLockStatus,
@@ -147,6 +148,9 @@ function AppContent() {
 
     void onTabMeta((ev) => applyTabMeta(ev)).then((fn) => unlisteners.push(fn));
     void onAuthStatus((ev) => applyAuthStatus(ev)).then((fn) => unlisteners.push(fn));
+    void onOpenUrlNewTab((ev) => {
+      if (ev?.url) void useAppStore.getState().openUrlInNewTab(ev.url);
+    }).then((fn) => unlisteners.push(fn));
 
     if (isTauri()) {
       void import("@tauri-apps/api/event").then(({ listen }) =>

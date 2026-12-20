@@ -1,10 +1,11 @@
-use crate::config_store::{app_webview_data_dir, config_file_path, load_config_from};
+use crate::config_store::app_webview_data_dir;
 use crate::url_guard::{
-    classify_auth_navigation, is_safe_http_url, is_session_cookie_name, sanitize_webview_label,
-    should_allow_popup,
+    classify_auth_navigation, is_external_os_scheme, is_safe_http_url, is_session_cookie_name,
+    sanitize_webview_label, should_open_popup_window,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use tauri::webview::{DownloadEvent, NewWindowResponse, PageLoadEvent, WebviewBuilder};
 use tauri::{
@@ -13,6 +14,8 @@ use tauri::{
 };
 use tauri_plugin_opener::OpenerExt;
 use url::Url;
+
+static POPUP_COUNTER: AtomicU64 = AtomicU64::new(1);
 
 pub const SHELL_LABEL: &str = "shell";
 pub const MAIN_WINDOW_LABEL: &str = "main";
@@ -77,6 +80,97 @@ pub struct AuthSessionCheckResult {
     pub checked_at: String,
 }
 
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenUrlNewTabEvent {
+    pub url: String,
+    pub opener_tab_id: Option<String>,
+}
+
+fn handle_download_event(app: &AppHandle, event: DownloadEvent) -> bool {
+    let (custom_dir, auto_open) = app
+        .try_state::<WebviewManagerState>()
+        .map(|mgr| mgr.download_prefs())
+        .unwrap_or_default();
+    let trimmed = custom_dir.trim();
+    let target_dir = if !trimmed.is_empty() {
+        let p = std::path::PathBuf::from(trimmed);
+        if p.is_dir() {
+            Some(p)
+        } else {
+            dirs::download_dir()
+        }
+    } else {
+        dirs::download_dir()
+    };
+
+    match event {
+        DownloadEvent::Requested { url, destination } => {
+            let file_name = destination
+                .file_name()
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_else(|| "tep-tai-ve".to_string());
+            if let Some(dir) = target_dir {
+                *destination = dir.join(&file_name);
+            }
+            let _ = app.emit(
+                "download-event",
+                DownloadToastEvent {
+                    status: "started".to_string(),
+                    file_name,
+                    path: Some(destination.to_string_lossy().to_string()),
+                    url: url.to_string(),
+                    size_bytes: None,
+                },
+            );
+        }
+        DownloadEvent::Finished { url, path, success } => {
+            let size_bytes = path
+                .as_ref()
+                .and_then(|p| std::fs::metadata(p).ok())
+                .map(|m| m.len());
+            let file_name = path
+                .as_ref()
+                .and_then(|p| p.file_name())
+                .map(|f| f.to_string_lossy().to_string())
+                .unwrap_or_else(|| "Tệp".to_string());
+            let path_str = path.as_ref().map(|p| p.to_string_lossy().to_string());
+            if success && auto_open {
+                if let Some(ref p) = path_str {
+                    let _ = app.opener().reveal_item_in_dir(p);
+                }
+            }
+            let _ = app.emit(
+                "download-event",
+                DownloadToastEvent {
+                    status: if success {
+                        "finished".to_string()
+                    } else {
+                        "failed".to_string()
+                    },
+                    file_name,
+                    path: path_str,
+                    url: url.to_string(),
+                    size_bytes,
+                },
+            );
+        }
+        _ => {}
+    }
+    true
+}
+
+fn is_safe_inline_new_window_url(url: &Url) -> bool {
+    if url.scheme() == "blob" {
+        return true;
+    }
+    if url.scheme() == "data" {
+        let lower = url.as_str().to_ascii_lowercase();
+        return lower.starts_with("data:application/pdf") || lower.starts_with("data:image/");
+    }
+    false
+}
+
 fn emit_auth_if_classified(app: &AppHandle, url: &Url, tab_id: &str) {
     if let Some((provider, state)) = classify_auth_navigation(url, tab_id) {
         let _ = app.emit(
@@ -113,10 +207,16 @@ struct Inner {
     insets: LayoutInsets,
     overlay_hidden: bool,
     max_live_views: usize,
+    download_dir: String,
+    auto_open_download_folder: bool,
 }
 
 impl WebviewManagerState {
-    pub fn new(max_live_views: usize) -> Self {
+    pub fn new(
+        max_live_views: usize,
+        download_dir: String,
+        auto_open_download_folder: bool,
+    ) -> Self {
         Self {
             inner: Mutex::new(Inner {
                 tabs: HashMap::new(),
@@ -125,8 +225,24 @@ impl WebviewManagerState {
                 insets: LayoutInsets::default(),
                 overlay_hidden: false,
                 max_live_views: max_live_views.clamp(2, 12),
+                download_dir,
+                auto_open_download_folder,
             }),
         }
+    }
+
+    pub fn set_download_prefs(&self, download_dir: String, auto_open_download_folder: bool) {
+        if let Ok(mut inner) = self.inner.lock() {
+            inner.download_dir = download_dir;
+            inner.auto_open_download_folder = auto_open_download_folder;
+        }
+    }
+
+    pub fn download_prefs(&self) -> (String, bool) {
+        self.inner
+            .lock()
+            .map(|i| (i.download_dir.clone(), i.auto_open_download_folder))
+            .unwrap_or_default()
     }
 
     pub fn set_max_live_views(&self, max: usize) {
@@ -507,7 +623,7 @@ impl WebviewManagerState {
         let tab_id_title = tab_id.clone();
 
         let app_nw = app.clone();
-        let data_dir_nw = data_dir.clone();
+        let tab_id_nw = tab_id.clone();
 
         let app_dl = app.clone();
 
@@ -515,30 +631,39 @@ impl WebviewManagerState {
             .data_directory(data_dir)
             .general_autofill_enabled(true)
             .zoom_hotkeys_enabled(true)
+            .disable_drag_drop_handler()
             .on_navigation(move |nav_url| {
+                if is_external_os_scheme(nav_url.scheme()) {
+                    let _ = app_nav.opener().open_url(nav_url.as_str(), None::<&str>);
+                    return false;
+                }
                 if !matches!(nav_url.scheme(), "http" | "https" | "about" | "blob") {
                     return false;
                 }
                 if matches!(nav_url.scheme(), "http" | "https") {
                     let s = nav_url.to_string();
+                    let mut url_changed = true;
                     if let Some(mgr) = app_nav.try_state::<WebviewManagerState>() {
                         if let Ok(mut inner) = mgr.inner.lock() {
                             if let Some(tab) = inner.tabs.get_mut(&tab_id_nav) {
+                                url_changed = tab.url != s;
                                 tab.url = s.clone();
                             }
                         }
                     }
-                    let _ = app_nav.emit(
-                        "tab-meta",
-                        TabMetaEvent {
-                            tab_id: tab_id_nav.clone(),
-                            url: Some(s),
-                            title: None,
-                            loading: None,
-                            error: None,
-                            evicted: None,
-                        },
-                    );
+                    if url_changed {
+                        let _ = app_nav.emit(
+                            "tab-meta",
+                            TabMetaEvent {
+                                tab_id: tab_id_nav.clone(),
+                                url: Some(s),
+                                title: None,
+                                loading: None,
+                                error: None,
+                                evicted: None,
+                            },
+                        );
+                    }
                     emit_auth_if_classified(&app_nav, nav_url, &tab_id_nav);
                 }
                 true
@@ -588,105 +713,96 @@ impl WebviewManagerState {
                     },
                 );
             })
-            .on_new_window(move |target_url, _features| {
-                if should_allow_popup(&target_url) {
-                    let popup_label = format!(
-                        "popup-{}",
-                        chrono::Utc::now().timestamp_millis() % 1_000_000
-                    );
-                    let app_p = app_nw.clone();
-                    let dir_p = data_dir_nw.clone();
-                    let u_p = target_url.clone();
-                    tauri::async_runtime::spawn(async move {
-                        if let Ok(popup_win) = WebviewWindowBuilder::new(
-                            &app_p,
-                            popup_label,
-                            WebviewUrl::External(u_p),
-                        )
-                        .title("OneUEH — Xác thực / Cửa sổ phụ")
-                        .inner_size(960.0, 680.0)
-                        .center()
-                        .data_directory(dir_p)
-                        .general_autofill_enabled(true)
-                        .build()
-                        {
-                            enable_webview2_persistence_on_window(&popup_win);
-                        }
-                    });
-                } else if matches!(target_url.scheme(), "http" | "https") {
+            .on_new_window(move |target_url, features| {
+                if is_external_os_scheme(target_url.scheme()) {
                     let _ = app_nw.opener().open_url(target_url.as_str(), None::<&str>);
+                    return NewWindowResponse::Deny;
+                }
+                if is_safe_inline_new_window_url(&target_url) {
+                    return NewWindowResponse::Allow;
+                }
+                let has_explicit_size = features.size().is_some();
+                if should_open_popup_window(&target_url, has_explicit_size) {
+                    let popup_label =
+                        format!("popup-{}", POPUP_COUNTER.fetch_add(1, Ordering::Relaxed));
+                    let Ok(blank) = Url::parse("about:blank") else {
+                        return NewWindowResponse::Allow;
+                    };
+                    let app_popup_nav = app_nw.clone();
+                    let app_popup_dl = app_nw.clone();
+                    let app_popup_nw = app_nw.clone();
+                    let mut pb = WebviewWindowBuilder::new(
+                        &app_nw,
+                        popup_label,
+                        WebviewUrl::External(blank),
+                    )
+                    .window_features(features)
+                    .title("OneUEH — Cửa sổ phụ")
+                    .general_autofill_enabled(true)
+                    .disable_drag_drop_handler()
+                    .on_navigation(move |nav_url| {
+                        if is_external_os_scheme(nav_url.scheme()) {
+                            let _ = app_popup_nav
+                                .opener()
+                                .open_url(nav_url.as_str(), None::<&str>);
+                            return false;
+                        }
+                        matches!(nav_url.scheme(), "http" | "https" | "about" | "blob")
+                    })
+                    .on_download(move |_wv, event| handle_download_event(&app_popup_dl, event))
+                    .on_new_window(move |child_url, child_features| {
+                        if is_external_os_scheme(child_url.scheme()) {
+                            let _ = app_popup_nw
+                                .opener()
+                                .open_url(child_url.as_str(), None::<&str>);
+                            return NewWindowResponse::Deny;
+                        }
+                        if is_safe_inline_new_window_url(&child_url) {
+                            return NewWindowResponse::Allow;
+                        }
+                        if should_open_popup_window(&child_url, child_features.size().is_some()) {
+                            return NewWindowResponse::Allow;
+                        }
+                        if matches!(child_url.scheme(), "http" | "https") {
+                            let _ = app_popup_nw.emit(
+                                "open-url-new-tab",
+                                OpenUrlNewTabEvent {
+                                    url: child_url.to_string(),
+                                    opener_tab_id: None,
+                                },
+                            );
+                        }
+                        NewWindowResponse::Deny
+                    });
+                    if !has_explicit_size {
+                        pb = pb.inner_size(960.0, 680.0).center();
+                    }
+                    return match pb.build() {
+                        Ok(popup_win) => {
+                            enable_webview2_persistence_on_window(&popup_win);
+                            NewWindowResponse::Create { window: popup_win }
+                        }
+                        Err(err) => {
+                            eprintln!(
+                                "[OneUEH] Popup build failed for {}: {err}",
+                                target_url.as_str()
+                            );
+                            NewWindowResponse::Allow
+                        }
+                    };
+                }
+                if matches!(target_url.scheme(), "http" | "https") {
+                    let _ = app_nw.emit(
+                        "open-url-new-tab",
+                        OpenUrlNewTabEvent {
+                            url: target_url.to_string(),
+                            opener_tab_id: Some(tab_id_nw.clone()),
+                        },
+                    );
                 }
                 NewWindowResponse::Deny
             })
-            .on_download(move |_wv, event| {
-                let cfg = load_config_from(&config_file_path());
-                let custom_dir = cfg.preferences.download_dir.trim();
-                let target_dir = if !custom_dir.is_empty() {
-                    let p = std::path::PathBuf::from(custom_dir);
-                    if p.is_dir() {
-                        Some(p)
-                    } else {
-                        dirs::download_dir()
-                    }
-                } else {
-                    dirs::download_dir()
-                };
-
-                match event {
-                    DownloadEvent::Requested { url, destination } => {
-                        let file_name = destination
-                            .file_name()
-                            .map(|f| f.to_string_lossy().to_string())
-                            .unwrap_or_else(|| "tep-tai-ve".to_string());
-                        if let Some(dir) = target_dir {
-                            *destination = dir.join(&file_name);
-                        }
-                        let _ = app_dl.emit(
-                            "download-event",
-                            DownloadToastEvent {
-                                status: "started".to_string(),
-                                file_name,
-                                path: Some(destination.to_string_lossy().to_string()),
-                                url: url.to_string(),
-                                size_bytes: None,
-                            },
-                        );
-                    }
-                    DownloadEvent::Finished { url, path, success } => {
-                        let size_bytes = path
-                            .as_ref()
-                            .and_then(|p| std::fs::metadata(p).ok())
-                            .map(|m| m.len());
-                        let file_name = path
-                            .as_ref()
-                            .and_then(|p| p.file_name())
-                            .map(|f| f.to_string_lossy().to_string())
-                            .unwrap_or_else(|| "Tệp".to_string());
-                        let path_str = path.as_ref().map(|p| p.to_string_lossy().to_string());
-                        if success && cfg.preferences.auto_open_download_folder {
-                            if let Some(ref p) = path_str {
-                                let _ = app_dl.opener().reveal_item_in_dir(p);
-                            }
-                        }
-                        let _ = app_dl.emit(
-                            "download-event",
-                            DownloadToastEvent {
-                                status: if success {
-                                    "finished".to_string()
-                                } else {
-                                    "failed".to_string()
-                                },
-                                file_name,
-                                path: path_str,
-                                url: url.to_string(),
-                                size_bytes,
-                            },
-                        );
-                    }
-                    _ => {}
-                }
-                true
-            });
+            .on_download(move |_wv, event| handle_download_event(&app_dl, event));
 
         let webview = window
             .add_child(builder, LogicalPosition::new(x, y), LogicalSize::new(w, h))

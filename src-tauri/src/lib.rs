@@ -25,6 +25,8 @@ use webview_manager::{WebviewManagerState, MAIN_WINDOW_LABEL, SHELL_LABEL};
 pub fn run() {
     let initial_cfg = load_config_from(&config_file_path());
     let max_live = initial_cfg.preferences.max_live_views;
+    let initial_download_dir = initial_cfg.preferences.download_dir.clone();
+    let initial_auto_open_dl = initial_cfg.preferences.auto_open_download_folder;
     let initial_lock = AppLockState::new(&initial_cfg.app_lock);
 
     // Enable WebView2 browser extension APIs (AdGuard MV3 is registered via ICoreWebView2Profile7::AddBrowserExtension)
@@ -46,7 +48,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
-        .manage(WebviewManagerState::new(max_live))
+        .manage(WebviewManagerState::new(
+            max_live,
+            initial_download_dir,
+            initial_auto_open_dl,
+        ))
         .manage(initial_lock)
         .manage(commands::FloatingPopupState::new())
         .setup(|app| {
@@ -85,9 +91,11 @@ pub fn run() {
             let lw = (inner.width as f64 / scale).max(900.0);
             let lh = (inner.height as f64 / scale).max(600.0);
 
-            // Attach the React shell webview filling the entire window
+            // Attach the React shell webview filling the entire window.
+            // Disable Tauri's custom drop handler so WebView2's native HTML5 Drag & Drop works on Windows.
             let _shell = window.add_child(
                 WebviewBuilder::new(SHELL_LABEL, WebviewUrl::App("index.html".into()))
+                    .disable_drag_drop_handler()
                     .auto_resize(),
                 LogicalPosition::new(0.0, 0.0),
                 LogicalSize::new(lw, lh),

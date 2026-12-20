@@ -8,6 +8,68 @@ pub fn is_safe_http_url(raw: &str) -> bool {
     matches!(parsed.scheme(), "http" | "https")
 }
 
+/// Returns true only for safe OS deep-link schemes handed off to Windows via opener.
+pub fn is_external_os_scheme(scheme: &str) -> bool {
+    matches!(
+        scheme.to_ascii_lowercase().as_str(),
+        "mailto" | "tel" | "msteams" | "zoommtg" | "seb" | "sebs"
+    )
+}
+
+/// Checks whether a host belongs specifically to OAuth/SSO providers or Vietnamese payment
+/// gateways/banks that require a real popup window preserving `window.opener` / `postMessage`.
+pub fn is_auth_or_payment_popup(url: &Url) -> bool {
+    if !matches!(url.scheme(), "http" | "https") {
+        return false;
+    }
+    let Some(host) = url.host_str().map(|h| h.to_ascii_lowercase()) else {
+        return false;
+    };
+
+    const EXACT_OR_SUFFIX: &[&str] = &[
+        "loginst.ueh.edu.vn",
+        "accounts.google.com",
+        "login.microsoftonline.com",
+        "login.live.com",
+        "msauth.net",
+        "msftauth.net",
+        "vnpayment.vn",
+        "vnpay.vn",
+        "momo.vn",
+        "zalopay.vn",
+        "napas.com.vn",
+        "onepay.vn",
+        "payoo.vn",
+        "vietqr.io",
+        "acb.com.vn",
+        "vietcombank.com.vn",
+        "bidv.com.vn",
+        "techcombank.com.vn",
+        "mbbank.com.vn",
+        "tpb.vn",
+        "sacombank.com.vn",
+        "vpbank.com.vn",
+        "agribank.com.vn",
+        "ocb.com.vn",
+    ];
+
+    EXACT_OR_SUFFIX
+        .iter()
+        .any(|allowed| host == *allowed || host.ends_with(&format!(".{allowed}")))
+}
+
+/// Decides whether `on_new_window` should spawn a real opener-linked popup window
+/// (instead of routing the link into a new OneUEH tab).
+pub fn should_open_popup_window(url: &Url, has_explicit_size: bool) -> bool {
+    if url.scheme() == "about" {
+        return true;
+    }
+    if is_auth_or_payment_popup(url) {
+        return true;
+    }
+    has_explicit_size && should_allow_popup(url)
+}
+
 /// Checks whether a host belongs to UEH, official OAuth providers, or Vietnamese payment gateways
 /// that should open in a shared-session popup window instead of the external browser.
 pub fn should_allow_popup(url: &Url) -> bool {
@@ -281,5 +343,33 @@ mod tests {
         assert!(!is_session_cookie_name("ueh", ".AspNetCore.Antiforgery.abc"));
         assert!(is_session_cookie_name("google", "__Secure-1PSID"));
         assert!(is_session_cookie_name("microsoft", "ESTSAUTHPERSISTENT"));
+    }
+
+    #[test]
+    fn classifies_external_os_schemes_safely() {
+        assert!(is_external_os_scheme("mailto"));
+        assert!(is_external_os_scheme("TEL"));
+        assert!(is_external_os_scheme("msteams"));
+        assert!(is_external_os_scheme("zoommtg"));
+        assert!(is_external_os_scheme("seb"));
+        assert!(is_external_os_scheme("sebs"));
+        assert!(!is_external_os_scheme("javascript"));
+        assert!(!is_external_os_scheme("file"));
+        assert!(!is_external_os_scheme("data"));
+        assert!(!is_external_os_scheme("vbscript"));
+    }
+
+    #[test]
+    fn distinguishes_popups_from_normal_new_tabs() {
+        assert!(should_open_popup_window(&Url::parse("about:blank").unwrap(), false));
+        assert!(should_open_popup_window(&Url::parse("https://accounts.google.com/o/oauth2").unwrap(), false));
+        assert!(should_open_popup_window(&Url::parse("https://login.microsoftonline.com/common").unwrap(), false));
+        assert!(should_open_popup_window(&Url::parse("https://loginst.ueh.edu.vn/signin").unwrap(), false));
+        assert!(should_open_popup_window(&Url::parse("https://sandbox.vnpayment.vn/paymentv2").unwrap(), false));
+        assert!(should_open_popup_window(&Url::parse("https://lms.ueh.edu.vn/mod/page").unwrap(), true));
+        // Normal target="_blank" content links should open as tabs inside OneUEH, not popup windows
+        assert!(!should_open_popup_window(&Url::parse("https://lms.ueh.edu.vn/mod/page").unwrap(), false));
+        assert!(!should_open_popup_window(&Url::parse("https://drive.google.com/file/d/123").unwrap(), false));
+        assert!(!should_open_popup_window(&Url::parse("https://example.com/article").unwrap(), false));
     }
 }

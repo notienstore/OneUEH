@@ -68,3 +68,46 @@ export function resolveOmniboxInput(raw: string): string | null {
 
   return `https://www.google.com/search?q=${encodeURIComponent(trimmed)}`;
 }
+
+/**
+ * Extracts a safe http(s) URL from an HTML5 DataTransfer payload dropped onto the tab bar.
+ * Prefers `text/uri-list` (skipping `#` comment lines per RFC 2483), then falls back to `text/plain`.
+ * Rejects dangerous schemes (`javascript:`, `file:`, `data:`, `vbscript:`) with `rejectedUnsafe: true`.
+ */
+export function extractDroppedUrl(dt: {
+  getData: (type: string) => string;
+}): { url: string | null; rejectedUnsafe: boolean } {
+  const candidates: string[] = [];
+  const uriList = dt.getData("text/uri-list");
+  if (uriList) {
+    for (const line of uriList.split(/\r?\n/)) {
+      const t = line.trim();
+      if (t && !t.startsWith("#")) {
+        candidates.push(t);
+        break;
+      }
+    }
+  }
+  const plain = dt.getData("text/plain")?.trim();
+  if (plain) candidates.push(plain);
+
+  for (const raw of candidates) {
+    if (/^https?:\/\//i.test(raw)) {
+      if (isValidHttpUrl(raw)) return { url: raw, rejectedUnsafe: false };
+      return { url: null, rejectedUnsafe: true };
+    }
+    if (/^[a-z][a-z0-9+.-]*:/i.test(raw) && !/^localhost:\d+/i.test(raw)) {
+      return { url: null, rejectedUnsafe: true };
+    }
+    if (!/\s/.test(raw) && /^localhost(:\d+)?(\/.*)?$/i.test(raw)) {
+      const candidate = `http://${raw}`;
+      if (isValidHttpUrl(candidate)) return { url: candidate, rejectedUnsafe: false };
+    }
+    if (!/\s/.test(raw) && /^[a-z0-9-]+(\.[a-z0-9-]+)+(:\d+)?(\/.*)?$/i.test(raw)) {
+      const candidate = `https://${raw}`;
+      if (isValidHttpUrl(candidate)) return { url: candidate, rejectedUnsafe: false };
+    }
+  }
+
+  return { url: null, rejectedUnsafe: false };
+}

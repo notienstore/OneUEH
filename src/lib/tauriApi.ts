@@ -33,6 +33,11 @@ export interface AuthStatusEvent {
   tabId: string;
 }
 
+export interface OpenUrlNewTabEvent {
+  url: string;
+  openerTabId?: string | null;
+}
+
 export interface UpdateProgressEvent {
   stage: "downloading" | "verifying" | "installing" | "error";
   message: string;
@@ -321,6 +326,11 @@ export async function onWindowMaximized(cb: (maximized: boolean) => void): Promi
 export async function onAuthStatus(cb: (e: AuthStatusEvent) => void): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen<AuthStatusEvent>("auth-status", (ev) => cb(ev.payload));
+}
+
+export async function onOpenUrlNewTab(cb: (e: OpenUrlNewTabEvent) => void): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<OpenUrlNewTabEvent>("open-url-new-tab", (ev) => cb(ev.payload));
 }
 
 export async function onUpdateProgress(

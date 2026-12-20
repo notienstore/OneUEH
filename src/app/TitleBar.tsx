@@ -45,7 +45,7 @@ import {
   ipcWindowToggleMaximize,
   onWindowMaximized,
 } from "@/lib/tauriApi";
-import { cn } from "@/lib/utils";
+import { cn, extractDroppedUrl } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 export function TitleBar() {
@@ -61,6 +61,7 @@ export function TitleBar() {
     downloadMenuOpen,
     setRoute,
     openNewBrowserTab,
+    openUrlInNewTab,
     navigateTab,
     activateTab,
     closeTab,
@@ -83,6 +84,9 @@ export function TitleBar() {
   const [editingTabId, setEditingTabId] = React.useState<string | null>(null);
   const [draggingTabId, setDraggingTabId] = React.useState<string | null>(null);
   const [dragOffsetX, setDragOffsetX] = React.useState(0);
+  const [dragOverStrip, setDragOverStrip] = React.useState(false);
+  const [dragOverTabId, setDragOverTabId] = React.useState<string | null>(null);
+  const dragDepthRef = React.useRef(0);
   const [urlDraft, setUrlDraft] = React.useState("");
   const urlInputRef = React.useRef<HTMLInputElement | null>(null);
   const tabStripRef = React.useRef<HTMLDivElement | null>(null);
@@ -256,11 +260,88 @@ export function TitleBar() {
                 : "Không gian UEH";
   const activeDownloadCount = downloads.filter((d) => d.status === "started").length;
 
+  const hasDropUrlPayload = (e: React.DragEvent) =>
+    Array.from(e.dataTransfer?.types ?? []).some(
+      (t) => t === "text/uri-list" || t === "text/plain"
+    );
+
+  const clearExternalDrag = () => {
+    dragDepthRef.current = 0;
+    setDragOverStrip(false);
+    setDragOverTabId(null);
+  };
+
+  const handleHeaderDragEnter = (e: React.DragEvent) => {
+    if (!hasDropUrlPayload(e)) return;
+    e.preventDefault();
+    dragDepthRef.current += 1;
+    setDragOverStrip(true);
+  };
+
+  const handleHeaderDragOver = (e: React.DragEvent) => {
+    if (!hasDropUrlPayload(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "link";
+    if (!dragOverStrip) setDragOverStrip(true);
+  };
+
+  const handleHeaderDragLeave = (e: React.DragEvent) => {
+    if (!hasDropUrlPayload(e)) return;
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setDragOverStrip(false);
+      setDragOverTabId(null);
+    }
+  };
+
+  const handleHeaderDrop = (e: React.DragEvent) => {
+    if (!hasDropUrlPayload(e)) return;
+    e.preventDefault();
+    clearExternalDrag();
+    const { url, rejectedUnsafe } = extractDroppedUrl(e.dataTransfer);
+    if (rejectedUnsafe) {
+      toast.error("Chỉ hỗ trợ thả liên kết http:// hoặc https://.");
+      return;
+    }
+    if (url) {
+      void openUrlInNewTab(url);
+    }
+  };
+
+  const handleTabDragOver = (e: React.DragEvent, tabId: string) => {
+    if (!hasDropUrlPayload(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = "link";
+    if (dragOverTabId !== tabId) setDragOverTabId(tabId);
+    if (!dragOverStrip) setDragOverStrip(true);
+  };
+
+  const handleTabDrop = (e: React.DragEvent, tabId: string) => {
+    if (!hasDropUrlPayload(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clearExternalDrag();
+    const { url, rejectedUnsafe } = extractDroppedUrl(e.dataTransfer);
+    if (rejectedUnsafe) {
+      toast.error("Chỉ hỗ trợ thả liên kết http:// hoặc https://.");
+      return;
+    }
+    if (url) {
+      void navigateTab(tabId, url);
+    }
+  };
+
   return (
     <header
       data-tauri-drag-region
+      onDragEnter={handleHeaderDragEnter}
+      onDragOver={handleHeaderDragOver}
+      onDragLeave={handleHeaderDragLeave}
+      onDrop={handleHeaderDrop}
       className={cn(
         "relative z-30 flex items-center justify-between select-none shrink-0 transition-all duration-150 oneueh-tab-strip",
+        dragOverStrip && !dragOverTabId && "ring-2 ring-inset ring-ring",
         route === "tab" && topAutoHidden
           ? "h-[6px] overflow-hidden opacity-40 hover:h-[40px] hover:opacity-100"
           : "h-[40px]"
@@ -365,6 +446,11 @@ export function TitleBar() {
                     setEditingTabId(tab.id);
                     window.setTimeout(() => urlInputRef.current?.select(), 0);
                   }}
+                  onDragOver={(e) => handleTabDragOver(e, tab.id)}
+                  onDragLeave={() => {
+                    if (dragOverTabId === tab.id) setDragOverTabId(null);
+                  }}
+                  onDrop={(e) => handleTabDrop(e, tab.id)}
                   style={
                     isDragging
                       ? { transform: `translateX(${dragOffsetX}px)`, zIndex: 25 }
@@ -379,7 +465,8 @@ export function TitleBar() {
                     isActive
                       ? "oneueh-tab-active h-[34px] text-foreground font-semibold"
                       : "h-[30px] mb-[2px] rounded-md text-foreground/75 font-medium hover:bg-surface/55 hover:text-foreground",
-                    isDragging && !isActive && "bg-surface/90 text-foreground"
+                    isDragging && !isActive && "bg-surface/90 text-foreground",
+                    dragOverTabId === tab.id && "ring-2 ring-inset ring-ring bg-primary-soft text-primary"
                   )}
                   title={draggingTabId || isEditingUrl ? undefined : `${tab.title} — ${tab.url}`}
                 >

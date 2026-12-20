@@ -193,4 +193,40 @@ describe("useAppStore tab navigation & module detachment", () => {
     await Promise.resolve();
     expect(ipcCloseTab).toHaveBeenCalledWith(`${mod.id}-reopened`);
   });
+
+  it("opens dropped/external URLs in a new tab and preserves deep module links", async () => {
+    await useAppStore.getState().openUrlInNewTab("https://example.com/doc");
+    expect(useAppStore.getState().tabs).toHaveLength(1);
+    expect(useAppStore.getState().tabs[0]).toMatchObject({
+      moduleId: "browser",
+      url: "https://example.com/doc",
+      title: "example.com",
+      isBrowser: true,
+    });
+
+    // Deep link to a catalog portal not yet open -> binds to module while keeping exact deep URL
+    await useAppStore.getState().openUrlInNewTab("https://lms.ueh.edu.vn/mod/assign/view.php?id=99");
+    expect(useAppStore.getState().tabs).toHaveLength(2);
+    expect(useAppStore.getState().tabs[1]).toMatchObject({
+      id: "lms",
+      moduleId: "lms",
+      url: "https://lms.ueh.edu.vn/mod/assign/view.php?id=99",
+      title: "LMS",
+      isBrowser: false,
+    });
+
+    // Second deep link to an already-open catalog module -> opens as a separate free browser tab
+    await useAppStore.getState().openUrlInNewTab("https://lms.ueh.edu.vn/my/");
+    expect(useAppStore.getState().tabs).toHaveLength(3);
+    expect(useAppStore.getState().tabs[2]).toMatchObject({
+      moduleId: "browser",
+      url: "https://lms.ueh.edu.vn/my/",
+      title: "lms.ueh.edu.vn",
+      isBrowser: true,
+    });
+
+    // Unsafe URL is rejected without adding a tab
+    await useAppStore.getState().openUrlInNewTab("javascript:alert(1)");
+    expect(useAppStore.getState().tabs).toHaveLength(3);
+  });
 });

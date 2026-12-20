@@ -46,6 +46,10 @@ pub fn save_config(
     config.app_lock = existing.app_lock;
     let saved = save_config_to(&config_file_path(), config)?;
     mgr.set_max_live_views(saved.preferences.max_live_views);
+    mgr.set_download_prefs(
+        saved.preferences.download_dir.clone(),
+        saved.preferences.auto_open_download_folder,
+    );
     Ok(saved)
 }
 
@@ -56,6 +60,10 @@ pub fn reset_config(mgr: State<'_, WebviewManagerState>) -> Result<AppConfig, St
     fresh.app_lock = existing.app_lock;
     let saved = save_config_to(&config_file_path(), fresh)?;
     mgr.set_max_live_views(saved.preferences.max_live_views);
+    mgr.set_download_prefs(
+        saved.preferences.download_dir.clone(),
+        saved.preferences.auto_open_download_folder,
+    );
     Ok(saved)
 }
 
