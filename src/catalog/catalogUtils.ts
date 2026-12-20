@@ -20,7 +20,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   restoreLastTabs: true,
   maxLiveViews: 6,
   closeToTray: false,
-  defaultZoom: 1.0,
+  defaultZoom: 0.9,
   compactRail: false,
   railExpanded: true,
   viewMode: "icons",
@@ -44,7 +44,7 @@ export const DEFAULT_AUTH_SETTINGS: AuthSettings = {
 
 export function createDefaultConfig(): AppConfig {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     updatedAt: new Date().toISOString(),
     catalogOverrides: {},
     hiddenCategoryIds: null,
@@ -136,7 +136,7 @@ export function resolveAllModules(config: AppConfig): ResolvedModule[] {
       icon: mod.icon,
       layoutHint: mod.layoutHint,
       layoutMode: ov.layoutMode ?? "auto",
-      zoomFactor: ov.zoomFactor ?? config.preferences.defaultZoom ?? 1,
+      zoomFactor: ov.zoomFactor ?? config.preferences.defaultZoom ?? 0.9,
       hidden: ov.hidden ?? !!mod.defaultHidden,
       homeHidden: ov.hidden ?? !!mod.defaultHomeHidden,
       pinned: pinnedSet.has(mod.id),
@@ -161,7 +161,7 @@ export function resolveAllModules(config: AppConfig): ResolvedModule[] {
       icon: link.icon || "Globe",
       layoutHint: link.layoutHint || "top-nav",
       layoutMode: ov.layoutMode ?? "auto",
-      zoomFactor: ov.zoomFactor ?? config.preferences.defaultZoom ?? 1,
+      zoomFactor: ov.zoomFactor ?? config.preferences.defaultZoom ?? 0.9,
       hidden: ov.hidden ?? false,
       homeHidden: ov.hidden ?? false,
       pinned: pinnedSet.has(link.id),

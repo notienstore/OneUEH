@@ -730,8 +730,8 @@
                   <Button Width="26" Height="24" Style="{StaticResource PopupItemBtn}" Padding="0" HorizontalContentAlignment="Center" Click="OnZoomOutClick" ToolTip="Thu nhỏ">
                     <TextBlock Text="−" FontSize="14" />
                   </Button>
-                  <Button MinWidth="46" Height="24" Style="{StaticResource PopupItemBtn}" Padding="4,0" HorizontalContentAlignment="Center" Click="OnZoomResetClick" ToolTip="Đặt lại 100%">
-                    <TextBlock x:Name="ZoomValueText" Text="100%" FontFamily="Consolas, Segoe UI" FontSize="11" FontWeight="SemiBold" />
+                  <Button MinWidth="46" Height="24" Style="{StaticResource PopupItemBtn}" Padding="4,0" HorizontalContentAlignment="Center" Click="OnZoomResetClick" ToolTip="Đặt lại 90%">
+                    <TextBlock x:Name="ZoomValueText" Text="90%" FontFamily="Consolas, Segoe UI" FontSize="11" FontWeight="SemiBold" />
                   </Button>
                   <Button Width="26" Height="24" Style="{StaticResource PopupItemBtn}" Padding="0" HorizontalContentAlignment="Center" Click="OnZoomInClick" ToolTip="Phóng to">
                     <TextBlock Text="+" FontSize="14" />

@@ -33,7 +33,7 @@ public sealed class UserPreferences
     public bool RestoreLastTabs { get; set; } = true;
     public int MaxLiveViews { get; set; } = 6;
     public bool CloseToTray { get; set; }
-    public double DefaultZoom { get; set; } = 1.0;
+    public double DefaultZoom { get; set; } = 0.9;
     public bool CompactRail { get; set; }
     public bool RailExpanded { get; set; } = true;
     public string ViewMode { get; set; } = "icons";
@@ -110,7 +110,7 @@ public sealed class WindowBoundsState
 
 public sealed class AppInfo
 {
-    public string Version { get; set; } = "2.0.5";
+    public string Version { get; set; } = "2.0.6";
     public string ConfigPath { get; set; } = string.Empty;
     public string DataDir { get; set; } = string.Empty;
     public string Os { get; set; } = "windows";
@@ -199,7 +199,7 @@ public sealed class ShellTabDto
     public string Url { get; set; } = string.Empty;
     public string Icon { get; set; } = "Globe";
     public bool Loading { get; set; }
-    public double Zoom { get; set; } = 1.0;
+    public double Zoom { get; set; } = 0.9;
     public bool IsBrowser { get; set; }
 }
 

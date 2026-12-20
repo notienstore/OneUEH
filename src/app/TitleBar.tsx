@@ -589,9 +589,9 @@ export function TitleBar() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setActiveZoom(1)}
+                        onClick={() => setActiveZoom(0.9)}
                         className="px-1 rounded-sm text-[11px] font-mono font-semibold hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                        title="Đặt lại 100%"
+                        title="Đặt lại 90%"
                       >
                         {Math.round(activeTab.zoom * 100)}%
                       </button>

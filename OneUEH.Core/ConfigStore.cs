@@ -5,7 +5,7 @@ namespace OneUEH.Core;
 
 public static class ConfigStore
 {
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
 
     public static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -158,7 +158,6 @@ public static class ConfigStore
 
     private static void Normalize(AppConfig cfg)
     {
-        cfg.SchemaVersion = CurrentSchemaVersion;
         cfg.CatalogOverrides ??= new Dictionary<string, CatalogItemOverride>();
         cfg.ItemOrder ??= new Dictionary<string, List<string>>();
         cfg.RecentIds ??= new List<string>();
@@ -169,6 +168,20 @@ public static class ConfigStore
         cfg.Auth ??= new AuthSettings();
         cfg.Auth.LastSignedInAt ??= new Dictionary<string, string>();
         cfg.AppLock ??= new AppLockConfig();
+
+        // One-time migration from schema v1 (100% default web zoom) to schema v2 (90% default web zoom).
+        // Leaves explicit custom zoom overrides (e.g. 0.8 or 1.2) and post-v2 user choices untouched.
+        if (cfg.SchemaVersion < 2)
+        {
+            if (Math.Abs(cfg.Preferences.DefaultZoom - 1.0) < 0.001)
+                cfg.Preferences.DefaultZoom = 0.9;
+            foreach (var ov in cfg.CatalogOverrides.Values)
+            {
+                if (ov.ZoomFactor is double z && Math.Abs(z - 1.0) < 0.001)
+                    ov.ZoomFactor = null;
+            }
+        }
+        cfg.SchemaVersion = CurrentSchemaVersion;
 
         cfg.Preferences.MaxLiveViews = Math.Clamp(cfg.Preferences.MaxLiveViews, 2, 12);
         cfg.Preferences.DefaultZoom = Math.Clamp(cfg.Preferences.DefaultZoom, 0.7, 1.5);

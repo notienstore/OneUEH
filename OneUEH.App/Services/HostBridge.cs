@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.5",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.6",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",
@@ -199,7 +199,7 @@ public sealed class HostBridge
                 var tabId = GetRequiredString(args, "tabId");
                 var url = GetRequiredString(args, "url");
                 var title = GetOptionalString(args, "title") ?? "Tab";
-                var zoom = GetOptionalDouble(args, "zoom") ?? 1.0;
+                var zoom = GetOptionalDouble(args, "zoom") ?? 0.9;
                 return await _tabs.OpenOrActivateAsync(tabId, url, title, zoom);
             }
 
@@ -227,7 +227,7 @@ public sealed class HostBridge
                 return _tabs.NavigateTab(GetRequiredString(args, "tabId"), GetRequiredString(args, "url"));
 
             case "tab_set_zoom":
-                _tabs.SetZoom(GetRequiredString(args, "tabId"), GetOptionalDouble(args, "zoom") ?? 1.0);
+                _tabs.SetZoom(GetRequiredString(args, "tabId"), GetOptionalDouble(args, "zoom") ?? 0.9);
                 return null;
 
             case "update_layout_insets":

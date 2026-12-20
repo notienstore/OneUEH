@@ -1314,7 +1314,7 @@ public partial class MainWindow : Window
     private void RenderLayoutPopup()
     {
         var active = _state.Tabs.FirstOrDefault(t => t.Id == _state.ActiveTabId);
-        ZoomValueText.Text = $"{Math.Round((active?.Zoom ?? 1.0) * 100)}%";
+        ZoomValueText.Text = $"{Math.Round((active?.Zoom ?? 0.9) * 100)}%";
 
         var mod = _state.ActiveModule;
         LayoutPopupTitle.Text = mod is not null ? $"Bố cục cho {mod.ShortTitle}" : "Thu phóng trang";
@@ -1641,7 +1641,7 @@ public partial class MainWindow : Window
 
     private void OnZoomOutClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "adjust-zoom", delta = -0.1 });
     private void OnZoomInClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "adjust-zoom", delta = 0.1 });
-    private void OnZoomResetClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-zoom", zoom = 1.0 });
+    private void OnZoomResetClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-zoom", zoom = 0.9 });
 
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void OnMaxRestoreClick(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;

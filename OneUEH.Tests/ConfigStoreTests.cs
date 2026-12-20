@@ -35,7 +35,7 @@ public sealed class ConfigStoreTests
 
             // Verify camelCase JSON compatibility with existing Tauri config.json
             var raw = File.ReadAllText(path);
-            Assert.Contains("\"schemaVersion\": 1", raw);
+            Assert.Contains("\"schemaVersion\": 2", raw);
             Assert.Contains("\"pinnedIds\":", raw);
             Assert.Contains("\"maxLiveViews\": 12", raw);
             Assert.Contains("\"appLock\":", raw);
@@ -81,6 +81,43 @@ public sealed class ConfigStoreTests
             Assert.Empty(loaded.UsageCounts);
             Assert.Equal("default", loaded.Auth.PreferredMethod);
             Assert.True(loaded.Auth.AutoDetectBanner);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MigratesSchemaV1DefaultZoomTo90PercentAndPreservesCustomOverrides()
+    {
+        var dir = TempDir("oneueh_zoom_mig");
+        try
+        {
+            var path = Path.Combine(dir, "config.json");
+            File.WriteAllText(path, """
+                {
+                  "schemaVersion": 1,
+                  "preferences": { "defaultZoom": 1.0 },
+                  "catalogOverrides": {
+                    "student": { "zoomFactor": 1.0 },
+                    "lms": { "zoomFactor": 1.2 }
+                  }
+                }
+                """);
+            var loaded = ConfigStore.LoadConfigFrom(path);
+            Assert.Equal(2, loaded.SchemaVersion);
+            Assert.Equal(0.9, loaded.Preferences.DefaultZoom, 3);
+            Assert.Null(loaded.CatalogOverrides["student"].ZoomFactor);
+            Assert.Equal(1.2, loaded.CatalogOverrides["lms"].ZoomFactor!.Value, 3);
+
+            // Once on schema v2, an explicit user choice of 100% is preserved.
+            loaded.Preferences.DefaultZoom = 1.0;
+            loaded.CatalogOverrides["student"].ZoomFactor = 1.0;
+            ConfigStore.SaveConfigTo(path, loaded);
+            var reloaded = ConfigStore.LoadConfigFrom(path);
+            Assert.Equal(1.0, reloaded.Preferences.DefaultZoom, 3);
+            Assert.Equal(1.0, reloaded.CatalogOverrides["student"].ZoomFactor!.Value, 3);
         }
         finally
         {

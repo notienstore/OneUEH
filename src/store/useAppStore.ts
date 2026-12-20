@@ -333,6 +333,18 @@ export const useAppStore = create<AppState>((set, get) => ({
           },
         }
       : defaults;
+    // One-time migration from schema v1 (100% default web zoom) to schema v2 (90% default web zoom)
+    if (cfg.schemaVersion < 2) {
+      if (Math.abs((cfg.preferences.defaultZoom ?? 1) - 1) < 0.001) {
+        cfg.preferences.defaultZoom = 0.9;
+      }
+      for (const ov of Object.values(cfg.catalogOverrides ?? {})) {
+        if (typeof ov?.zoomFactor === "number" && Math.abs(ov.zoomFactor - 1) < 0.001) {
+          delete ov.zoomFactor;
+        }
+      }
+      cfg.schemaVersion = 2;
+    }
     // Keep Phase 2 Supabase flags disabled in MVP
     cfg.preferences.communityEnabled = false;
     cfg.preferences.messagingEnabled = false;
@@ -354,7 +366,7 @@ export const useAppStore = create<AppState>((set, get) => ({
               layoutHint: mod?.layoutHint ?? "top-nav",
               loading: false,
               evicted: true, // lazy load when user clicks the tab
-              zoom: mod?.zoomFactor ?? cfg.preferences.defaultZoom ?? 1,
+              zoom: mod?.zoomFactor ?? cfg.preferences.defaultZoom ?? 0.9,
               isBrowser,
             };
           })
@@ -558,7 +570,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         ? `${mod.id}-${Date.now().toString(36)}`
         : mod.id);
     const targetUrl = existing?.url ?? url;
-    const targetZoom = mod.zoomFactor || state.config.preferences.defaultZoom || 1;
+    const targetZoom = mod.zoomFactor || state.config.preferences.defaultZoom || 0.9;
 
     const adaptive = applyAdaptiveChrome(
       mod.layoutHint,
@@ -659,7 +671,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       layoutHint: "top-nav",
       loading: true,
       evicted: false,
-      zoom: state.config.preferences.defaultZoom || 1,
+      zoom: state.config.preferences.defaultZoom || 0.9,
       isBrowser: true,
     };
     navSeq += 1;
@@ -705,8 +717,8 @@ export const useAppStore = create<AppState>((set, get) => ({
       loading: true,
       evicted: false,
       zoom: useModule
-        ? matched.zoomFactor || state.config.preferences.defaultZoom || 1
-        : state.config.preferences.defaultZoom || 1,
+        ? matched.zoomFactor || state.config.preferences.defaultZoom || 0.9
+        : state.config.preferences.defaultZoom || 0.9,
       isBrowser: !useModule,
     };
 
@@ -800,7 +812,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       nextIcon = matchedMod.icon;
       nextLayoutHint = matchedMod.layoutHint;
       nextIsBrowser = false;
-      nextZoom = matchedMod.zoomFactor || state.config.preferences.defaultZoom || 1;
+      nextZoom = matchedMod.zoomFactor || state.config.preferences.defaultZoom || 0.9;
     } else {
       // Detach to a free browser tab so sidebar module link & title never get stuck
       nextModuleId = "browser";
@@ -1297,7 +1309,7 @@ export const useAppStore = create<AppState>((set, get) => ({
             layoutHint: "top-nav" as LayoutHint,
             loading: true,
             evicted: false,
-            zoom: state.config.preferences.defaultZoom || 1,
+            zoom: state.config.preferences.defaultZoom || 0.9,
           },
         ];
 
@@ -1335,7 +1347,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         tabId: meta.tabId,
         url: meta.url,
         title: meta.title,
-        zoom: state.config.preferences.defaultZoom || 1,
+        zoom: state.config.preferences.defaultZoom || 0.9,
       });
     } catch (err) {
       toast.error(`Không thể mở trang đăng nhập: ${String(err)}`);

@@ -21,7 +21,7 @@ public sealed class TabManager : IDisposable
         public required WebView2 View { get; init; }
         public required string Url { get; set; }
         public required string Title { get; set; }
-        public double Zoom { get; set; } = 1.0;
+        public double Zoom { get; set; } = 0.9;
         public ImageSource? Favicon { get; set; }
     }
 
@@ -172,7 +172,7 @@ public sealed class TabManager : IDisposable
 
         await wv.EnsureCoreWebView2Async(env);
         var core = wv.CoreWebView2!;
-        ConfigureExternalWebView(core, tabId, clampedZoom);
+        ConfigureExternalWebView(wv, core, tabId, clampedZoom);
         await EnsureAdGuardExtensionAsync(core.Profile);
 
         var live = new LiveTab
@@ -326,7 +326,7 @@ public sealed class TabManager : IDisposable
         };
     }
 
-    private void ConfigureExternalWebView(CoreWebView2 core, string tabId, double zoom)
+    private void ConfigureExternalWebView(WebView2 view, CoreWebView2 core, string tabId, double zoom)
     {
         core.Settings.IsGeneralAutofillEnabled = true;
         core.Settings.IsPasswordAutosaveEnabled = true;
@@ -334,8 +334,8 @@ public sealed class TabManager : IDisposable
         core.Settings.IsZoomControlEnabled = true;
         core.Settings.IsStatusBarEnabled = true;
 
-        if (_tabs.TryGetValue(tabId, out var existing))
-            existing.View.ZoomFactor = zoom;
+        // Apply directly to the new WebView2 instance (previously skipped because _tabs[tabId] was added after this call).
+        view.ZoomFactor = zoom;
 
         // Forward core app shortcuts when focus sits inside external WebView2
         core.DocumentTitleChanged += (_, _) =>
@@ -468,18 +468,15 @@ public sealed class TabManager : IDisposable
         core.DownloadStarting += async (_, e) => await HandleDownloadAsync(core, e);
 
         // Allow hotkeys (Ctrl+K, Ctrl+T, Ctrl+W, Ctrl+R, F5, F11, Alt+S, Alt+T, Ctrl+,) inside web tabs
-        if (_tabs.TryGetValue(tabId, out var tabObj))
+        view.PreviewKeyDown += (_, e) =>
         {
-            tabObj.View.PreviewKeyDown += (_, e) =>
+            var action = ShortcutMapper.MapKeyEvent(e);
+            if (action is not null)
             {
-                var action = ShortcutMapper.MapKeyEvent(e);
-                if (action is not null)
-                {
-                    e.Handled = true;
-                    ShellShortcut?.Invoke(action);
-                }
-            };
-        }
+                e.Handled = true;
+                ShellShortcut?.Invoke(action);
+            }
+        };
     }
 
     private Task HandleDownloadAsync(CoreWebView2 core, CoreWebView2DownloadStartingEventArgs e)

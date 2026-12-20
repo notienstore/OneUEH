@@ -68,6 +68,7 @@ public partial class PopupWindow : Window
         core.Settings.IsPasswordAutosaveEnabled = true;
         core.Settings.AreDevToolsEnabled = true;
         core.Settings.IsStatusBarEnabled = true;
+        BrowserView.ZoomFactor = 0.9;
 
         core.DocumentTitleChanged += (_, _) =>
         {

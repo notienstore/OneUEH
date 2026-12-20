@@ -202,6 +202,7 @@ describe("useAppStore tab navigation & module detachment", () => {
       url: "https://example.com/doc",
       title: "example.com",
       isBrowser: true,
+      zoom: 0.9,
     });
 
     // Deep link to a catalog portal not yet open -> binds to module while keeping exact deep URL
