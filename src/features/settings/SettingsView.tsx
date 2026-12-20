@@ -312,7 +312,7 @@ export function SettingsView() {
                   note={
                     updateInfo?.hasUpdate
                       ? `Có bản mới v${updateInfo.latestVersion} (hiện tại v${updateInfo.currentVersion}).`
-                      : `Hiện tại: v${info?.version ?? "2.0.6"} · kiểm tra qua Supabase / GitHub.`
+                      : `Hiện tại: v${info?.version ?? "2.0.7"} · kiểm tra qua Supabase / GitHub.`
                   }
                 >
                   <div className="flex items-center gap-2 shrink-0">
@@ -464,7 +464,7 @@ export function SettingsView() {
 
             <Callout
               tone="neutral"
-              title={`OneUEH v${info?.version ?? "2.0.6"} · .NET 10 WPF · WebView2`}
+              title={`OneUEH v${info?.version ?? "2.0.7"} · .NET 10 WPF · WebView2`}
             >
               <p>
                 Gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.

@@ -24,7 +24,11 @@ public class UpdateServiceTests
         Assert.Contains("214, 164, 41", script);  // UEH gold #D6A429
         Assert.Contains("\"wait_exit\"", script);
         Assert.Contains("\"installing\"", script);
+        Assert.Contains("\"pre_relaunch\"", script);
         Assert.Contains("\"relaunching\"", script);
+        Assert.Contains("vn.edu.oneueh.desktop", script);
+        Assert.Contains("OneUEH.exe", script);
+        Assert.Contains("WorkingDirectory", script);
         Assert.Contains("Get-Process -Name $procName", script);
         Assert.Contains("Remove-Item -LiteralPath $installer", script);
         Assert.Contains("ShowDialog()", script);

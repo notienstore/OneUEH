@@ -77,9 +77,31 @@ public sealed class TabManager : IDisposable
 
     public async Task InitializeShellAsync(Action<object> onShellMessage)
     {
-        var env = await EnsureEnvironmentAsync();
-        await _shellView.EnsureCoreWebView2Async(env);
-        var core = _shellView.CoreWebView2!;
+        // Retry transiently failing WebView2 init (e.g. old msedgewebview2 releasing lockfile right after update
+        // or Edge WebView2 Runtime self-updating in the background).
+        const int maxAttempts = 5;
+        Exception? lastError = null;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                var env = await EnsureEnvironmentAsync();
+                await _shellView.EnsureCoreWebView2Async(env);
+                lastError = null;
+                break;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                _environment = null;
+                if (attempt < maxAttempts)
+                    await Task.Delay(400 * attempt);
+            }
+        }
+        if (lastError is not null || _shellView.CoreWebView2 is null)
+            throw lastError ?? new InvalidOperationException("WebView2 Core chưa sẵn sàng.");
+
+        var core = _shellView.CoreWebView2;
 
         core.Settings.AreDefaultContextMenusEnabled = false;
         core.Settings.IsStatusBarEnabled = false;

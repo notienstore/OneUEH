@@ -12,6 +12,7 @@ public partial class App : Application
     private const string PipeName = "OneUEH_SingleInstance_Pipe";
 
     private Mutex? _singleInstanceMutex;
+    private bool _ownsMutex;
     private CancellationTokenSource? _pipeCts;
     private MainWindow? _mainWindow;
     private ResourceDictionary? _currentThemeDict;
@@ -21,9 +22,12 @@ public partial class App : Application
         base.OnStartup(e);
 
         _singleInstanceMutex = new Mutex(initiallyOwned: true, MutexName, out var createdNew);
+        _ownsMutex = createdNew;
         if (!createdNew)
         {
             SignalExistingInstance();
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
             Shutdown(0);
             return;
         }
@@ -138,8 +142,23 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _pipeCts?.Cancel();
-        _singleInstanceMutex?.ReleaseMutex();
-        _singleInstanceMutex?.Dispose();
+        if (_singleInstanceMutex is not null)
+        {
+            if (_ownsMutex)
+            {
+                try
+                {
+                    _singleInstanceMutex.ReleaseMutex();
+                }
+                catch (ApplicationException)
+                {
+                    // Guard against mismatched thread ownership during forced shutdown
+                }
+                _ownsMutex = false;
+            }
+            _singleInstanceMutex.Dispose();
+            _singleInstanceMutex = null;
+        }
         base.OnExit(e);
     }
 }

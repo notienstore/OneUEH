@@ -110,7 +110,7 @@ public sealed class WindowBoundsState
 
 public sealed class AppInfo
 {
-    public string Version { get; set; } = "2.0.6";
+    public string Version { get; set; } = "2.0.7";
     public string ConfigPath { get; set; } = string.Empty;
     public string DataDir { get; set; } = string.Empty;
     public string Os { get; set; } = "windows";

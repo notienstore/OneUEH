@@ -110,17 +110,38 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
+            var isDark = ((App)Application.Current).IsDarkTheme;
             try
             {
-                await _tabs.InitializeShellAsync(_bridge.HandleMessageJson);
+                ShellWebView.DefaultBackgroundColor = isDark
+                    ? System.Drawing.Color.FromArgb(255, 14, 32, 36)
+                    : System.Drawing.Color.FromArgb(255, 247, 250, 250);
             }
-            catch (Exception ex)
+            catch
             {
-                MessageBox.Show(
-                    $"Không thể khởi tạo WebView2 Runtime:\n{ex.Message}\n\nVui lòng cài Microsoft Edge WebView2 Runtime.",
-                    "OneUEH",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                // Ignore if runtime not ready yet
+            }
+
+            while (!_isClosingForExit)
+            {
+                try
+                {
+                    await _tabs.InitializeShellAsync(_bridge.HandleMessageJson);
+                    break;
+                }
+                catch (Exception ex)
+                {
+                    var choice = MessageBox.Show(
+                        $"Không thể khởi tạo WebView2 Runtime:\n{ex.Message}\n\nNhấn \"Yes\" để thử lại hoặc \"No\" để thoát (hoặc cài Microsoft Edge WebView2 Runtime).",
+                        "OneUEH",
+                        MessageBoxButton.YesNo,
+                        MessageBoxImage.Error);
+                    if (choice != MessageBoxResult.Yes)
+                    {
+                        ForceExitApp();
+                        break;
+                    }
+                }
             }
         };
 
@@ -228,6 +249,14 @@ public partial class MainWindow : Window
     {
         _isClosingForExit = true;
         CloseHomeTourInternal(notifyReact: false);
+        try
+        {
+            ShellWebView.Dispose();
+        }
+        catch
+        {
+            // Ignore disposal races during shutdown
+        }
         _tray.Dispose();
         Application.Current.Shutdown(0);
     }

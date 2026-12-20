@@ -98,6 +98,11 @@ public static class UpdateService
             $scriptSelf = '{{escScript}}'
             $procName   = [System.IO.Path]::GetFileNameWithoutExtension($exePath)
             if (-not $procName) { $procName = 'OneUEH' }
+            $appDir     = [System.IO.Path]::GetDirectoryName($exePath)
+            $launchExe  = if ($appDir) {
+                $canonical = Join-Path $appDir 'OneUEH.exe'
+                if (Test-Path -LiteralPath $canonical) { $canonical } else { $exePath }
+            } else { $exePath }
 
             $bgColor      = [System.Drawing.Color]::FromArgb({{bgRgb}})
             $borderColor  = [System.Drawing.Color]::FromArgb({{borderRgb}})
@@ -109,7 +114,6 @@ public static class UpdateService
             # Load logo bytes strictly into RAM before NSIS overwrites $INSTDIR
             $logoBmp = $null
             try {
-                $appDir = [System.IO.Path]::GetDirectoryName($exePath)
                 $pngPath = if ($appDir) { Join-Path $appDir 'assets\icon.png' } else { '' }
                 if ($pngPath -and (Test-Path -LiteralPath $pngPath)) {
                     $bytes = [System.IO.File]::ReadAllBytes($pngPath)
@@ -253,7 +257,12 @@ public static class UpdateService
                 if ($script:phase -eq "wait_exit") {
                     $script:waitTicks++
                     $oldAlive = Get-Process -Id $oldPid -ErrorAction SilentlyContinue
-                    if (-not $oldAlive -or $script:waitTicks -ge 45) {
+                    $wvAlive = if (-not $oldAlive -and ($script:waitTicks % 3 -eq 1)) {
+                        Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+                            Where-Object { $_.CommandLine -like '*vn.edu.oneueh.desktop*' } |
+                            Select-Object -First 1
+                    } else { if (-not $oldAlive) { $true } else { $null } }
+                    if ((-not $oldAlive -and -not $wvAlive) -or $script:waitTicks -ge 65) {
                         try {
                             $psi = New-Object System.Diagnostics.ProcessStartInfo
                             $psi.FileName = $installer
@@ -279,10 +288,7 @@ public static class UpdateService
                         if ($script:installerProc.ExitCode -eq 0) {
                             $title.Text = "Cài đặt hoàn tất!"
                             $subtitle.Text = "Đang mở lại OneUEH v$version…"
-                            try {
-                                Start-Process -FilePath $exePath | Out-Null
-                            } catch {}
-                            $script:phase = "relaunching"
+                            $script:phase = "pre_relaunch"
                             $script:relaunchTicks = 0
                         } else {
                             $title.Text = "Cài đặt chưa hoàn tất"
@@ -292,6 +298,24 @@ public static class UpdateService
                             $closeBtn.Visible = $true
                             $timer.Stop()
                         }
+                    }
+                } elseif ($script:phase -eq "pre_relaunch") {
+                    # Wait briefly for file handles/AV and any lingering WebView2 lockfile to clear before relaunch.
+                    $script:relaunchTicks++
+                    $wvStill = if ($script:relaunchTicks -ge 4 -and ($script:relaunchTicks % 3 -eq 1)) {
+                        Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" -ErrorAction SilentlyContinue |
+                            Where-Object { $_.CommandLine -like '*vn.edu.oneueh.desktop*' } |
+                            Select-Object -First 1
+                    } else { $true }
+                    if (($script:relaunchTicks -ge 4 -and -not $wvStill) -or $script:relaunchTicks -ge 20) {
+                        try {
+                            $targetDir = [System.IO.Path]::GetDirectoryName($launchExe)
+                            $canonicalExe = if ($targetDir) { Join-Path $targetDir 'OneUEH.exe' } else { $launchExe }
+                            if (Test-Path -LiteralPath $canonicalExe) { $launchExe = $canonicalExe }
+                            Start-Process -FilePath $launchExe -WorkingDirectory $targetDir | Out-Null
+                        } catch {}
+                        $script:phase = "relaunching"
+                        $script:relaunchTicks = 0
                     }
                 } elseif ($script:phase -eq "relaunching") {
                     $script:relaunchTicks++
