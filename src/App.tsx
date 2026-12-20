@@ -159,10 +159,37 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
   const fullscreenShell =
     splashActive || !lockStatus || isLocked || !!mandatoryUpdate || showOnboarding;
 
+  const [shellChromeSettled, setShellChromeSettled] = React.useState(!isEmbedded);
+
   React.useEffect(() => {
-    if (!isEmbedded) return;
-    void ipcSetFullscreenShell(fullscreenShell);
+    if (!isEmbedded) {
+      setShellChromeSettled(true);
+      return;
+    }
+    if (fullscreenShell) {
+      setShellChromeSettled(false);
+    }
+    let cancelled = false;
+    void ipcSetFullscreenShell(fullscreenShell).then(() => {
+      if (!cancelled && !fullscreenShell) {
+        window.requestAnimationFrame(() => {
+          if (!cancelled) setShellChromeSettled(true);
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [isEmbedded, fullscreenShell]);
+
+  const tourRunning =
+    initialized &&
+    !fullscreenShell &&
+    shellChromeSettled &&
+    showHomeTour &&
+    route === "home" &&
+    !commandOpen &&
+    !customLinkModal.open;
 
   // Apply light/dark/system theme class
   React.useEffect(() => {
@@ -214,7 +241,7 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
       ? "Đã nhận diện phiên"
       : needsLogin
         ? "Cần đăng nhập lại"
-        : "SSO · Google · Teams";
+        : "UEH · SSO · Teams";
 
     const activeTabObj = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
     const activeModObj = activeTabObj
@@ -469,14 +496,70 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
         case "toggle-zen":
           if (s.route === "tab") s.toggleZenMode();
           break;
+        case "focus-search":
+          window.dispatchEvent(new CustomEvent("oneueh:focus-search"));
+          break;
+        case "cycle-tab-next":
+          window.dispatchEvent(new CustomEvent("oneueh:cycle-tab", { detail: 1 }));
+          break;
+        case "cycle-tab-prev":
+          window.dispatchEvent(new CustomEvent("oneueh:cycle-tab", { detail: -1 }));
+          break;
+        default:
+          if (action.startsWith("tab-index-")) {
+            const idx = Number(action.slice("tab-index-".length));
+            if (!Number.isNaN(idx)) {
+              window.dispatchEvent(new CustomEvent("oneueh:switch-tab-index", { detail: idx }));
+            }
+          }
+          break;
       }
     };
 
     void onShellShortcut(handleAction).then((fn) => unlisteners.push(fn));
 
+    const onReplayTour = () => {
+      try {
+        localStorage.removeItem(HOME_TOUR_STORAGE_KEY);
+      } catch {
+        // ignore storage errors
+      }
+      setRoute("home");
+      setShowHomeTour(true);
+    };
+    const onFocusSearch = () => {
+      const target = document.querySelector<HTMLInputElement>('[data-search-input="true"]');
+      if (target) {
+        target.focus();
+        target.select();
+      } else {
+        setCommandOpen(true);
+      }
+    };
+    const onSwitchTabIndex = (ev: Event) => {
+      const idx = (ev as CustomEvent<number>).detail;
+      const list = useAppStore.getState().tabs;
+      if (list.length === 0) return;
+      const target = idx === 8 ? list[list.length - 1] : list[idx];
+      if (target) void useAppStore.getState().activateTab(target.id);
+    };
+    const onCycleTab = (ev: Event) => {
+      const delta = (ev as CustomEvent<number>).detail;
+      const s = useAppStore.getState();
+      if (s.tabs.length === 0) return;
+      const cur = s.tabs.findIndex((t) => t.id === s.activeTabId);
+      const next = (cur + delta + s.tabs.length) % s.tabs.length;
+      void s.activateTab(s.tabs[next].id);
+    };
+
+    window.addEventListener("oneueh:replay-tour", onReplayTour);
+    window.addEventListener("oneueh:focus-search", onFocusSearch);
+    window.addEventListener("oneueh:switch-tab-index", onSwitchTabIndex);
+    window.addEventListener("oneueh:cycle-tab", onCycleTab);
+
     // Also handle keyboard shortcuts directly inside shell webview
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isLocked) return;
+      if (isLocked || tourRunning) return;
       if (e.key === "Escape" && useAppStore.getState().zenMode) {
         setZenMode(false);
         return;
@@ -484,6 +567,29 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCommandOpen(!commandOpen);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
+        const target = document.querySelector<HTMLInputElement>('[data-search-input="true"]');
+        if (target) {
+          e.preventDefault();
+          target.focus();
+          target.select();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === "Tab") {
+        const list = useAppStore.getState().tabs;
+        if (list.length > 0) {
+          e.preventDefault();
+          const cur = list.findIndex((t) => t.id === useAppStore.getState().activeTabId);
+          const delta = e.shiftKey ? -1 : 1;
+          void useAppStore.getState().activateTab(list[(cur + delta + list.length) % list.length].id);
+        }
+      } else if ((e.ctrlKey || e.metaKey) && /^[1-9]$/.test(e.key)) {
+        const list = useAppStore.getState().tabs;
+        if (list.length > 0) {
+          e.preventDefault();
+          const n = Number(e.key);
+          const target = n === 9 ? list[list.length - 1] : list[n - 1];
+          if (target) void useAppStore.getState().activateTab(target.id);
+        }
       } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "t") {
         e.preventDefault();
         void useAppStore.getState().openNewBrowserTab();
@@ -519,6 +625,10 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("oneueh:replay-tour", onReplayTour);
+      window.removeEventListener("oneueh:focus-search", onFocusSearch);
+      window.removeEventListener("oneueh:switch-tab-index", onSwitchTabIndex);
+      window.removeEventListener("oneueh:cycle-tab", onCycleTab);
       unlisteners.forEach((fn) => fn());
     };
   }, [
@@ -537,6 +647,7 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
     toggleZenMode,
     zenMode,
     isLocked,
+    tourRunning,
   ]);
 
   const activeTab = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
@@ -687,14 +798,12 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
 
         <CommandPalette />
         <CustomLinkDialog />
-        {initialized &&
-          !showOnboarding &&
-          showHomeTour &&
-          route === "home" &&
-          !commandOpen &&
-          !customLinkModal.open && (
-            <HomeSpotlightTour onDone={() => setShowHomeTour(false)} />
-          )}
+        {tourRunning && (
+          <HomeSpotlightTour
+            isEmbedded={isEmbedded}
+            onDone={() => setShowHomeTour(false)}
+          />
+        )}
         <Toaster position="bottom-right" closeButton />
       </div>
     </TooltipProvider>

@@ -13,7 +13,7 @@
         ResizeMode="CanResize"
         Background="{DynamicResource AppBackgroundBrush}"
         Foreground="{DynamicResource ForegroundBrush}"
-        FontFamily="Inter, Segoe UI"
+        FontFamily="pack://application:,,,/Assets/Fonts/#Inter, Segoe UI"
         TextOptions.TextFormattingMode="Display"
         RenderOptions.BitmapScalingMode="HighQuality"
         UseLayoutRounding="True"
@@ -27,13 +27,29 @@
   </shell:WindowChrome.WindowChrome>
 
   <Window.Resources>
+    <Style x:Key="OneUehFocusVisual">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Margin="-2"
+                       RadiusX="8"
+                       RadiusY="8"
+                       Stroke="{DynamicResource PrimaryBrush}"
+                       StrokeThickness="1.8"
+                       SnapsToDevicePixels="True" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="ChromeIconBtn" TargetType="Button">
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource ForegroundSoftBrush}" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource OneUehFocusVisual}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -103,12 +119,13 @@
 
     <Style x:Key="RailBtn" TargetType="Button">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="{DynamicResource ForegroundBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource RailForegroundBrush}" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource OneUehFocusVisual}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -122,11 +139,11 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceRecessedBrush}" />
-                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailHoverBrush}" />
+                <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailActiveBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -141,7 +158,8 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource OneUehFocusVisual}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -172,7 +190,8 @@
       <Setter Property="BorderBrush" Value="{DynamicResource TabStripBorderBrush}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="Cursor" Value="Hand" />
-      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource OneUehFocusVisual}" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
@@ -347,16 +366,18 @@
   <Border x:Name="WindowFrame" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
     <Grid>
       <Grid.ColumnDefinitions>
-        <ColumnDefinition x:Name="RailColumn" Width="216" />
+        <ColumnDefinition x:Name="RailColumn" Width="240" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
-      <!-- NATIVE LEFT NAVIGATION RAIL (Uniform #FFFFFF light / #1F1F1F dark) -->
+      <!-- NATIVE LEFT NAVIGATION RAIL (Exact #005C67 UEH logo teal + smooth Grayscale text rendering) -->
       <Border x:Name="LeftRail"
               Grid.Column="0"
-              Background="{DynamicResource SurfaceBrush}"
-              BorderBrush="{DynamicResource BorderBrush}"
-              BorderThickness="0,0,1,0">
+              Background="{DynamicResource RailBackgroundBrush}"
+              BorderBrush="{DynamicResource RailBorderBrush}"
+              BorderThickness="0,0,1,0"
+              TextOptions.TextFormattingMode="Ideal"
+              TextOptions.TextRenderingMode="Grayscale">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition x:Name="BrandRow" Height="60" />
@@ -368,8 +389,6 @@
 
           <!-- Brand Header -->
           <Border Grid.Row="0"
-                  BorderBrush="{DynamicResource BorderSoftBrush}"
-                  BorderThickness="0,0,0,1"
                   MouseLeftButtonDown="OnTitleAreaMouseDown">
             <Grid>
               <Grid x:Name="BrandExpandedGrid" Margin="12,0,8,0">
@@ -379,71 +398,71 @@
                 </Grid.ColumnDefinitions>
                 <Button Grid.Column="0" Style="{StaticResource RailBtn}" Padding="0,2" Click="OnBrandHomeClick" ToolTip="OneUEH — Quay về Trang chủ (Ctrl+T)">
                   <StackPanel Orientation="Horizontal">
-                    <Border Width="40" Height="40" CornerRadius="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
+                    <Border Width="38" Height="38" CornerRadius="8" Background="#FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1" ClipToBounds="True">
                       <Image x:Name="BrandLogoExpanded" Stretch="UniformToFill" />
                     </Border>
                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                      <TextBlock Text="OneUEH" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource ForegroundBrush}" />
-                      <TextBlock Text="Hệ sinh thái UEH" FontSize="10.5" Foreground="{DynamicResource MutedForegroundBrush}" Margin="0,1,0,0" />
+                      <TextBlock Text="OneUEH" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource RailForegroundBrush}" />
+                      <TextBlock Text="Hệ sinh thái UEH" FontSize="11" Foreground="{DynamicResource RailMutedBrush}" Margin="0,1,0,0" />
                     </StackPanel>
                   </StackPanel>
                 </Button>
                 <Button Grid.Column="1" Width="26" Height="26" Style="{StaticResource RailBtn}" Padding="0" HorizontalContentAlignment="Center"
-                        Foreground="{DynamicResource MutedForegroundBrush}"
+                        Foreground="{DynamicResource RailMutedBrush}"
+                        AutomationProperties.Name="Thu gọn thanh điều hướng"
                         Click="OnToggleRailClick" ToolTip="Thu gọn thanh điều hướng (Alt+S)">
                   <svc:LucideIcon IconName="PanelLeftClose" IconSize="14" />
                 </Button>
               </Grid>
 
               <Button x:Name="BrandCollapsedBtn" Visibility="Collapsed" Style="{StaticResource RailBtn}" Padding="0"
-                      HorizontalContentAlignment="Center" Click="OnBrandHomeClick" ToolTip="OneUEH — Trang chủ (Ctrl+T)">
-                <Border Width="34" Height="34" CornerRadius="6" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" ClipToBounds="True">
+                      HorizontalContentAlignment="Center" AutomationProperties.Name="OneUEH — Quay về Trang chủ"
+                      Click="OnBrandHomeClick" ToolTip="OneUEH — Trang chủ (Ctrl+T)">
+                <Border Width="34" Height="34" CornerRadius="8" Background="#FFFFFF" BorderBrush="#40FFFFFF" BorderThickness="1" ClipToBounds="True">
                   <Image x:Name="BrandLogoCollapsed" Stretch="UniformToFill" />
                 </Border>
               </Button>
             </Grid>
           </Border>
 
-          <!-- Tier 1: Core Navigation (rebuilt dynamically in-code for clean expanded & compact labeled modes) -->
+          <!-- Tier 1: Core Navigation (spacing replaces heavy slicing borders) -->
           <Border Grid.Row="1"
-                  BorderBrush="{DynamicResource BorderSoftBrush}"
-                  BorderThickness="0,0,0,1"
-                  Background="{DynamicResource SurfaceBrush}"
-                  Padding="0,8">
+                  Background="{DynamicResource RailBackgroundBrush}"
+                  Padding="0,6,0,10">
             <StackPanel x:Name="Tier1Panel" />
           </Border>
 
           <!-- Tier 2: Pinned Portals -->
-          <Grid Grid.Row="2" Background="{DynamicResource SurfaceBrush}" Margin="0,8,0,4">
+          <Grid Grid.Row="2" Background="{DynamicResource RailBackgroundBrush}" Margin="0,4,0,6">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid x:Name="Tier2Header" Grid.Row="0" Margin="14,0,12,6">
-              <TextBlock x:Name="Tier2TitleText" Text="ĐÃ GHIM" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedForegroundBrush}" />
-              <TextBlock x:Name="PinnedCountText" Text="0" FontSize="10.5" Foreground="{DynamicResource MutedForegroundBrush}" HorizontalAlignment="Right" FontFamily="Consolas, Segoe UI" />
+            <Grid x:Name="Tier2Header" Grid.Row="0" Margin="16,0,14,6">
+              <TextBlock x:Name="Tier2TitleText" Text="Đã ghim" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource RailMutedBrush}" />
+              <TextBlock x:Name="PinnedCountText" Text="0" FontSize="11" Foreground="{DynamicResource RailMutedBrush}" HorizontalAlignment="Right" FontFamily="Consolas, Segoe UI" />
             </Grid>
             <ScrollViewer x:Name="PinnedScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
               <StackPanel x:Name="PinnedPanel" />
             </ScrollViewer>
           </Grid>
 
-          <!-- Tier 3: Utilities (rebuilt cleanly for expanded & compact labeled modes) -->
+          <!-- Tier 3: Utilities -->
           <Border Grid.Row="3"
-                  BorderBrush="{DynamicResource BorderSoftBrush}"
+                  BorderBrush="{DynamicResource RailBorderBrush}"
                   BorderThickness="0,1,0,0"
-                  Background="{DynamicResource SurfaceBrush}"
-                  Padding="0,6">
+                  Background="{DynamicResource RailBackgroundBrush}"
+                  Padding="0,8,0,6">
             <StackPanel x:Name="Tier3Panel" />
           </Border>
 
           <!-- Account Footer -->
           <Border Grid.Row="4"
-                  BorderBrush="{DynamicResource BorderSoftBrush}"
+                  BorderBrush="{DynamicResource RailBorderBrush}"
                   BorderThickness="0,1,0,0"
-                  Background="{DynamicResource SurfaceBrush}">
+                  Background="{DynamicResource RailBackgroundBrush}">
             <Grid>
-              <Rectangle x:Name="NavLoginBar" Width="3" Height="22" Fill="{DynamicResource UehOrangeBrush}"
+              <Rectangle x:Name="NavLoginBar" Width="3" Height="22" Fill="{DynamicResource RailGoldBrush}"
                          HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="1.5" RadiusY="1.5" Visibility="Collapsed" />
               <Button x:Name="AccountBtn" Style="{StaticResource RailBtn}" Margin="6,6" Padding="6,4" Click="OnNavLoginClick">
                 <Grid>
@@ -454,15 +473,15 @@
                   </Grid.ColumnDefinitions>
                   <Grid Grid.Column="0" HorizontalAlignment="Center">
                     <Image x:Name="AccountIcon" Width="34" Height="34" />
-                    <Ellipse x:Name="AccountNeedsLoginDot" Width="9" Height="9" Fill="{DynamicResource UehOrangeBrush}"
-                             Stroke="{DynamicResource SurfaceBrush}" StrokeThickness="2"
+                    <Ellipse x:Name="AccountNeedsLoginDot" Width="9" Height="9" Fill="{DynamicResource RailGoldBrush}"
+                             Stroke="{DynamicResource RailBackgroundBrush}" StrokeThickness="2"
                              HorizontalAlignment="Right" VerticalAlignment="Bottom" Visibility="Collapsed" />
                   </Grid>
                   <StackPanel x:Name="AccountTextPanel" Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
-                    <TextBlock x:Name="AccountTitleText" Text="Đăng nhập UEH" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock x:Name="AccountStatusText" Text="SSO · Google · Teams" FontSize="10.5" Foreground="{DynamicResource MutedForegroundBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AccountTitleText" Text="Đăng nhập UEH" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource RailForegroundBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="AccountStatusText" Text="UEH · SSO · Teams" FontSize="11" Foreground="{DynamicResource RailMutedBrush}" TextTrimming="CharacterEllipsis" />
                   </StackPanel>
-                  <svc:LucideIcon x:Name="AccountChevron" Grid.Column="2" IconName="ChevronRight" IconSize="13" StrokeBrush="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" />
+                  <svc:LucideIcon x:Name="AccountChevron" Grid.Column="2" IconName="ChevronRight" IconSize="13" StrokeBrush="{DynamicResource RailMutedBrush}" VerticalAlignment="Center" />
                 </Grid>
               </Button>
             </Grid>
@@ -500,13 +519,13 @@
 
             <!-- Back / Forward / Reload when viewing a web tab -->
             <StackPanel x:Name="NavControlsPanel" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,4,0" Visibility="Collapsed">
-              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnTabBackClick" ToolTip="Quay lại">
+              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Quay lại" Click="OnTabBackClick" ToolTip="Quay lại">
                 <svc:LucideIcon IconName="ArrowLeft" IconSize="14" />
               </Button>
-              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnTabForwardClick" ToolTip="Tiến tới">
+              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Tiến tới" Click="OnTabForwardClick" ToolTip="Tiến tới">
                 <svc:LucideIcon IconName="ArrowRight" IconSize="14" />
               </Button>
-              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnTabReloadClick" ToolTip="Tải lại (F5)">
+              <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Tải lại" Click="OnTabReloadClick" ToolTip="Tải lại (F5)">
                 <svc:LucideIcon IconName="RotateCw" IconSize="13.5" />
               </Button>
             </StackPanel>
@@ -517,7 +536,7 @@
               <StackPanel x:Name="EmptyRoutePanel" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                 <Ellipse Width="6" Height="6" Fill="{DynamicResource MutedForegroundBrush}" VerticalAlignment="Center" Margin="0,0,8,0" />
                 <TextBlock x:Name="EmptyRouteLabel" Text="Không gian UEH" FontSize="12" FontWeight="Medium" Foreground="{DynamicResource ForegroundSoftBrush}" VerticalAlignment="Center" />
-                <Button Width="24" Height="24" Style="{StaticResource ChromeIconBtn}" Margin="6,0,0,0" Click="OnNewTabClick" ToolTip="Mở tab trình duyệt mới">
+                <Button x:Name="EmptyNewTabBtn" Width="26" Height="26" Style="{StaticResource ChromeIconBtn}" Margin="6,0,0,0" AutomationProperties.Name="Mở tab trình duyệt mới" Click="OnNewTabClick" ToolTip="Mở tab trình duyệt mới">
                   <svc:LucideIcon IconName="Plus" IconSize="13" />
                 </Button>
               </StackPanel>
@@ -532,6 +551,7 @@
                   <StackPanel x:Name="TabsPanel" Orientation="Horizontal" VerticalAlignment="Bottom" />
                 </ScrollViewer>
                 <Button x:Name="NewTabBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" VerticalAlignment="Bottom" Margin="4,0,0,5"
+                        AutomationProperties.Name="Mở tab trình duyệt mới"
                         Click="OnNewTabClick" ToolTip="Mở tab trình duyệt mới (Ctrl+T)">
                   <svc:LucideIcon IconName="Plus" IconSize="14" />
                 </Button>
@@ -542,19 +562,19 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Stretch">
               <!-- Active web tab quick actions -->
               <StackPanel x:Name="ActiveTabToolsPanel" Orientation="Horizontal" VerticalAlignment="Center" Visibility="Collapsed" Margin="0,0,2,0">
-                <Button x:Name="LayoutMenuBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnLayoutMenuClick" ToolTip="Bố cục &amp; thu phóng trang">
+                <Button x:Name="LayoutMenuBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Bố cục và thu phóng trang" Click="OnLayoutMenuClick" ToolTip="Bố cục &amp; thu phóng trang">
                   <svc:LucideIcon IconName="Sliders" IconSize="13.5" />
                 </Button>
-                <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnOpenExternalTabClick" ToolTip="Mở bằng trình duyệt mặc định">
+                <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Mở bằng trình duyệt mặc định" Click="OnOpenExternalTabClick" ToolTip="Mở bằng trình duyệt mặc định">
                   <svc:LucideIcon IconName="ExternalLink" IconSize="13.5" />
                 </Button>
-                <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" Click="OnToggleZenClick" ToolTip="Chế độ tập trung (F11)">
+                <Button Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" AutomationProperties.Name="Chế độ tập trung" Click="OnToggleZenClick" ToolTip="Chế độ tập trung (F11)">
                   <svc:LucideIcon IconName="Maximize2" IconSize="13.5" />
                 </Button>
               </StackPanel>
 
               <!-- Downloads Popup Trigger -->
-              <Button x:Name="DownloadsBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" VerticalAlignment="Center" Click="OnDownloadsBtnClick" ToolTip="Tải xuống gần đây">
+              <Button x:Name="DownloadsBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" VerticalAlignment="Center" AutomationProperties.Name="Tải xuống gần đây" Click="OnDownloadsBtnClick" ToolTip="Tải xuống gần đây">
                 <Grid>
                   <svc:LucideIcon IconName="Download" IconSize="14" />
                   <Ellipse x:Name="DownloadDot" Width="6" Height="6" Fill="{DynamicResource PrimaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0" Visibility="Collapsed" />
@@ -562,7 +582,7 @@
               </Button>
 
               <!-- AdGuard 3-dot Menu Trigger -->
-              <Button x:Name="AdGuardBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" VerticalAlignment="Center" Click="OnAdGuardBtnClick" ToolTip="Tiện ích mở rộng &amp; AdGuard">
+              <Button x:Name="AdGuardBtn" Width="28" Height="28" Style="{StaticResource ChromeIconBtn}" VerticalAlignment="Center" AutomationProperties.Name="Tiện ích mở rộng và AdGuard" Click="OnAdGuardBtnClick" ToolTip="Tiện ích mở rộng &amp; AdGuard">
                 <svc:LucideIcon IconName="MoreVertical" IconSize="14" />
               </Button>
 
@@ -572,8 +592,8 @@
                 <StackPanel Orientation="Horizontal">
                   <svc:LucideIcon IconName="Search" IconSize="12.5" Margin="0,0,5,0" VerticalAlignment="Center" />
                   <TextBlock x:Name="QuickFindLabel" Text="Tìm nhanh…" FontSize="11.5" Margin="0,0,7,0" VerticalAlignment="Center" />
-                  <Border Background="{DynamicResource SurfaceRecessedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="4" Padding="4,1" VerticalAlignment="Center">
-                    <TextBlock Text="Ctrl K" FontFamily="Consolas, Segoe UI" FontSize="10" FontWeight="Medium" Foreground="{DynamicResource MutedForegroundBrush}" />
+                  <Border Background="{DynamicResource SurfaceRecessedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="4,1" VerticalAlignment="Center">
+                    <TextBlock Text="Ctrl K" FontFamily="Consolas, Segoe UI" FontSize="10.5" FontWeight="Medium" Foreground="{DynamicResource MutedForegroundBrush}" />
                   </Border>
                 </StackPanel>
               </Button>
@@ -581,13 +601,13 @@
               <Rectangle Width="1" Height="14" Fill="{DynamicResource TabStripBorderBrush}" VerticalAlignment="Center" Margin="0,0,2,0" />
 
               <!-- Window Controls -->
-              <Button Style="{StaticResource WinCtrlBtn}" Click="OnMinimizeClick" ToolTip="Thu nhỏ">
+              <Button Style="{StaticResource WinCtrlBtn}" AutomationProperties.Name="Thu nhỏ cửa sổ" Click="OnMinimizeClick" ToolTip="Thu nhỏ">
                 <svc:LucideIcon IconName="Minus" IconSize="12.5" StrokeThickness="1.7" />
               </Button>
-              <Button x:Name="MaxRestoreBtn" Style="{StaticResource WinCtrlBtn}" Click="OnMaxRestoreClick" ToolTip="Phóng to">
+              <Button x:Name="MaxRestoreBtn" Style="{StaticResource WinCtrlBtn}" AutomationProperties.Name="Phóng to cửa sổ" Click="OnMaxRestoreClick" ToolTip="Phóng to">
                 <svc:LucideIcon x:Name="MaxRestoreIcon" IconName="Square" IconSize="11" StrokeThickness="1.8" />
               </Button>
-              <Button Style="{StaticResource WinCloseBtn}" Click="OnCloseClick" ToolTip="Đóng cửa sổ">
+              <Button Style="{StaticResource WinCloseBtn}" AutomationProperties.Name="Đóng cửa sổ" Click="OnCloseClick" ToolTip="Đóng cửa sổ">
                 <svc:LucideIcon IconName="X" IconSize="13" StrokeThickness="1.8" />
               </Button>
             </StackPanel>
@@ -625,9 +645,10 @@
         <Popup x:Name="DownloadsPopup"
                PlacementTarget="{Binding ElementName=DownloadsBtn}"
                Placement="Custom"
+               PopupAnimation="Fade"
                StaysOpen="False"
                AllowsTransparency="True">
-          <Border Width="320" Margin="0,6,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="0">
+          <Border Width="320" Margin="0,6,0,0" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="0">
             <Border.Effect>
               <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.16" Color="#000000" />
             </Border.Effect>
@@ -647,7 +668,7 @@
               </Border>
               <Border BorderBrush="{DynamicResource BorderSoftBrush}" BorderThickness="0,1,0,0">
                 <Button Style="{StaticResource PopupItemBtn}" Padding="10,8" HorizontalContentAlignment="Center" Click="OnViewAllDownloadsClick">
-                  <TextBlock Text="Xem toàn bộ tải xuống →" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource PrimaryBrush}" />
+                  <TextBlock Text="Xem toàn bộ tải xuống →" FontSize="11.5" FontWeight="Medium" Foreground="{DynamicResource PrimaryTextBrush}" />
                 </Button>
               </Border>
             </StackPanel>
@@ -657,14 +678,15 @@
         <Popup x:Name="AdGuardPopup"
                PlacementTarget="{Binding ElementName=AdGuardBtn}"
                Placement="Custom"
+               PopupAnimation="Fade"
                StaysOpen="False"
                AllowsTransparency="True">
-          <Border Width="244" Margin="0,6,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="6">
+          <Border Width="244" Margin="0,6,0,0" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="6">
             <Border.Effect>
               <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.16" Color="#000000" />
             </Border.Effect>
             <StackPanel>
-              <TextBlock Text="TIỆN ÍCH TRÌNH DUYỆT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource MutedForegroundBrush}" Margin="8,4,8,4" />
+              <TextBlock Text="Tiện ích trình duyệt" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource MutedForegroundBrush}" Margin="8,4,8,4" />
               <Rectangle Height="1" Fill="{DynamicResource BorderSoftBrush}" Margin="4,0,4,4" />
               <Button Style="{StaticResource PopupItemBtn}" Padding="8,7" Click="OnToggleAdGuardClick">
                 <Grid>
@@ -678,7 +700,7 @@
                     <TextBlock Text="AdGuard AdBlocker" FontSize="12.5" FontWeight="SemiBold" />
                     <TextBlock Text="Chặn quảng cáo &amp; tracker" FontSize="10.5" Foreground="{DynamicResource MutedForegroundBrush}" />
                   </StackPanel>
-                  <TextBlock x:Name="AdGuardStatusLabel" Grid.Column="2" Text="Bật" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                  <TextBlock x:Name="AdGuardStatusLabel" Grid.Column="2" Text="Bật" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SuccessTextBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
                 </Grid>
               </Button>
             </StackPanel>
@@ -688,9 +710,10 @@
         <Popup x:Name="LayoutPopup"
                PlacementTarget="{Binding ElementName=LayoutMenuBtn}"
                Placement="Custom"
+               PopupAnimation="Fade"
                StaysOpen="False"
                AllowsTransparency="True">
-          <Border Width="248" Margin="0,6,0,0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="6">
+          <Border Width="248" Margin="0,6,0,0" Background="{DynamicResource SurfaceElevatedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="6">
             <Border.Effect>
               <DropShadowEffect BlurRadius="16" ShadowDepth="4" Opacity="0.16" Color="#000000" />
             </Border.Effect>

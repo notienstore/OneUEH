@@ -22,8 +22,8 @@ const TooltipContent = React.forwardRef<
       className={cn(
         "z-50 overflow-hidden text-xs font-medium animate-in fade-in-0 zoom-in-95 duration-fast data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95",
         variant === "white"
-          ? "rounded-sm border border-border bg-surface text-foreground px-3 py-1.5 shadow-md"
-          : "rounded-sm bg-foreground text-background px-2.5 py-1.5 shadow-md",
+          ? "rounded-md border border-border bg-popover text-popover-foreground px-3 py-1.5 shadow-md dark:ring-1 dark:ring-inset dark:ring-white/[0.06]"
+          : "rounded-md bg-foreground text-background px-2.5 py-1.5 shadow-md",
         className
       )}
       {...props}

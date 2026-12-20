@@ -30,7 +30,7 @@ const SAFETY_NOTES: Array<{
   icon: "shield" | "key" | "alert";
 }> = [
   {
-    title: "OneUEH không thu thập dữ liệu của em",
+    title: "OneUEH không thu thập dữ liệu của bạn",
     desc: "Không máy chủ theo dõi, không quảng cáo, không can thiệp hệ thống UEH. Mã nguồn công khai tại github.com/notienstore/OneUEH.",
     tone: "neutral",
     icon: "shield",
@@ -58,7 +58,7 @@ const HIGHLIGHT_PORTALS = [
   { icon: "Mail", name: "Gmail & Teams", note: "Liên lạc lớp học" },
 ];
 
-const EYEBROW = "text-[11px] font-semibold uppercase tracking-wider text-ueh-orange-text";
+const EYEBROW = "text-[11px] font-semibold text-primary-text";
 
 /** Mascot column: vertically centered with the copy (full-body poses only). */
 function MascotColumn({
@@ -124,7 +124,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
           </button>
         </div>
       )}
-      <div className="w-full max-w-[680px] overflow-hidden rounded-md border border-border bg-card shadow-lg flex flex-col">
+      <div className="w-full max-w-[680px] overflow-hidden rounded-xl border border-border bg-card shadow-modal flex flex-col">
         {/* Centered brand mark — no skip, no step dots */}
         <div className="flex items-center justify-center gap-2.5 border-b border-border-soft px-6 py-3.5">
           <img
@@ -165,8 +165,8 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 02 · Cần lưu ý</p>
-                  <h2 className="font-sans text-[20px] font-bold tracking-tight text-foreground leading-snug">
-                    Vài điều em nên biết trước khi dùng
+                  <h2 className="font-sans text-[19px] font-bold tracking-tight text-foreground leading-snug">
+                    Vài điều bạn nên biết trước khi dùng
                   </h2>
                 </div>
                 <div className="space-y-2">
@@ -182,7 +182,7 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
                         ) : n.icon === "key" ? (
                           <KeyRound className="h-4 w-4 text-primary" />
                         ) : (
-                          <AlertTriangle className="h-4 w-4 text-ueh-orange-text" />
+                          <AlertTriangle className="h-4 w-4 text-ueh-gold-text" />
                         )
                       }
                     >
@@ -200,8 +200,8 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 03 · Tiện ích sẵn có</p>
-                  <h2 className="font-sans text-[20px] font-bold tracking-tight text-foreground leading-snug">
-                    Những cổng em sẽ dùng nhiều nhất
+                  <h2 className="font-sans text-[19px] font-bold tracking-tight text-foreground leading-snug">
+                    Những cổng bạn sẽ dùng nhiều nhất
                   </h2>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6">
@@ -231,12 +231,12 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
               <div className="space-y-3.5 pb-6">
                 <div className="space-y-1">
                   <p className={EYEBROW}>Bước 04 · Sẵn sàng khám phá</p>
-                  <h2 className="font-sans text-[21px] font-bold tracking-tight text-foreground leading-snug text-balance">
-                    Mọi thứ đã sẵn sàng cho em
+                  <h2 className="font-sans text-[19px] font-bold tracking-tight text-foreground leading-snug text-balance">
+                    Mọi thứ đã sẵn sàng cho bạn
                   </h2>
                 </div>
                 <p className="text-[13px] text-muted-foreground leading-relaxed">
-                  Em có thể vào thẳng Trang chủ để làm quen từng chức năng trong OneUEH trước. App không bắt buộc đăng nhập ngay — lúc nào cần mở cổng trường, em chỉ cần bấm vào mục <span className="font-semibold text-foreground">Đăng nhập UEH</span> ở góc trái dưới.
+                  Bạn có thể vào thẳng Trang chủ để làm quen từng chức năng trong OneUEH trước. App không bắt buộc đăng nhập ngay — lúc nào cần mở cổng trường, bạn chỉ cần bấm vào mục <span className="font-semibold text-foreground">Đăng nhập UEH</span> ở góc trái dưới.
                 </p>
                 <div className="divide-y divide-border-soft border-t border-b border-border-soft">
                   {LOGIN_CHOICES.map((c) => (

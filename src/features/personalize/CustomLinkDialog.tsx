@@ -231,11 +231,15 @@ export function CustomLinkDialog() {
                 Phù hợp cho trang cần tiện ích mở rộng hoặc bảo mật riêng.
               </p>
             </div>
-            <Switch checked={openExternal} onCheckedChange={setOpenExternal} />
+            <Switch
+              checked={openExternal}
+              onCheckedChange={setOpenExternal}
+              aria-label="Luôn mở bằng trình duyệt ngoài"
+            />
           </div>
 
           {error && (
-            <p className="text-xs font-medium text-destructive rounded-sm bg-destructive-soft px-3 py-2">
+            <p className="text-xs font-medium text-destructive-text rounded-sm bg-destructive-soft px-3 py-2">
               {error}
             </p>
           )}

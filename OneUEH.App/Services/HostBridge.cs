@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.2",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.3",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",
@@ -240,6 +240,24 @@ public sealed class HostBridge
 
             case "set_fullscreen_shell":
                 _window.SetFullscreenShell(GetOptionalBool(args, "fullscreen") ?? false);
+                return null;
+
+            case "start_home_tour":
+            {
+                var rects = ParseTourDomRects(args);
+                _window.StartHomeTour(rects);
+                return null;
+            }
+
+            case "update_tour_dom_rects":
+            {
+                var rects = ParseTourDomRects(args);
+                _window.UpdateTourDomRects(rects);
+                return null;
+            }
+
+            case "close_home_tour":
+                _window.CloseHomeTour();
                 return null;
 
             case "sync_shell_state":
@@ -402,6 +420,24 @@ public sealed class HostBridge
             default:
                 throw new InvalidOperationException($"Lệnh không được hỗ trợ: {cmd}");
         }
+    }
+
+    private static Dictionary<string, Rect> ParseTourDomRects(JsonElement args)
+    {
+        var result = new Dictionary<string, Rect>(StringComparer.Ordinal);
+        if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty("domRects", out var map) || map.ValueKind != JsonValueKind.Object)
+            return result;
+        foreach (var prop in map.EnumerateObject())
+        {
+            if (prop.Value.ValueKind != JsonValueKind.Object) continue;
+            var x = GetOptionalDouble(prop.Value, "x") ?? 0;
+            var y = GetOptionalDouble(prop.Value, "y") ?? 0;
+            var w = GetOptionalDouble(prop.Value, "width") ?? 0;
+            var h = GetOptionalDouble(prop.Value, "height") ?? 0;
+            if (w > 0 && h > 0 && double.IsFinite(x) && double.IsFinite(y) && double.IsFinite(w) && double.IsFinite(h))
+                result[prop.Name] = new Rect(x, y, w, h);
+        }
+        return result;
     }
 
     private static string GetRequiredString(JsonElement obj, string name)

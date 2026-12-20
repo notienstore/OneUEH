@@ -223,7 +223,7 @@ function listenHost<T>(eventName: string, cb: (payload: T) => void): Promise<Unl
 export async function ipcGetAppInfo(): Promise<AppInfo> {
   if (!isDesktopHost()) {
     return {
-      version: "2.0.2-web",
+      version: "2.0.3-web",
       configPath: "localStorage (preview)",
       dataDir: "browser",
       os: "web",
@@ -373,6 +373,30 @@ export async function ipcSetFullscreenShell(fullscreen: boolean): Promise<void> 
   return invokeHost<void>("set_fullscreen_shell", { fullscreen });
 }
 
+export interface TourDomRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export type TourDomRectMap = Record<string, TourDomRect>;
+
+export async function ipcStartHomeTour(domRects: TourDomRectMap): Promise<void> {
+  if (!isDesktopHost()) return;
+  return invokeHost<void>("start_home_tour", { domRects });
+}
+
+export async function ipcUpdateTourDomRects(domRects: TourDomRectMap): Promise<void> {
+  if (!isDesktopHost()) return;
+  return invokeHost<void>("update_tour_dom_rects", { domRects });
+}
+
+export async function ipcCloseHomeTour(): Promise<void> {
+  if (!isDesktopHost()) return;
+  return invokeHost<void>("close_home_tour");
+}
+
 export async function ipcSyncShellState(state: ShellStatePayload): Promise<void> {
   if (!isDesktopHost()) return;
   return invokeHost<void>("sync_shell_state", { state });
@@ -507,3 +531,6 @@ export const onUpdateProgress = (cb: (e: UpdateProgressEvent) => void): Promise<
 
 export const onShellAction = (cb: (e: ShellActionEvent) => void): Promise<UnlistenFn> =>
   listenHost<ShellActionEvent>("shell-action", cb);
+
+export const onTourFinished = (cb: () => void): Promise<UnlistenFn> =>
+  listenHost<unknown>("tour-finished", () => cb());

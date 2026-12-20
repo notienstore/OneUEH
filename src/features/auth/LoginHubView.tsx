@@ -73,7 +73,7 @@ function formatTime(iso?: string): string | null {
 function StatusText({ state, lastAt }: { state: AuthProviderState; lastAt: string | null }) {
   if (state === "signed-in") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[11.5px] text-foreground/75">
+      <span className="inline-flex items-center gap-1.5 text-[11.5px] text-success-text font-medium">
         <span className="h-1.5 w-1.5 rounded-full bg-success shrink-0" />
         Đã nhận diện{lastAt ? ` · ${lastAt}` : ""}
       </span>
@@ -82,7 +82,7 @@ function StatusText({ state, lastAt }: { state: AuthProviderState; lastAt: strin
   if (state === "needs-login") {
     return (
       <span className="inline-flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
-        <span className="h-1.5 w-1.5 rounded-full bg-ueh-orange shrink-0" />
+        <span className="h-1.5 w-1.5 rounded-full bg-ueh-gold shrink-0" />
         Cần đăng nhập lại
       </span>
     );
@@ -137,10 +137,16 @@ export function LoginHubView() {
   }, [config]);
 
   const preferred = config.auth.preferredMethod ?? "default";
+  const signedInCount = (["ueh", "google", "microsoft"] as const).filter(
+    (p) => authState[p] === "signed-in"
+  ).length;
+  const needsLoginCount = (["ueh", "google", "microsoft"] as const).filter(
+    (p) => authState[p] === "needs-login"
+  ).length;
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
+      <div className="mx-auto max-w-[760px] px-6 pb-12 pt-5 space-y-6">
         <PageHeroHeader
           title="Đăng nhập UEH"
           breadcrumbs={[
@@ -158,9 +164,34 @@ export function LoginHubView() {
           </Button>
         </PageHeroHeader>
 
+        {/* At-a-glance session status summary */}
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-soft bg-surface-recessed px-4 py-2.5 text-[12.5px]">
+          <div className="flex items-center gap-2 font-medium text-foreground">
+            <span
+              className={cn(
+                "h-2 w-2 rounded-full shrink-0",
+                signedInCount > 0 ? "bg-success" : needsLoginCount > 0 ? "bg-ueh-gold" : "bg-muted-foreground/45"
+              )}
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">
+              {signedInCount > 0
+                ? `Đã nhận diện ${signedInCount}/3 phương thức đăng nhập`
+                : needsLoginCount > 0
+                  ? "Phiên đăng nhập cần xác nhận lại"
+                  : "Chưa nhận diện phiên đăng nhập nào"}
+            </span>
+          </div>
+          {authLastCheckedAt && (
+            <span className="text-[11.5px] text-muted-foreground tabular-nums">
+              Kiểm tra: {formatTime(authLastCheckedAt)}
+            </span>
+          )}
+        </div>
+
         {/* Group 1: 3 login methods + quick portal links inside one clean card */}
         <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+          <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
             Phương thức xác thực
           </h2>
           <Card className="divide-y divide-border-soft px-5">
@@ -227,7 +258,7 @@ export function LoginHubView() {
                     key={mod.id}
                     type="button"
                     onClick={() => void openModule(mod)}
-                    className="inline-flex items-center gap-1.5 rounded-sm text-[12px] font-medium text-foreground/80 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[12px] font-medium text-foreground/85 hover:bg-surface-recessed hover:text-primary-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                   >
                     <PortalIcon name={mod.icon} className="h-4 w-4 shrink-0" />
                     <span>{mod.shortTitle}</span>
@@ -240,7 +271,7 @@ export function LoginHubView() {
 
         {/* Group 2: Preferences & session control merged */}
         <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+          <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
             Phiên cục bộ
           </h2>
           <Card className="divide-y divide-border-soft px-5">
@@ -280,6 +311,7 @@ export function LoginHubView() {
               <Switch
                 checked={config.auth.autoDetectBanner}
                 onCheckedChange={(v) => updateAuthSettings({ autoDetectBanner: v })}
+                aria-label="Nhắc khi cần đăng nhập"
               />
             </div>
 

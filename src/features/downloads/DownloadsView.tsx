@@ -71,7 +71,7 @@ export function DownloadsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
+      <div className="mx-auto max-w-[760px] px-6 pb-12 pt-5 space-y-6">
         <PageHeroHeader
           title="Tải xuống"
           breadcrumbs={[
@@ -103,7 +103,7 @@ export function DownloadsView() {
 
         {/* Group 1: Recent downloads history */}
         <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+          <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
             Tệp gần đây {downloads.length > 0 ? `(${downloads.length})` : ""}
           </h2>
           <Card className="divide-y divide-border-soft px-5">
@@ -138,9 +138,9 @@ export function DownloadsView() {
                           {item.status === "started" ? (
                             <span className="text-foreground font-medium">Đang tải xuống…</span>
                           ) : item.status === "failed" ? (
-                            <span className="text-destructive font-medium">Tải thất bại</span>
+                            <span className="text-destructive-text font-medium">Tải thất bại</span>
                           ) : (
-                            <span className="text-success font-medium">Hoàn tất</span>
+                            <span className="text-success-text font-medium">Hoàn tất</span>
                           )}
                           {size ? ` · ${size}` : ""}
                           {host ? ` · ${host}` : ""}
@@ -159,7 +159,7 @@ export function DownloadsView() {
                                 toast.error(String(e))
                               )
                             }
-                            className="h-7 px-2 rounded-md text-[11.5px] font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                            className="h-7 px-2 rounded-md text-[11.5px] font-medium text-primary-text hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                           >
                             Mở
                           </button>
@@ -195,7 +195,7 @@ export function DownloadsView() {
 
         {/* Group 2: Basic download settings */}
         <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+          <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
             Cài đặt tải cơ bản
           </h2>
           <Card className="divide-y divide-border-soft px-5">
@@ -239,6 +239,7 @@ export function DownloadsView() {
               <Switch
                 checked={config.preferences.showDownloadToast ?? true}
                 onCheckedChange={(v) => updatePreferences({ showDownloadToast: v })}
+                aria-label="Thông báo khi tải"
               />
             </div>
 
@@ -252,6 +253,7 @@ export function DownloadsView() {
               <Switch
                 checked={!!config.preferences.autoOpenDownloadFolder}
                 onCheckedChange={(v) => updatePreferences({ autoOpenDownloadFolder: v })}
+                aria-label="Tự mở thư mục khi xong"
               />
             </div>
           </Card>

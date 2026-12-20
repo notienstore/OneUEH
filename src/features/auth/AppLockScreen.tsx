@@ -102,7 +102,7 @@ export function AppLockScreen({
       <div className="flex flex-1 items-center justify-center p-6">
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="w-full max-w-[360px] rounded-md border border-border bg-card p-7 shadow-lg space-y-5 animate-scale-in"
+          className="w-full max-w-[360px] rounded-xl border border-border bg-card p-7 shadow-modal space-y-5 animate-scale-in"
         >
           <div className="flex flex-col items-center text-center gap-3">
             <img
@@ -143,7 +143,7 @@ export function AppLockScreen({
             </div>
 
             {error && (
-              <p className="text-xs font-medium text-destructive">{error}</p>
+              <p className="text-xs font-medium text-destructive-text">{error}</p>
             )}
           </div>
 

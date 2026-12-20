@@ -33,7 +33,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Switch } from "@/components/ui/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, UnderlineTabBar } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
   getOrderedCategories,
@@ -64,7 +64,7 @@ function SortableRow({ id, children }: { id: string; children: React.ReactNode }
       ref={setNodeRef}
       style={style}
       className={`flex items-center gap-3 py-3 bg-card ${
-        isDragging ? "rounded-md shadow-md px-2 -mx-2 opacity-95" : ""
+        isDragging ? "rounded-md bg-surface-elevated shadow-md ring-1 ring-border px-2 -mx-2 opacity-95" : ""
       }`}
     >
       <button
@@ -102,6 +102,7 @@ export function PersonalizeView() {
   const categories = getOrderedCategories(config);
   const pinnedIds = getPinnedIds(config).filter((id) => allModules.some((m) => m.id === id));
   const [importText, setImportText] = React.useState("");
+  const [activeTab, setActiveTab] = React.useState("pins");
 
   const handlePinnedDragEnd = (ev: DragEndEvent) => {
     const { active, over } = ev;
@@ -165,7 +166,7 @@ export function PersonalizeView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-3xl px-6 pb-12 pt-4 space-y-5">
+      <div className="mx-auto max-w-[760px] px-6 pb-12 pt-5 space-y-5">
         <PageHeroHeader
           title="Cá nhân hóa"
           breadcrumbs={[
@@ -180,14 +181,22 @@ export function PersonalizeView() {
           </Button>
         </PageHeroHeader>
 
-        <Tabs defaultValue="pins">
-          <TabsList>
-            <TabsTrigger value="pins">Đã ghim ({pinnedIds.length})</TabsTrigger>
-            <TabsTrigger value="categories">Danh mục ({categories.length})</TabsTrigger>
-            <TabsTrigger value="portals">Tất cả cổng ({allModules.length})</TabsTrigger>
-            <TabsTrigger value="custom">Liên kết ({config.customLinks.length})</TabsTrigger>
-            <TabsTrigger value="backup">Sao lưu</TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
+          <div className="border-b border-border">
+            <UnderlineTabBar
+              value={activeTab}
+              onChange={setActiveTab}
+              layoutId="personalize-tab-underline"
+              ariaLabel="Nhóm cá nhân hóa"
+              items={[
+                { id: "pins", label: `Đã ghim (${pinnedIds.length})` },
+                { id: "categories", label: `Danh mục (${categories.length})` },
+                { id: "portals", label: `Tất cả cổng (${allModules.length})` },
+                { id: "custom", label: `Liên kết (${config.customLinks.length})` },
+                { id: "backup", label: "Sao lưu" },
+              ]}
+            />
+          </div>
 
           {/* Pinned Drag & Drop — flat hairline rows inside 1 card */}
           <TabsContent value="pins">
@@ -307,7 +316,7 @@ export function PersonalizeView() {
                         : "text-muted-foreground hover:text-foreground hover:bg-surface-recessed"
                     }`}
                   >
-                    <Pin className={`h-3 w-3 ${mod.pinned ? "fill-current text-ueh-orange" : ""}`} />
+                    <Pin className={`h-3 w-3 ${mod.pinned ? "fill-current text-ueh-gold-text" : ""}`} />
                     {mod.pinned ? "Đã ghim" : "Ghim"}
                   </button>
                   <button
@@ -370,7 +379,7 @@ export function PersonalizeView() {
                               : "text-muted-foreground hover:text-foreground hover:bg-surface-recessed"
                           }`}
                         >
-                          <Pin className={`h-3 w-3 ${isPinned ? "fill-current text-ueh-orange" : ""}`} />
+                          <Pin className={`h-3 w-3 ${isPinned ? "fill-current text-ueh-gold-text" : ""}`} />
                           {isPinned ? "Đã ghim" : "Ghim"}
                         </button>
                         <Button

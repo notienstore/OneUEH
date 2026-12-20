@@ -139,13 +139,13 @@ export function LogoSplash({ onDone }: { onDone: () => void }) {
           }}
         />
         <div
-          className="font-sans text-[22px] font-bold tracking-tight text-foreground leading-none"
+          className="font-sans text-[22px] font-bold tracking-tight text-primary-text leading-none"
           style={{
             opacity: flying ? 0 : 1,
             transition: "opacity 240ms ease-out",
           }}
         >
-          One<span className="text-ueh-orange">UEH</span>
+          One<span className="text-ueh-gold-text">UEH</span>
         </div>
       </div>
 

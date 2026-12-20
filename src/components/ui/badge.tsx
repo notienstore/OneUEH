@@ -13,9 +13,10 @@ const badgeVariants = cva(
         destructive: "border-destructive/20 bg-destructive-soft text-destructive",
         success: "border-success/20 bg-success-soft text-success",
         warning: "border-warning/25 bg-warning-soft text-foreground",
+        gold: "border-ueh-gold/30 bg-ueh-gold-soft text-ueh-gold-text",
         orange: "border-ueh-orange/25 bg-ueh-orange-soft text-ueh-orange-text",
         outline: "border-border bg-surface text-muted-foreground",
-        tonal: "border-primary/20 bg-primary-soft text-primary",
+        tonal: "border-primary/20 bg-primary-soft text-primary-text",
       },
     },
     defaultVariants: {

@@ -50,7 +50,7 @@ const DialogContent = React.forwardRef<
           ref={ref}
           className={cn(
             "pointer-events-auto relative grid w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto gap-4",
-            "rounded-md border border-border bg-surface p-6 shadow-lg",
+            "rounded-lg border border-border bg-popover p-6 shadow-modal dark:ring-1 dark:ring-inset dark:ring-white/[0.06]",
             "data-[state=open]:animate-scale-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 duration-150",
             className
           )}

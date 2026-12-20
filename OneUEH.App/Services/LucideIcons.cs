@@ -68,7 +68,7 @@ public static class LucideIcons
     public static LucideIcon Create(
         string name,
         double size = 14,
-        double strokeThickness = 1.9,
+        double strokeThickness = 1.75,
         Brush? stroke = null,
         string? dynamicStrokeKey = null)
     {
@@ -103,7 +103,7 @@ public sealed class LucideIcon : Viewbox
 
     public static readonly DependencyProperty StrokeThicknessProperty =
         DependencyProperty.Register(nameof(StrokeThickness), typeof(double), typeof(LucideIcon),
-            new PropertyMetadata(1.9, OnStrokeThicknessChanged));
+            new PropertyMetadata(1.75, OnStrokeThicknessChanged));
 
     public static readonly DependencyProperty StrokeBrushProperty =
         DependencyProperty.Register(nameof(StrokeBrush), typeof(Brush), typeof(LucideIcon),

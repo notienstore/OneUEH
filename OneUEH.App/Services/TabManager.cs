@@ -773,15 +773,30 @@ public static class ShortcutMapper
         var ctrl = mods.HasFlag(System.Windows.Input.ModifierKeys.Control);
         var alt = mods.HasFlag(System.Windows.Input.ModifierKeys.Alt);
 
+        var shift = mods.HasFlag(System.Windows.Input.ModifierKeys.Shift);
+
         if (ctrl && !alt)
         {
+            if (key == System.Windows.Input.Key.Tab)
+                return shift ? "cycle-tab-prev" : "cycle-tab-next";
+
             return key switch
             {
                 System.Windows.Input.Key.K => "command-palette",
+                System.Windows.Input.Key.F => "focus-search",
                 System.Windows.Input.Key.T => "new-home",
                 System.Windows.Input.Key.W => "close-tab",
                 System.Windows.Input.Key.OemComma => "open-settings",
                 System.Windows.Input.Key.R => "reload-tab",
+                System.Windows.Input.Key.D1 => "tab-index-0",
+                System.Windows.Input.Key.D2 => "tab-index-1",
+                System.Windows.Input.Key.D3 => "tab-index-2",
+                System.Windows.Input.Key.D4 => "tab-index-3",
+                System.Windows.Input.Key.D5 => "tab-index-4",
+                System.Windows.Input.Key.D6 => "tab-index-5",
+                System.Windows.Input.Key.D7 => "tab-index-6",
+                System.Windows.Input.Key.D8 => "tab-index-7",
+                System.Windows.Input.Key.D9 => "tab-index-8",
                 _ => null,
             };
         }

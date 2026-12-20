@@ -18,17 +18,17 @@ export function Callout({
   return (
     <div
       className={cn(
-        "flex items-start gap-3 rounded-[10px] border px-4 py-3 text-[12.5px] leading-relaxed shadow-[0_1px_2px_rgba(0,0,0,0.04)]",
-        tone === "neutral" && "border-border bg-surface-recessed text-foreground/90",
-        tone === "info" && "border-primary/25 bg-primary-soft text-foreground",
-        tone === "warning" && "border-warning/35 bg-warning-soft text-foreground",
+        "flex items-start gap-3 rounded-lg border px-4 py-3 text-[12.5px] leading-relaxed",
+        tone === "neutral" && "border-border-soft bg-surface-recessed text-foreground/90",
+        tone === "info" && "border-primary/20 bg-primary-soft text-foreground",
+        tone === "warning" && "border-warning/30 bg-warning-soft text-foreground",
         className
       )}
       {...props}
     >
       {icon && <span className="mt-0.5 shrink-0 text-muted-foreground">{icon}</span>}
       <div className="min-w-0 flex-1 space-y-0.5">
-        {title && <p className="font-semibold text-foreground leading-snug">{title}</p>}
+        {title && <p className="text-[12.5px] font-semibold text-foreground leading-snug">{title}</p>}
         <div className={cn(title ? "text-[12px] text-muted-foreground" : "")}>{children}</div>
       </div>
     </div>

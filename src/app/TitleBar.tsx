@@ -501,7 +501,7 @@ export function TitleBar() {
                     <span className="truncate flex-1 min-w-0 pointer-events-none">{tab.title}</span>
                   )}
                   {tab.loading && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-ueh-orange animate-pulse shrink-0" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-ueh-gold animate-pulse shrink-0" />
                   )}
                   <button
                     type="button"
@@ -510,10 +510,10 @@ export function TitleBar() {
                       void closeTab(tab.id);
                     }}
                     className={cn(
-                      "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
                       isActive
-                        ? "text-foreground/60 hover:bg-surface-hover hover:text-foreground"
-                        : "opacity-0 group-hover:opacity-70 hover:!opacity-100 hover:bg-surface-hover"
+                        ? "text-foreground/65 hover:bg-surface-hover hover:text-foreground"
+                        : "opacity-0 group-hover:opacity-75 hover:!opacity-100 hover:bg-surface-hover"
                     )}
                     aria-label={`Đóng ${tab.title}`}
                   >
@@ -715,7 +715,7 @@ export function TitleBar() {
                             item.status === "started"
                               ? "text-foreground animate-pulse"
                               : item.status === "failed"
-                                ? "text-destructive"
+                                ? "text-destructive-text"
                                 : "text-muted-foreground"
                           )}
                         />
@@ -723,7 +723,7 @@ export function TitleBar() {
                           <p className="text-[12px] font-medium text-foreground truncate">
                             {item.fileName}
                           </p>
-                          <p className="text-[10.5px] text-muted-foreground truncate">
+                          <p className="text-[11px] text-muted-foreground truncate">
                             {item.status === "started"
                               ? "Đang tải xuống…"
                               : item.status === "failed"
@@ -742,7 +742,7 @@ export function TitleBar() {
                                 toast.error(String(e))
                               )
                             }
-                            className="h-6 px-1.5 rounded-md text-[11px] font-medium text-primary hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                            className="h-6 px-1.5 rounded-md text-[11px] font-medium text-primary-text hover:bg-primary-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
                           >
                             Mở
                           </button>
@@ -771,7 +771,7 @@ export function TitleBar() {
                 setDownloadMenuOpen(false);
                 setRoute("downloads");
               }}
-              className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
+              className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary-text hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             >
               Xem toàn bộ tải xuống →
             </button>
@@ -846,7 +846,7 @@ export function TitleBar() {
           title="Tìm nhanh (Ctrl+K)"
         >
           <Search className="h-3.5 w-3.5" />
-          <span className="font-mono text-[10.5px] opacity-80">Ctrl K</span>
+          <span className="font-mono text-[10.5px]">Ctrl K</span>
         </button>
 
         <span className="h-3.5 w-px bg-foreground/20 mr-0.5" aria-hidden="true" />

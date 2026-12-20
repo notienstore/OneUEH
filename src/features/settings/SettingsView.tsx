@@ -1,10 +1,10 @@
 import React from "react";
-import { motion } from "framer-motion";
 import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Callout } from "@/components/ui/callout";
 import { Kbd } from "@/components/ui/kbd";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
+import { UnderlineTabBar } from "@/components/ui/tabs";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,7 +39,6 @@ import {
   type AppLockStatus,
 } from "@/lib/tauriApi";
 import { checkForAppUpdate, openUpdateDownload, type UpdateInfo } from "@/lib/updater";
-import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
 type SettingsPane = "general" | "security" | "about";
@@ -47,8 +46,11 @@ const SETTINGS_PANE_KEY = "oneueh_settings_pane_v1";
 
 const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
   { keys: ["Ctrl", "K"], label: "Tìm nhanh cổng & thao tác" },
+  { keys: ["Ctrl", "F"], label: "Lọc nhanh trong trang hiện tại" },
   { keys: ["Ctrl", "T"], label: "Mở tab trình duyệt mới" },
   { keys: ["Ctrl", "W"], label: "Đóng tab đang xem" },
+  { keys: ["Ctrl", "Tab"], label: "Chuyển vòng giữa các tab đang mở" },
+  { keys: ["Ctrl", "1–9"], label: "Chuyển nhanh đến tab theo vị trí" },
   { keys: ["Ctrl", "R"], label: "Tải lại trang (hoặc F5)" },
   { keys: ["Alt", "S"], label: "Thu gọn / mở rộng thanh trái" },
   { keys: ["Alt", "T"], label: "Tự ẩn / hiện thanh tab trên" },
@@ -171,7 +173,7 @@ export function SettingsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-6">
+      <div className="mx-auto max-w-[760px] px-6 pb-12 pt-5 space-y-6">
         <PageHeroHeader
           title="Cài đặt"
           breadcrumbs={[
@@ -181,147 +183,157 @@ export function SettingsView() {
           onHomeClick={() => setRoute("home")}
         />
 
-        {/* Desktop HIG tabbed panes with Notion sliding underline */}
-        <nav className="flex items-center gap-6 border-b border-border" aria-label="Nhóm cài đặt">
-          {(
-            [
+        {/* Unified underline tab bar */}
+        <div className="border-b border-border">
+          <UnderlineTabBar
+            value={pane}
+            layoutId="settings-tab-underline"
+            ariaLabel="Nhóm cài đặt"
+            onChange={selectPane}
+            items={[
               { id: "general", label: "Giao diện & Hành vi" },
               { id: "security", label: "Bảo mật & Dữ liệu" },
               { id: "about", label: "Phím tắt & Giới thiệu" },
-            ] as Array<{ id: SettingsPane; label: string }>
-          ).map((item) => {
-            const active = pane === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => selectPane(item.id)}
-                className={cn(
-                  "relative whitespace-nowrap pb-2.5 text-[12.5px] font-medium rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
-                  active
-                    ? "text-foreground font-semibold"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-              >
-                {item.label}
-                {active && (
-                  <motion.span
-                    layoutId="settings-tab-underline"
-                    transition={{ duration: 0.16, ease: "easeOut" }}
-                    className="absolute left-0 right-0 bottom-0 h-[2px] bg-primary"
-                  />
-                )}
-              </button>
-            );
-          })}
-        </nav>
+            ]}
+          />
+        </div>
 
         {pane === "general" && (
-          <Card className="divide-y divide-border-soft px-5">
-            <Row title="Chủ đề" note="Áp dụng toàn bộ khung ứng dụng.">
-              <Segmented
-                value={prefs.theme}
-                options={[
-                  { id: "light", label: "Sáng" },
-                  { id: "dark", label: "Tối" },
-                  { id: "system", label: "Hệ thống" },
-                ]}
-                onChange={(v) => updatePreferences({ theme: v })}
-              />
-            </Row>
+          <div className="space-y-6">
+            <section className="space-y-2">
+              <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
+                Giao diện
+              </h2>
+              <Card className="divide-y divide-border-soft px-5">
+                <Row title="Chủ đề" note="Áp dụng toàn bộ khung ứng dụng.">
+                  <Segmented
+                    value={prefs.theme}
+                    options={[
+                      { id: "light", label: "Sáng" },
+                      { id: "dark", label: "Tối" },
+                      { id: "system", label: "Hệ thống" },
+                    ]}
+                    onChange={(v) => updatePreferences({ theme: v })}
+                  />
+                </Row>
 
-            <SwitchRow
-              title="Mở rộng thanh điều hướng"
-              note="Hiện tên đầy đủ cả khi mở web (Alt+S)."
-              checked={prefs.railExpanded}
-              onCheckedChange={(v) => updatePreferences({ railExpanded: v })}
-            />
+                <SwitchRow
+                  title="Mở rộng thanh điều hướng"
+                  note="Hiện tên đầy đủ cả khi mở web (Alt+S)."
+                  checked={prefs.railExpanded}
+                  onCheckedChange={(v) => updatePreferences({ railExpanded: v })}
+                />
 
-            <SwitchRow
-              title="Thanh gọn hẹp (62px)"
-              note="Dùng khi thu gọn thanh trái."
-              checked={prefs.compactRail}
-              onCheckedChange={(v) => updatePreferences({ compactRail: v })}
-            />
+                <SwitchRow
+                  title="Thanh gọn hẹp (62px)"
+                  note="Dùng khi thu gọn thanh trái."
+                  checked={prefs.compactRail}
+                  onCheckedChange={(v) => updatePreferences({ compactRail: v })}
+                />
+              </Card>
+            </section>
 
-            <SwitchRow
-              title="Chế độ tập trung (F11)"
-              note="Cho trang bản đồ và toàn khung."
-              checked={prefs.adaptiveLayout}
-              onCheckedChange={(v) => updatePreferences({ adaptiveLayout: v })}
-            />
+            <section className="space-y-2">
+              <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
+                Cửa sổ & Tab
+              </h2>
+              <Card className="divide-y divide-border-soft px-5">
+                <SwitchRow
+                  title="Chế độ tập trung (F11)"
+                  note="Cho trang bản đồ và toàn khung."
+                  checked={prefs.adaptiveLayout}
+                  onCheckedChange={(v) => updatePreferences({ adaptiveLayout: v })}
+                />
 
-            <SwitchRow
-              title="Khôi phục tab gần nhất"
-              note="Chỉ tải khi bạn nhấn vào tab."
-              checked={prefs.restoreLastTabs}
-              onCheckedChange={(v) => updatePreferences({ restoreLastTabs: v })}
-            />
+                <SwitchRow
+                  title="Khôi phục tab gần nhất"
+                  note="Chỉ tải khi bạn nhấn vào tab."
+                  checked={prefs.restoreLastTabs}
+                  onCheckedChange={(v) => updatePreferences({ restoreLastTabs: v })}
+                />
 
-            <SwitchRow
-              title="Thu xuống khay khi đóng"
-              note="Chạy nền; chuột phải để thoát hẳn."
-              checked={prefs.closeToTray}
-              onCheckedChange={(v) => updatePreferences({ closeToTray: v })}
-            />
+                <SwitchRow
+                  title="Thu xuống khay khi đóng"
+                  note="Chạy nền; chuột phải để thoát hẳn."
+                  checked={prefs.closeToTray}
+                  onCheckedChange={(v) => updatePreferences({ closeToTray: v })}
+                />
 
-            <Row title="Tab sống tối đa" note="Tab cũ tự giải phóng RAM.">
-              <Segmented
-                value={String(prefs.maxLiveViews)}
-                options={[
-                  { id: "4", label: "4" },
-                  { id: "6", label: "6" },
-                  { id: "8", label: "8" },
-                ]}
-                onChange={(v) => updatePreferences({ maxLiveViews: Number(v) })}
-              />
-            </Row>
+                <Row title="Tab sống tối đa" note="Tab cũ tự giải phóng RAM.">
+                  <Segmented
+                    value={String(prefs.maxLiveViews)}
+                    options={[
+                      { id: "4", label: "4" },
+                      { id: "6", label: "6" },
+                      { id: "8", label: "8" },
+                    ]}
+                    onChange={(v) => updatePreferences({ maxLiveViews: Number(v) })}
+                  />
+                </Row>
+              </Card>
+            </section>
 
-            <Row title="Tải xuống" note="Lịch sử tải, thư mục lưu và thông báo.">
-              <Button variant="outline" size="sm" onClick={() => setRoute("downloads")}>
-                Mở quản lý tải
-              </Button>
-            </Row>
-
-            <Row title="Hướng dẫn ban đầu" note="Xem lại luồng giới thiệu & hướng dẫn sử dụng.">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  localStorage.removeItem("oneueh_onboarding_done_v1");
-                  localStorage.removeItem("oneueh_home_tour_done_v1");
-                  window.location.reload();
-                }}
-              >
-                Xem lại
-              </Button>
-            </Row>
-
-            <Row
-              title="Cập nhật ứng dụng"
-              note={
-                updateInfo?.hasUpdate
-                  ? `Có bản mới v${updateInfo.latestVersion} (hiện tại v${updateInfo.currentVersion}).`
-                  : `Hiện tại: v${info?.version ?? "2.0.2"} · kiểm tra qua Supabase / GitHub.`
-              }
-            >
-              <div className="flex items-center gap-2 shrink-0">
-                {updateInfo?.hasUpdate && (
-                  <Button size="sm" onClick={() => void openUpdateDownload(updateInfo)}>
-                    Tải v{updateInfo.latestVersion}
+            <section className="space-y-2">
+              <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
+                Ứng dụng & Cập nhật
+              </h2>
+              <Card className="divide-y divide-border-soft px-5">
+                <Row title="Tải xuống" note="Lịch sử tải, thư mục lưu và thông báo.">
+                  <Button variant="outline" size="sm" onClick={() => setRoute("downloads")}>
+                    Mở quản lý tải
                   </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={checkingUpdate}
-                  onClick={() => void handleCheckUpdate()}
+                </Row>
+
+                <Row title="Hướng dẫn ban đầu" note="Xem lại giới thiệu hoặc 11 bước hướng dẫn nhanh.">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => window.dispatchEvent(new CustomEvent("oneueh:replay-tour"))}
+                    >
+                      Hướng dẫn nhanh
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        localStorage.removeItem("oneueh_onboarding_done_v1");
+                        localStorage.removeItem("oneueh_home_tour_done_v1");
+                        window.location.reload();
+                      }}
+                    >
+                      Xem lại tất cả
+                    </Button>
+                  </div>
+                </Row>
+
+                <Row
+                  title="Cập nhật ứng dụng"
+                  note={
+                    updateInfo?.hasUpdate
+                      ? `Có bản mới v${updateInfo.latestVersion} (hiện tại v${updateInfo.currentVersion}).`
+                      : `Hiện tại: v${info?.version ?? "2.0.3"} · kiểm tra qua Supabase / GitHub.`
+                  }
                 >
-                  {checkingUpdate ? "Đang kiểm tra…" : "Kiểm tra"}
-                </Button>
-              </div>
-            </Row>
-          </Card>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {updateInfo?.hasUpdate && (
+                      <Button size="sm" onClick={() => void openUpdateDownload(updateInfo)}>
+                        Tải v{updateInfo.latestVersion}
+                      </Button>
+                    )}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={checkingUpdate}
+                      onClick={() => void handleCheckUpdate()}
+                    >
+                      {checkingUpdate ? "Đang kiểm tra…" : "Kiểm tra"}
+                    </Button>
+                  </div>
+                </Row>
+              </Card>
+            </section>
+          </div>
         )}
 
         {pane === "security" && (
@@ -433,7 +445,7 @@ export function SettingsView() {
         {pane === "about" && (
           <div className="space-y-6">
             <section className="space-y-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+              <h2 className="text-[12px] font-semibold text-muted-foreground px-1">
                 Phím tắt nhanh
               </h2>
               <Card className="divide-y divide-border-soft px-5">
@@ -452,7 +464,7 @@ export function SettingsView() {
 
             <Callout
               tone="neutral"
-              title={`OneUEH v${info?.version ?? "2.0.2"} · .NET 10 WPF · WebView2`}
+              title={`OneUEH v${info?.version ?? "2.0.3"} · .NET 10 WPF · WebView2`}
             >
               <p>
                 Gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.
@@ -532,7 +544,7 @@ export function SettingsView() {
                   {showPwd ? "Ẩn" : "Hiện"} mật khẩu
                 </button>
 
-                {lockError && <p className="text-xs font-medium text-destructive">{lockError}</p>}
+                {lockError && <p className="text-xs font-medium text-destructive-text">{lockError}</p>}
               </div>
 
               <DialogFooter>
@@ -609,9 +621,9 @@ function Segmented<T extends string>({
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
-          className={`h-7 rounded-md px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
+          className={`h-7 rounded-sm px-2.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer ${
             value === opt.id
-              ? "bg-surface text-foreground shadow-sm"
+              ? "bg-surface-elevated text-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >

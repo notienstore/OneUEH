@@ -41,6 +41,10 @@ public partial class MainWindow : Window
 
     private readonly Dictionary<string, TabWidget> _tabWidgets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Button> _pinnedButtons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FrameworkElement> _tourTargets = new(StringComparer.Ordinal);
+    private Dictionary<string, Rect> _tourDomRects = new(StringComparer.Ordinal);
+    private TourOverlayWindow? _tourOverlay;
+    private bool _tourActive;
     private List<string> _renderedPinnedSignature = new();
 
     private ShellStateDto _state = new();
@@ -89,7 +93,12 @@ public partial class MainWindow : Window
             ApplyDwmWindowAttributes(hwnd, ((App)Application.Current).IsDarkTheme);
         };
 
-        SizeChanged += (_, _) => UpdateQuickFindResponsive();
+        SizeChanged += (_, _) =>
+        {
+            UpdateQuickFindResponsive();
+            SyncTourOverlayBounds();
+        };
+        LocationChanged += (_, _) => SyncTourOverlayBounds();
 
         RestoreWindowBounds();
         LoadBrandImages();
@@ -124,10 +133,17 @@ public partial class MainWindow : Window
             // WM_GETMINMAXINFO sizes maximized window exactly to rcWork (no extra hardcoded margin needed)
             WindowFrame.Margin = new Thickness(0);
             _bridge.Emit("window-maximized", max);
+            if (_tourOverlay is not null)
+            {
+                _tourOverlay.SetWindowCornerRadius(max ? 0 : 8);
+                SyncTourOverlayBounds();
+            }
         };
 
         PreviewKeyDown += (_, e) =>
         {
+            if (_tourActive)
+                return;
             if (e.Key == Key.Escape && _state.ZenMode)
             {
                 e.Handled = true;
@@ -201,6 +217,7 @@ public partial class MainWindow : Window
         if (_isClosingForExit)
             return;
         _isClosingForExit = true;
+        CloseHomeTourInternal(notifyReact: false);
         SaveCurrentWindowBounds();
         _tabs.CloseAllTabs();
         await Task.Delay(260);
@@ -210,8 +227,153 @@ public partial class MainWindow : Window
     public void ForceExitApp()
     {
         _isClosingForExit = true;
+        CloseHomeTourInternal(notifyReact: false);
         _tray.Dispose();
         Application.Current.Shutdown(0);
+    }
+
+    public void StartHomeTour(Dictionary<string, Rect> domRects)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            if (_isClosingForExit || _fullscreenShell || _state.Route != "home")
+                return;
+            _tourDomRects = new Dictionary<string, Rect>(domRects, StringComparer.Ordinal);
+            _tourActive = true;
+            UpdateLayout();
+            RenderRail();
+            RenderTabs();
+
+            if (_tourOverlay is null)
+            {
+                _tourOverlay = new TourOverlayWindow(ResolveTourTargetRect, () =>
+                {
+                    _tourOverlay = null;
+                    _tourActive = false;
+                    _bridge.Emit("tour-finished", new { finished = true });
+                })
+                {
+                    Owner = this,
+                };
+                _tourOverlay.SetWindowCornerRadius(WindowState == WindowState.Maximized ? 0 : 8);
+                SyncTourOverlayBounds();
+                _tourOverlay.Show();
+            }
+            else
+            {
+                SyncTourOverlayBounds();
+                _tourOverlay.RefreshTargetPosition();
+            }
+        });
+    }
+
+    public void UpdateTourDomRects(Dictionary<string, Rect> domRects)
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            _tourDomRects = new Dictionary<string, Rect>(domRects, StringComparer.Ordinal);
+            _tourOverlay?.RefreshTargetPosition();
+        });
+    }
+
+    public void CloseHomeTour()
+    {
+        Dispatcher.InvokeAsync(() => CloseHomeTourInternal(notifyReact: false));
+    }
+
+    private void CloseHomeTourInternal(bool notifyReact)
+    {
+        _tourActive = false;
+        var ov = _tourOverlay;
+        _tourOverlay = null;
+        if (ov is not null)
+        {
+            if (notifyReact)
+            {
+                try { ov.Close(); } catch { }
+            }
+            else
+            {
+                ov.CloseSilently();
+            }
+        }
+        if (notifyReact)
+            _bridge.Emit("tour-finished", new { finished = true });
+    }
+
+    private void SyncTourOverlayBounds()
+    {
+        var ov = _tourOverlay;
+        if (ov is null) return;
+        if (WindowState == WindowState.Minimized || !IsVisible)
+        {
+            ov.Hide();
+            return;
+        }
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget is null || WindowFrame.ActualWidth <= 1 || WindowFrame.ActualHeight <= 1)
+            return;
+        var originScreen = WindowFrame.PointToScreen(new Point(0, 0));
+        var cornerScreen = WindowFrame.PointToScreen(new Point(WindowFrame.ActualWidth, WindowFrame.ActualHeight));
+        var transform = source.CompositionTarget.TransformFromDevice;
+        var originDip = transform.Transform(originScreen);
+        var cornerDip = transform.Transform(cornerScreen);
+        ov.Left = originDip.X;
+        ov.Top = originDip.Y;
+        ov.Width = Math.Max(100, cornerDip.X - originDip.X);
+        ov.Height = Math.Max(100, cornerDip.Y - originDip.Y);
+        if (!ov.IsVisible)
+            ov.Show();
+        ov.RefreshTargetPosition();
+    }
+
+    private Rect ResolveTourTargetRect(string key)
+    {
+        if (WindowFrame.ActualWidth <= 1 || WindowFrame.ActualHeight <= 1)
+            return Rect.Empty;
+
+        // Steps 1 & 2 come from ShellWebView DOM coordinates offset by ShellWebView's live position
+        if (key is "home-search" or "home-cards")
+        {
+            if (!_tourDomRects.TryGetValue(key, out var dom) || dom.Width <= 1 || dom.Height <= 1)
+                return Rect.Empty;
+            if (!ShellWebView.IsVisible || ShellWebView.ActualWidth <= 1)
+                return Rect.Empty;
+            var webOrigin = ShellWebView.TranslatePoint(new Point(0, 0), WindowFrame);
+            var webBounds = new Rect(webOrigin.X, webOrigin.Y, ShellWebView.ActualWidth, ShellWebView.ActualHeight);
+            var abs = new Rect(webOrigin.X + dom.X, webOrigin.Y + dom.Y, dom.Width, dom.Height);
+            abs.Intersect(webBounds);
+            return abs;
+        }
+
+        FrameworkElement? el = key switch
+        {
+            "titlebar-downloads" => DownloadsBtn,
+            "titlebar-newtab" => TabsHostPanel.Visibility == Visibility.Visible ? NewTabBtn : EmptyNewTabBtn,
+            "rail-auth" => AccountBtn,
+            "rail-pinned" => PinnedPanel.ActualHeight > 0 && PinnedPanel.ActualHeight <= PinnedScroll.ActualHeight
+                ? PinnedPanel
+                : PinnedScroll,
+            _ => _tourTargets.TryGetValue(key, out var found) ? found : null,
+        };
+
+        if (el is null || !el.IsVisible || el.ActualWidth <= 1 || el.ActualHeight <= 1)
+            return Rect.Empty;
+
+        try
+        {
+            var rect = el.TransformToAncestor(WindowFrame).TransformBounds(new Rect(0, 0, el.ActualWidth, el.ActualHeight));
+            if (key == "rail-pinned" && LeftRail.ActualHeight > 1)
+            {
+                var railBounds = LeftRail.TransformToAncestor(WindowFrame).TransformBounds(new Rect(0, 0, LeftRail.ActualWidth, LeftRail.ActualHeight));
+                rect.Intersect(railBounds);
+            }
+            return rect;
+        }
+        catch
+        {
+            return Rect.Empty;
+        }
     }
 
     public void ApplyThemePreference(string themePref)
@@ -235,6 +397,11 @@ public partial class MainWindow : Window
         {
             _fullscreenShell = fullscreen;
             ApplyChromeLayout();
+            UpdateLayout();
+            if (fullscreen && _tourActive)
+                CloseHomeTourInternal(notifyReact: false);
+            else
+                SyncTourOverlayBounds();
         });
     }
 
@@ -283,7 +450,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var railW = _state.RailExpanded ? 216 : _state.CompactRail ? 62 : 74;
+        var railW = _state.RailExpanded ? 240 : _state.CompactRail ? 62 : 74;
         RailColumn.Width = new GridLength(railW);
         LeftRail.Visibility = Visibility.Visible;
         ZenBar.Visibility = Visibility.Collapsed;
@@ -303,28 +470,33 @@ public partial class MainWindow : Window
         BrandExpandedGrid.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         BrandCollapsedBtn.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
-        // Tier 1: Core Navigation
+        // Tier 1: Core Navigation (sentence-case calm labels)
         Tier1Panel.Children.Clear();
+        _tourTargets.Clear();
         if (expanded)
         {
             Tier1Panel.Children.Add(new TextBlock
             {
-                Text = "ĐIỀU HƯỚNG",
-                FontSize = 10,
-                FontWeight = FontWeights.Bold,
-                Foreground = (Brush)FindResource("MutedForegroundBrush"),
-                Margin = new Thickness(16, 0, 0, 6),
+                Text = "Điều hướng",
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("RailMutedBrush"),
+                Margin = new Thickness(16, 2, 0, 5),
             });
         }
         Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "home", "Home", "Trang chủ", "Trang chủ", "Trang chủ danh mục (Ctrl+T)", () => _bridge.EmitShellAction(new { type = "set-route", route = "home" })));
-        Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "catalog", "LayoutGrid", "Danh mục", "Ngăn danh mục", "Ngăn danh mục UEH", () => _bridge.EmitShellAction(new { type = "toggle-catalog" })));
-        Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "contacts", "Phone", "Liên hệ", "Liên hệ phòng ban", "Danh bạ email & SĐT phòng ban UEH", () => _bridge.EmitShellAction(new { type = "set-route", route = "contacts" })));
+        var drawerItem = CreateRailNavItem(1, expanded, compact, _state.Route == "catalog", "LayoutGrid", "Danh mục", "Ngăn danh mục", "Ngăn danh mục UEH", () => _bridge.EmitShellAction(new { type = "toggle-catalog" }));
+        _tourTargets["nav-drawer"] = drawerItem;
+        Tier1Panel.Children.Add(drawerItem);
+        var contactsItem = CreateRailNavItem(1, expanded, compact, _state.Route == "contacts", "Phone", "Liên hệ", "Liên hệ phòng ban", "Danh bạ email & SĐT phòng ban UEH", () => _bridge.EmitShellAction(new { type = "set-route", route = "contacts" }));
+        _tourTargets["nav-contacts"] = contactsItem;
+        Tier1Panel.Children.Add(contactsItem);
 
         // Tier 2 header
         if (expanded)
         {
-            Tier2Header.Margin = new Thickness(14, 0, 12, 6);
-            Tier2TitleText.Text = "ĐÃ GHIM";
+            Tier2Header.Margin = new Thickness(16, 0, 14, 6);
+            Tier2TitleText.Text = "Đã ghim";
             Tier2TitleText.HorizontalAlignment = HorizontalAlignment.Left;
             PinnedCountText.Visibility = Visibility.Visible;
             PinnedCountText.Text = _state.PinnedModules.Count.ToString();
@@ -332,7 +504,7 @@ public partial class MainWindow : Window
         else
         {
             Tier2Header.Margin = new Thickness(0, 0, 0, 4);
-            Tier2TitleText.Text = "GHIM";
+            Tier2TitleText.Text = "Ghim";
             Tier2TitleText.HorizontalAlignment = HorizontalAlignment.Center;
             PinnedCountText.Visibility = Visibility.Collapsed;
         }
@@ -361,19 +533,25 @@ public partial class MainWindow : Window
         {
             Tier3Panel.Children.Add(new TextBlock
             {
-                Text = "TIỆN ÍCH",
-                FontSize = 10,
-                FontWeight = FontWeights.Bold,
-                Foreground = (Brush)FindResource("MutedForegroundBrush"),
+                Text = "Tiện ích",
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("RailMutedBrush"),
                 Margin = new Thickness(16, 0, 0, 4),
             });
         }
         var themeIcon = _state.Theme switch { "dark" => "Moon", "light" => "Sun", _ => "Monitor" };
         var themeShort = _state.Theme switch { "dark" => "Tối", "light" => "Sáng", _ => "Tự động" };
-        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, false, "Plus", "Thêm", "Thêm liên kết riêng", "Thêm liên kết riêng", () => _bridge.EmitShellAction(new { type = "open-custom-link" })));
+        var addItem = CreateRailNavItem(3, expanded, compact, false, "Plus", "Thêm", "Thêm liên kết riêng", "Thêm liên kết riêng", () => _bridge.EmitShellAction(new { type = "open-custom-link" }));
+        _tourTargets["rail-add"] = addItem;
+        Tier3Panel.Children.Add(addItem);
         Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, false, themeIcon, themeShort, $"Giao diện: {themeShort}", "Đổi giao diện Sáng / Tối / Tự động", () => _bridge.EmitShellAction(new { type = "cycle-theme" })));
-        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, _state.Route == "personalize", "SlidersHorizontal", "Tùy biến", "Cá nhân hóa", "Cá nhân hóa bố cục", () => _bridge.EmitShellAction(new { type = "set-route", route = "personalize" })));
-        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, _state.Route == "settings", "Settings", "Cài đặt", "Cài đặt", "Cài đặt (Ctrl+,)", () => _bridge.EmitShellAction(new { type = "set-route", route = "settings" })));
+        var personalizeItem = CreateRailNavItem(3, expanded, compact, _state.Route == "personalize", "SlidersHorizontal", "Tùy biến", "Cá nhân hóa", "Cá nhân hóa bố cục", () => _bridge.EmitShellAction(new { type = "set-route", route = "personalize" }));
+        _tourTargets["nav-personalize"] = personalizeItem;
+        Tier3Panel.Children.Add(personalizeItem);
+        var settingsItem = CreateRailNavItem(3, expanded, compact, _state.Route == "settings", "Settings", "Cài đặt", "Cài đặt", "Cài đặt (Ctrl+,)", () => _bridge.EmitShellAction(new { type = "set-route", route = "settings" }));
+        _tourTargets["nav-settings"] = settingsItem;
+        Tier3Panel.Children.Add(settingsItem);
 
         if (!expanded)
         {
@@ -383,7 +561,7 @@ public partial class MainWindow : Window
                 Height = 24,
                 Margin = new Thickness(6, 4, 6, 0),
                 Padding = new Thickness(0),
-                Foreground = (Brush)FindResource("MutedForegroundBrush"),
+                Foreground = (Brush)FindResource("RailMutedBrush"),
                 HorizontalContentAlignment = HorizontalAlignment.Center,
                 ToolTip = "Mở rộng thanh điều hướng (Alt+S)",
                 Content = LucideIcons.Create("PanelLeftOpen", 13.5),
@@ -398,16 +576,19 @@ public partial class MainWindow : Window
         AccountTextCol.Width = expanded ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         AccountChevronCol.Width = expanded ? GridLength.Auto : new GridLength(0);
         AccountBtn.HorizontalContentAlignment = expanded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-        AccountBtn.Background = _state.Route == "login" ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent;
-        NavLoginBar.Visibility = _state.Route == "login" ? Visibility.Visible : Visibility.Collapsed;
+        AccountBtn.Background = _state.Route == "login" ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent;
+        AccountBtn.BorderBrush = Brushes.Transparent;
+        NavLoginBar.Visibility = Visibility.Collapsed;
         AccountIcon.Width = expanded ? 34 : compact ? 30 : 34;
         AccountIcon.Height = AccountIcon.Width;
         AccountIcon.Source = PortalIconFactory.Get(_state.AnySignedIn ? "AccountVerified" : "AccountAvatar");
         AccountTitleText.Text = string.IsNullOrWhiteSpace(_state.AuthTitle) ? "Đăng nhập UEH" : _state.AuthTitle;
-        AccountStatusText.Text = string.IsNullOrWhiteSpace(_state.AuthStatusText) ? "SSO · Google · Teams" : _state.AuthStatusText;
+        AccountTitleText.Foreground = (Brush)FindResource(_state.Route == "login" ? "RailActiveFgBrush" : "RailForegroundBrush");
+        AccountStatusText.Text = string.IsNullOrWhiteSpace(_state.AuthStatusText) ? "UEH · SSO · Teams" : _state.AuthStatusText;
         AccountStatusText.Foreground = (Brush)FindResource(
-            _state.AnySignedIn ? "SuccessBrush" : _state.NeedsLogin ? "UehOrangeTextBrush" : "MutedForegroundBrush");
+            _state.AnySignedIn ? "RailSuccessBrush" : _state.NeedsLogin ? "RailGoldBrush" : "RailMutedBrush");
         AccountNeedsLoginDot.Visibility = !_state.AnySignedIn && _state.NeedsLogin ? Visibility.Visible : Visibility.Collapsed;
+        if (_tourActive) _tourOverlay?.RefreshTargetPosition();
     }
 
     private FrameworkElement CreateRailNavItem(
@@ -422,40 +603,29 @@ public partial class MainWindow : Window
         Action onClick)
     {
         var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
-        if (active)
-        {
-            wrap.Children.Add(new Rectangle
-            {
-                Width = 3,
-                Height = expanded ? 16 : 20,
-                RadiusX = 1.5,
-                RadiusY = 1.5,
-                Fill = (Brush)FindResource("UehOrangeBrush"),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-        }
-
         var fgBrush = (Brush)FindResource(
-            active ? "PrimaryBrush" : tier == 3 ? "MutedForegroundBrush" : "ForegroundBrush");
+            active ? "RailActiveFgBrush" : tier == 3 ? "RailMutedBrush" : "RailForegroundBrush");
+        var iconKey = active ? "RailActiveIconBrush" : tier == 3 ? "RailMutedBrush" : "RailForegroundBrush";
 
         var btn = new Button
         {
             Style = (Style)FindResource("RailBtn"),
             Margin = new Thickness(expanded ? 8 : compact ? 3 : 5, 0, expanded ? 8 : compact ? 3 : 5, 0),
-            Background = active ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent,
+            Background = active ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent,
+            BorderBrush = Brushes.Transparent,
             Foreground = fgBrush,
             ToolTip = tooltip,
         };
+        System.Windows.Automation.AutomationProperties.SetName(btn, tooltip);
         btn.Click += (_, _) => onClick();
 
         if (expanded)
         {
-            btn.Height = tier == 1 ? 34 : 30;
-            btn.Padding = new Thickness(9, 0, 8, 0);
+            btn.Height = tier == 1 ? 32 : tier == 2 ? 32 : 30;
+            btn.Padding = new Thickness(12, 0, 10, 0);
             btn.HorizontalContentAlignment = HorizontalAlignment.Left;
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var iconHost = new Border { Width = 20, Child = LucideIcons.Create(iconName, tier == 1 ? 15 : 14) };
+            var iconHost = new Border { Width = 20, Child = LucideIcons.Create(iconName, 16, active ? 2.2 : 1.75, dynamicStrokeKey: iconKey) };
             sp.Children.Add(iconHost);
             sp.Children.Add(new TextBlock
             {
@@ -468,17 +638,34 @@ public partial class MainWindow : Window
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
             btn.Content = sp;
+            if (active)
+            {
+                wrap.Children.Add(btn);
+                wrap.Children.Add(new Rectangle
+                {
+                    Width = 2.5,
+                    Height = 14,
+                    RadiusX = 1.25,
+                    RadiusY = 1.25,
+                    Fill = (Brush)FindResource("RailGoldBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Margin = new Thickness(12, 0, 0, 0),
+                    IsHitTestVisible = false,
+                });
+                return wrap;
+            }
         }
         else
         {
             btn.Padding = new Thickness(2, compact ? 4 : 5, 2, compact ? 4 : 5);
             btn.HorizontalContentAlignment = HorizontalAlignment.Center;
             var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            sp.Children.Add(LucideIcons.Create(iconName, compact ? 14 : 15));
+            sp.Children.Add(LucideIcons.Create(iconName, 16, active ? 2.2 : 1.75, dynamicStrokeKey: iconKey));
             sp.Children.Add(new TextBlock
             {
                 Text = shortLabel,
-                FontSize = 10,
+                FontSize = 11,
                 FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
                 Foreground = fgBrush,
                 TextAlignment = TextAlignment.Center,
@@ -495,27 +682,15 @@ public partial class MainWindow : Window
     private FrameworkElement CreatePinnedRailItem(ShellPinnedModuleDto mod, bool expanded, bool compact)
     {
         var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
-        if (mod.IsActive)
-        {
-            wrap.Children.Add(new Rectangle
-            {
-                Width = 3,
-                Height = expanded ? 16 : 20,
-                RadiusX = 1.5,
-                RadiusY = 1.5,
-                Fill = (Brush)FindResource("UehOrangeBrush"),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Center,
-            });
-        }
-
         var btn = new Button
         {
             Style = (Style)FindResource("RailBtn"),
             Margin = new Thickness(expanded ? 8 : 5, 0, expanded ? 8 : 5, 0),
-            Background = mod.IsActive ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent,
+            Background = mod.IsActive ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent,
+            BorderBrush = Brushes.Transparent,
             ToolTip = mod.Title,
         };
+        System.Windows.Automation.AutomationProperties.SetName(btn, mod.Title);
         var modId = mod.Id;
         btn.Click += (_, _) => _bridge.EmitShellAction(new { type = "open-module", id = modId });
         _pinnedButtons[mod.Id] = btn;
@@ -529,29 +704,22 @@ public partial class MainWindow : Window
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var img = new Image { Source = PortalIconFactory.Get(mod.Icon), Width = 20, Height = 20 };
+            var img = new Image { Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true), Width = 20, Height = 20 };
             Grid.SetColumn(img, 0);
             row.Children.Add(img);
 
             var label = new TextBlock
             {
                 Text = string.IsNullOrWhiteSpace(mod.ExpandedLabel) ? mod.Title : mod.ExpandedLabel,
-                FontSize = 12.5,
+                FontSize = 13,
                 FontWeight = mod.IsActive ? FontWeights.SemiBold : FontWeights.Medium,
-                Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundBrush"),
+                Foreground = (Brush)FindResource(mod.IsActive ? "RailActiveFgBrush" : "RailForegroundBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(9, 0, 4, 0),
             };
             Grid.SetColumn(label, 1);
             row.Children.Add(label);
-
-            if (mod.IsOpen && !mod.IsActive)
-            {
-                var dot = new Ellipse { Width = 6, Height = 6, Fill = (Brush)FindResource("SuccessBrush"), VerticalAlignment = VerticalAlignment.Center };
-                Grid.SetColumn(dot, 2);
-                row.Children.Add(dot);
-            }
             btn.Content = row;
         }
         else
@@ -559,27 +727,20 @@ public partial class MainWindow : Window
             btn.Padding = new Thickness(2, compact ? 4 : 5, 2, compact ? 4 : 5);
             btn.HorizontalContentAlignment = HorizontalAlignment.Center;
             var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            var iconWrap = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
-            iconWrap.Children.Add(new Image { Source = PortalIconFactory.Get(mod.Icon), Width = compact ? 18 : 20, Height = compact ? 18 : 20 });
-            if (mod.IsOpen && !mod.IsActive)
+            var iconWrap = new Image
             {
-                iconWrap.Children.Add(new Ellipse
-                {
-                    Width = 5,
-                    Height = 5,
-                    Fill = (Brush)FindResource("SuccessBrush"),
-                    HorizontalAlignment = HorizontalAlignment.Right,
-                    VerticalAlignment = VerticalAlignment.Top,
-                    Margin = new Thickness(0, -1, -3, 0),
-                });
-            }
+                Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true),
+                Width = compact ? 20 : 22,
+                Height = compact ? 20 : 22,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
             stack.Children.Add(iconWrap);
             stack.Children.Add(new TextBlock
             {
                 Text = mod.ShortTitle,
-                FontSize = 10,
+                FontSize = 11,
                 FontWeight = mod.IsActive ? FontWeights.SemiBold : FontWeights.Medium,
-                Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundSoftBrush"),
+                Foreground = (Brush)FindResource(mod.IsActive ? "RailActiveFgBrush" : "RailForegroundBrush"),
                 TextAlignment = TextAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(0, 2, 0, 0),
@@ -677,6 +838,7 @@ public partial class MainWindow : Window
         }
 
         UpdateTabWidths();
+        if (_tourActive) _tourOverlay?.RefreshTargetPosition();
     }
 
     private TabWidget CreateTabWidget(string tabId)
@@ -726,12 +888,13 @@ public partial class MainWindow : Window
 
         var closeBtn = new Button
         {
-            Width = 18,
-            Height = 18,
+            Width = 20,
+            Height = 20,
             Style = (Style)FindResource("ChromeIconBtn"),
             Padding = new Thickness(0),
-            Content = LucideIcons.Create("X", 10.5, 2.0),
+            Content = LucideIcons.Create("X", 11, 2.0),
         };
+        System.Windows.Automation.AutomationProperties.SetName(closeBtn, "Đóng tab");
         closeBtn.Click += (_, e) =>
         {
             e.Handled = true;
@@ -1091,7 +1254,7 @@ public partial class MainWindow : Window
             {
                 Text = $"{statusLabel}{sizeLabel}",
                 FontSize = 10.5,
-                Foreground = (Brush)FindResource(item.Status == "failed" ? "DestructiveBrush" : "MutedForegroundBrush"),
+                Foreground = (Brush)FindResource(item.Status == "failed" ? "DestructiveTextBrush" : "MutedForegroundBrush"),
                 Margin = new Thickness(0, 1, 0, 0),
             });
             Grid.SetColumn(info, 0);
@@ -1105,7 +1268,7 @@ public partial class MainWindow : Window
                 {
                     Style = (Style)FindResource("PopupItemBtn"),
                     Padding = new Thickness(6, 3, 6, 3),
-                    Content = new TextBlock { Text = "Mở", FontSize = 11, FontWeight = FontWeights.Medium, Foreground = (Brush)FindResource("PrimaryBrush") },
+                    Content = new TextBlock { Text = "Mở", FontSize = 11, FontWeight = FontWeights.Medium, Foreground = (Brush)FindResource("PrimaryTextBrush") },
                 };
                 openBtn.Click += (_, _) =>
                 {
@@ -1142,7 +1305,7 @@ public partial class MainWindow : Window
     {
         var on = _state.AdBlockEnabled;
         AdGuardStatusLabel.Text = on ? "Bật" : "Tắt";
-        AdGuardStatusLabel.Foreground = (Brush)FindResource(on ? "SuccessBrush" : "MutedForegroundBrush");
+        AdGuardStatusLabel.Foreground = (Brush)FindResource(on ? "SuccessTextBrush" : "MutedForegroundBrush");
         var iconPath = ResolvePublicAsset(on ? "adguard-on.png" : "adguard-off.png");
         if (iconPath is not null)
             AdGuardIcon.Source = LoadBitmap(iconPath);
@@ -1204,7 +1367,7 @@ public partial class MainWindow : Window
                 Text = opt.Label,
                 FontSize = 12,
                 FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
-                Foreground = (Brush)FindResource(selected ? "PrimaryBrush" : "ForegroundBrush"),
+                Foreground = (Brush)FindResource(selected ? "PrimaryTextBrush" : "ForegroundBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
             };
             Grid.SetColumn(lbl, 1);
@@ -1232,7 +1395,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private static string? ResolvePublicAsset(string fileName)
+    internal static string? ResolvePublicAsset(string fileName)
     {
         var bundled = Path.Combine(AppContext.BaseDirectory, "wwwroot", fileName);
         if (File.Exists(bundled)) return bundled;
@@ -1241,7 +1404,7 @@ public partial class MainWindow : Window
         return null;
     }
 
-    private static BitmapImage LoadBitmap(string path)
+    internal static BitmapImage LoadBitmap(string path)
     {
         var bmp = new BitmapImage();
         bmp.BeginInit();
@@ -1340,6 +1503,9 @@ public partial class MainWindow : Window
             _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
             var cornerPref = NativeMethods.DWMWCP_ROUND;
             _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
+            // Sync Windows 11 outer border color (COLORREF BGR: 0x00BBGGRR) to BorderBrush (#22444B dark / #C8D8DA light)
+            var borderColor = dark ? 0x004B4422 : 0x00DAD8C8;
+            _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_BORDER_COLOR, ref borderColor, sizeof(int));
         }
         catch
         {
@@ -1515,6 +1681,7 @@ public partial class MainWindow : Window
         public const int MONITOR_DEFAULTTONEAREST = 2;
         public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
         public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        public const int DWMWA_BORDER_COLOR = 34;
         public const int DWMWCP_ROUND = 2;
 
         [DllImport("dwmapi.dll", PreserveSig = true)]

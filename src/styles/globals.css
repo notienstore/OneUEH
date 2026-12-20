@@ -3,153 +3,236 @@
 @tailwind utilities;
 
 /* =====================================================================
-   OneUEH — Notion Design System Tokens (Option B: UEH Orange Brand Accent)
-   Source of truth: notion-design-system/skills/notion-design-system/design.md
-   Light: #FFFFFF surface · #F4F4F4 surface-container · #E0E0E0 outline
-          #000000 on-surface · #097FE8 primary/focus-ring
+   OneUEH — UEH Brand (Mallard Teal + Gold) 4-Plane System (WCAG AA)
+   Synced 1:1 with OneUEH.App/Styles/NotionLight.xaml & NotionDark.xaml
+   Plane 0: Tab Strip  (#DCE9EB light / #071619 dark)
+   Plane 1: Left Rail  (#EAF2F3 light / #0B1E22 dark)
+   Plane 2: Canvas     (#F4F8F8 light / #0F2529 dark)
+   Plane 3: Card       (#FFFFFF light / #153036 dark)
+   Plane 3b: Recessed  (#E9F0F1 light / #0C2024 dark)
+   Plane 4: Popover    (#FFFFFF light / #193940 dark)
    ===================================================================== */
 
 @layer base {
   :root {
-    --radius: 0.5rem;     /* 8px Notion md radius (Button, Card) */
-    --radius-sm: 0.25rem; /* 4px Notion sm radius (Input, Badge) */
+    --radius: 0.5rem;     /* 8px md (Button, Input) */
+    --radius-sm: 0.375rem;/* 6px sm (Badge, Kbd, compact item) */
 
-    /* Notion Primary & Focus Ring (Option B) */
-    --ueh-blue: 208 93% 47%;           /* #097FE8 — Notion Blue */
-    --ueh-blue-hover: 208 93% 40%;     /* #076BC4 — Notion hover */
-    --ueh-blue-active: 208 93% 34%;    /* #0558A3 */
-    --ueh-blue-soft: 208 90% 96%;      /* #EBF5FE */
-    --ueh-blue-border: 208 85% 62%;    /* #52A7F5 */
+    /* UEH Brand Palette — Exact Logo Teal (#005C67) + Gold (#D6A429) */
+    --ueh-blue: 186 100% 20%;           /* #005C67 — exact 100% match to oneueh-logo.png (7.70:1 on #FFFFFF) */
+    --ueh-blue-hover: 187 100% 17%;     /* #004E58 */
+    --ueh-blue-active: 187 100% 15%;    /* #00414A */
+    --ueh-blue-soft: 184 36% 91%;       /* #E1F0F1 */
+    --ueh-blue-border: 186 58% 36%;     /* #278892 */
 
-    --ueh-orange: 19 88% 57%;          /* #F26F33 — reserved for UEH brand accents/mascot */
-    --ueh-orange-text: 19 85% 39%;
-    --ueh-orange-soft: 21 100% 95%;
+    --ueh-gold: 43 68% 50%;             /* #D6A429 — brand fills/bars/dots (6.24:1 w/ #0E2F34) */
+    --ueh-gold-text: 41 100% 27%;       /* #8A5F00 — 5.65:1 white / 5.24:1 #FCF6E6 / 4.97:1 rail */
+    --ueh-gold-soft: 44 88% 91%;        /* #FCF1D2 */
+    --ueh-gold-border: 40 58% 76%;      /* #E6CFA0 */
 
-    /* Notion Neutral Surfaces */
-    --background: 0 0% 98%;            /* #FAFAFA */
-    --foreground: 0 0% 0%;             /* #000000 — Notion on-surface */
-    --surface: 0 0% 100%;              /* #FFFFFF — Notion surface */
-    --surface-recessed: 0 0% 96%;      /* #F4F4F4 — Notion surface-container */
-    --surface-hover: 0 0% 93%;         /* #EDEDED */
-    --surface-elevated: 0 0% 100%;
+    --ueh-orange: 19 88% 57%;           /* #F26F33 — secondary/SEB accent only */
+    --ueh-orange-text: 19 85% 38%;      /* #B3420E — 5.67:1 on #FFFFFF */
+    --ueh-orange-soft: 21 100% 95%;     /* #FFF0E8 */
+
+    /* 4-Plane UEH Teal-Tinted Surfaces (Exact #005C67 logo rail, Top Strip unchanged) */
+    --rail: 186 100% 20%;               /* #005C67 — 100% exact pixel match behind UEH logo text */
+    --rail-foreground: 0 0% 100%;       /* #FFFFFF — 7.70:1 on #005C67 */
+    --rail-muted: 186 43% 90%;          /* #DCEFF1 — 6.48:1 on #005C67 */
+    --rail-border: 186 60% 31%;         /* #1F737D — crisp divider */
+    --rail-hover: 186 70% 26%;          /* #146973 — subtle white/8 hover (6.37:1 w/ #FFFFFF) */
+    --rail-active: 186 55% 31%;         /* #24737C — refined white/14 translucent lift (5.50:1 w/ #FFFFFF) */
+    --rail-active-fg: 0 0% 100%;        /* #FFFFFF — crisp, calm Apple HIG selection ink */
+    --rail-active-icon: 0 0% 100%;      /* #FFFFFF — paired with inner UEH gold pill bar */
+    --rail-gold: 46 89% 64%;            /* #F5CE52 — 5.07:1 on #005C67 */
+    --rail-success: 136 87% 70%;        /* #72F595 — 5.58:1 on #005C67 */
+    --background: 180 22% 96%;          /* #F4F8F8 — Plane 2 canvas */
+    --foreground: 188 58% 13%;          /* #0E2F34 — deep UEH teal ink */
+    --surface: 0 0% 100%;               /* #FFFFFF — Plane 3 card/control */
+    --surface-recessed: 187 22% 93%;    /* #E9F0F1 — Plane 3b inset well */
+    --surface-gold: 44 79% 95%;         /* #FCF6E6 — warm UEH gold header band */
+    --surface-hover: 185 23% 90%;       /* #DFEAEB */
+    --surface-elevated: 0 0% 100%;      /* #FFFFFF — Plane 4 popover/modal */
 
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 0%;
-    --card-border-hover: 208 93% 47%;  /* #097FE8 */
+    --card-foreground: 188 58% 13%;
+    --card-border-hover: 186 100% 21%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 0%;
+    --popover-foreground: 188 58% 13%;
 
-    --primary: 208 93% 47%;            /* #097FE8 */
-    --primary-hover: 208 93% 40%;      /* #076BC4 */
-    --primary-active: 208 93% 34%;
-    --primary-soft: 208 90% 96%;       /* #EBF5FE */
-    --primary-foreground: 0 0% 100%;   /* #FFFFFF */
+    --primary: 186 100% 20%;            /* #005C67 — 7.70:1 with white text */
+    --primary-text: 186 100% 20%;       /* #005C67 — 6.58:1 on primary-soft */
+    --primary-hover: 187 100% 17%;      /* #004E58 */
+    --primary-active: 187 100% 15%;     /* #00414A */
+    --primary-soft: 184 36% 91%;        /* #E1F0F1 */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 96%;             /* #F4F4F4 */
-    --secondary-foreground: 0 0% 0%;
+    --secondary: 187 22% 93%;
+    --secondary-foreground: 188 58% 13%;
 
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 40%;      /* #666666 */
+    --muted: 187 22% 93%;
+    --muted-foreground: 189 20% 34%;    /* #456267 — 5.69–6.57:1 on all planes */
 
-    --accent: 208 90% 96%;             /* #EBF5FE */
-    --accent-foreground: 208 93% 47%;  /* #097FE8 */
+    --accent: 184 36% 91%;
+    --accent-foreground: 186 100% 21%;
 
-    --destructive: 7 92% 58%;          /* #F64932 */
-    --destructive-soft: 4 86% 96%;     /* #FEECEB */
+    --destructive: 4 73% 44%;           /* #C12A1E — 5.81:1 with white text */
+    --destructive-text: 4 73% 44%;      /* #C12A1E */
+    --destructive-soft: 3 82% 96%;      /* #FDECEB */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 133 74% 39%;            /* #1AAE39 */
-    --success-soft: 133 60% 94%;
-    --success-foreground: 0 0% 0%;
+    --success: 133 74% 39%;             /* #1AAE39 — status dots */
+    --success-text: 134 73% 28%;        /* #137A2B — 5.46:1 on #FFFFFF */
+    --success-soft: 136 49% 92%;        /* #E2F5E7 */
+    --success-foreground: 0 0% 100%;
 
-    --warning: 41 100% 53%;            /* #FFB110 */
-    --warning-soft: 42 100% 94%;
-    --warning-foreground: 0 0% 0%;
+    --warning: 43 68% 50%;              /* #D6A429 */
+    --warning-soft: 44 79% 95%;         /* #FCF6E6 */
+    --warning-foreground: 188 58% 13%;
 
-    --info: 208 93% 47%;               /* #097FE8 */
+    --info: 186 100% 21%;
     --info-foreground: 0 0% 100%;
 
-    --border: 0 0% 88%;                /* #E0E0E0 — Notion outline */
-    --border-soft: 0 0% 92%;           /* #EBEBEB */
-    --input: 0 0% 88%;                 /* #E0E0E0 */
-    --ring: 208 93% 47%;               /* #097FE8 — Notion focus-ring */
+    --border: 187 20% 82%;              /* #C8D8DA */
+    --border-soft: 185 21% 89%;         /* #DCE7E8 */
+    --input: 187 19% 77%;               /* #B9CDD0 */
+    --ring: 186 100% 20%;
 
-    /* Browser-style attached tab strip (high contrast vs #FFFFFF active tab) */
-    --tab-strip: 0 0% 88%;             /* #E0E0E0 — Notion outline gray */
-    --tab-strip-border: 0 0% 76%;      /* #C2C2C2 */
-    --tab-active: 0 0% 100%;           /* #FFFFFF */
+    /* Plane 0 — Top Tab Strip */
+    --tab-strip: 188 27% 89%;           /* #DCE9EB */
+    --tab-strip-border: 186 20% 78%;    /* #BCCFD2 */
+    --tab-active: 0 0% 100%;            /* #FFFFFF */
 
-    /* Flat Notion modal/dialog scrim */
-    --scrim: rgba(0, 0, 0, 0.45);
+    /* Modal/tour scrim */
+    --scrim: rgba(7, 29, 33, 0.46);
+
+    /* PortalIcon adaptive brand colors (exact logo teal on Light cards) */
+    --pi-teal: #005C67;
+    --pi-teal-mid: #19818C;
+    --pi-gold: #D6A429;
+    --pi-teams-front: #464EB8;
+    --pi-teams-back: #6366F1;
+    --pi-laptop-screen: #D5ECEE;
+    --pi-laptop-base: #6E9298;
+    --pi-heart-main: #E96D3B;
   }
 
   .dark {
-    /* Notion Blue Dark Mode */
-    --ueh-blue: 208 93% 56%;
-    --ueh-blue-hover: 208 93% 64%;
-    --ueh-blue-active: 208 93% 48%;
-    --ueh-blue-soft: 208 50% 16%;
-    --ueh-blue-border: 208 80% 56%;
+    /* UEH Brand Palette — Deep Teal + Luminous Gold */
+    --ueh-blue: 186 86% 27%;            /* #0A7682 — 5.35:1 with white text */
+    --ueh-blue-hover: 186 83% 33%;      /* #0E8D9B */
+    --ueh-blue-active: 186 86% 23%;     /* #08636D */
+    --ueh-blue-soft: 189 54% 17%;       /* #143C43 */
+    --ueh-blue-border: 185 65% 61%;     /* #5BD1DC */
 
-    --ueh-orange: 20 89% 65%;
-    --ueh-orange-text: 20 89% 65%;
-    --ueh-orange-soft: 18 36% 15%;
+    --ueh-gold: 45 80% 55%;             /* #E8B931 — 9.33:1 w/ #0B1E22 */
+    --ueh-gold-text: 45 86% 62%;        /* #F2C94C — 8.78:1 card / 7.96:1 header */
+    --ueh-gold-soft: 43 49% 14%;        /* #352B12 */
+    --ueh-gold-border: 45 55% 42%;      /* #A68630 */
 
-    --background: 0 0% 10%;            /* #191919 — Notion Dark */
-    --foreground: 0 0% 93%;            /* #EDEDED */
-    --surface: 0 0% 12%;               /* #1F1F1F */
-    --surface-recessed: 0 0% 16%;      /* #292929 */
-    --surface-hover: 0 0% 20%;         /* #333333 */
-    --surface-elevated: 0 0% 15%;
+    --ueh-orange: 23 88% 67%;           /* #F59A62 */
+    --ueh-orange-text: 23 88% 67%;      /* #F59A62 — 6.42:1 on #153036 */
+    --ueh-orange-soft: 20 38% 15%;      /* #362218 */
 
-    --card: 0 0% 12%;
-    --card-foreground: 0 0% 93%;
-    --card-border-hover: 208 93% 56%;
+    /* 4-Plane Deep UEH Teal Surfaces (Exact #005C67 logo rail in Dark mode too) */
+    --rail: 186 100% 20%;               /* #005C67 — 100% exact match to oneueh-logo.png */
+    --rail-foreground: 0 0% 100%;       /* #FFFFFF — 7.70:1 on #005C67 */
+    --rail-muted: 186 43% 90%;          /* #DCEFF1 — 6.48:1 on #005C67 */
+    --rail-border: 186 60% 31%;         /* #1F737D */
+    --rail-hover: 186 70% 26%;          /* #146973 — subtle white/8 hover */
+    --rail-active: 186 55% 31%;         /* #24737C — refined white/14 translucent lift (5.50:1 w/ #FFFFFF) */
+    --rail-active-fg: 0 0% 100%;        /* #FFFFFF */
+    --rail-active-icon: 0 0% 100%;      /* #FFFFFF — paired with inner UEH gold pill bar */
+    --rail-gold: 46 89% 64%;            /* #F5CE52 — 5.07:1 on #005C67 */
+    --rail-success: 136 87% 70%;        /* #72F595 — 5.58:1 on #005C67 */
+    --background: 189 46% 11%;          /* #0F2529 — Plane 2 canvas */
+    --foreground: 180 25% 95%;          /* #F0F6F6 */
+    --surface: 191 44% 15%;             /* #153036 — Plane 3 card */
+    --surface-recessed: 190 50% 9%;     /* #0C2024 — Plane 3b inset well */
+    --surface-gold: 188 34% 17%;        /* #1D373B — crisp elevated header band */
+    --surface-hover: 190 42% 19%;       /* #1C3E45 */
+    --surface-elevated: 191 44% 17%;    /* #193940 — Plane 4 popover/modal */
 
-    --popover: 0 0% 14%;
-    --popover-foreground: 0 0% 93%;
+    --card: 191 44% 15%;
+    --card-foreground: 180 25% 95%;
+    --card-border-hover: 45 80% 55%;
 
-    --primary: 208 93% 56%;
-    --primary-hover: 208 93% 64%;
-    --primary-active: 208 93% 48%;
-    --primary-soft: 208 50% 16%;
+    --popover: 191 44% 17%;             /* #193940 */
+    --popover-foreground: 180 25% 95%;
+
+    --primary: 186 86% 27%;             /* #0A7682 — 5.35:1 with white text */
+    --primary-text: 185 65% 61%;        /* #5BD1DC — 7.69:1 on card / 6.60:1 on soft */
+    --primary-hover: 186 83% 33%;       /* #0E8D9B */
+    --primary-active: 186 86% 23%;
+    --primary-soft: 189 54% 17%;        /* #143C43 */
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 0 0% 16%;
-    --secondary-foreground: 0 0% 93%;
+    --secondary: 190 42% 19%;
+    --secondary-foreground: 180 25% 95%;
 
-    --muted: 0 0% 16%;
-    --muted-foreground: 0 0% 65%;
+    --muted: 190 50% 9%;
+    --muted-foreground: 187 19% 65%;    /* #94B2B6 — 5.60–7.61:1 on all planes */
 
-    --accent: 208 50% 16%;
-    --accent-foreground: 208 93% 62%;
+    --accent: 189 54% 17%;
+    --accent-foreground: 185 65% 61%;
 
-    --destructive: 7 92% 62%;
-    --destructive-soft: 7 45% 16%;
+    --destructive: 5 71% 46%;           /* #C93022 — 5.34:1 with white text */
+    --destructive-text: 6 100% 75%;     /* #FF8B7E — 6.13:1 on #153036 */
+    --destructive-soft: 354 36% 17%;    /* #3B1C1F */
     --destructive-foreground: 0 0% 100%;
 
-    --success: 133 70% 48%;
-    --success-soft: 133 40% 14%;
+    --success: 133 70% 48%;             /* #25CF4D — dots */
+    --success-text: 134 69% 61%;        /* #56E076 — 8.17:1 on #153036 */
+    --success-soft: 158 50% 14%;        /* #123629 */
     --success-foreground: 0 0% 0%;
 
-    --warning: 41 100% 60%;
-    --warning-soft: 41 50% 15%;
-    --warning-foreground: 0 0% 10%;
+    --warning: 45 80% 55%;              /* #E8B931 */
+    --warning-soft: 43 49% 14%;         /* #352B12 */
+    --warning-foreground: 180 25% 95%;
 
-    --info: 208 93% 56%;
-    --info-foreground: 0 0% 100%;
+    --info: 185 65% 61%;
+    --info-foreground: 190 51% 9%;
 
-    --border: 0 0% 20%;
-    --border-soft: 0 0% 17%;
-    --input: 0 0% 24%;
-    --ring: 208 93% 56%;
+    --border: 190 38% 21%;              /* #22444B */
+    --border-soft: 190 39% 17%;         /* #1B383E */
+    --input: 190 34% 25%;               /* #2A5056 */
+    --ring: 185 65% 61%;
 
-    --tab-strip: 0 0% 7%;              /* #121212 — clearly recessed in dark mode */
-    --tab-strip-border: 0 0% 20%;
-    --tab-active: 0 0% 16%;            /* #292929 — Notion dark surface-container */
+    /* Plane 0 — Top Tab Strip */
+    --tab-strip: 190 56% 6%;            /* #071619 */
+    --tab-strip-border: 190 42% 17%;    /* #19373D */
+    --tab-active: 189 46% 11%;          /* #0F2529 — merges seamlessly into canvas */
 
-    --scrim: rgba(0, 0, 0, 0.62);
+    --scrim: rgba(2, 11, 13, 0.64);
+
+    /* PortalIcon adaptive colors — luminous teal over #153036 Dark cards */
+    --pi-teal: #27A6B4;
+    --pi-teal-mid: #53C6D2;
+    --pi-gold: #ECC146;
+    --pi-teams-front: #5B63D3;
+    --pi-teams-back: #8389F5;
+    --pi-laptop-screen: #E2F3F5;
+    --pi-laptop-base: #8CB0B6;
+    --pi-heart-main: #F27B4A;
+  }
+
+  /* Bare unboxed icons sitting directly on solid #005C67 left rail — luminous contrast, zero white box */
+  .portal-icon-on-rail {
+    --pi-teal: #7CE0E8;
+    --pi-teal-mid: #B8F2F7;
+    --pi-gold: #F5CE52;
+    --pi-teams-front: #6870E5;
+    --pi-teams-back: #A7AEFF;
+    --pi-laptop-screen: #FFFFFF;
+    --pi-laptop-base: #B8F2F7;
+    --pi-heart-main: #F48454;
+  }
+
+  /* Account emblem keeps deep #005C67 ink inside its own built-in light avatar square */
+  .portal-icon-plate {
+    --pi-teal: #005C67;
+    --pi-teal-mid: #19818C;
+    --pi-gold: #D6A429;
   }
 
   * {
@@ -193,11 +276,12 @@ html.splash-active [data-logo-target] {
   opacity: 0;
 }
 
-/* Restrained Notion hairline divider under internal page titles */
-.ueh-underline {
-  height: 1px;
-  width: 32px;
-  background-color: hsl(var(--border));
+/* Crisp anti-aliased text rendering for white glyphs on saturated #005C67 UEH rail */
+.oneueh-rail-text {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  font-feature-settings: "kern" 1, "liga" 1;
 }
 
 /* Chrome-style attached active tab with concave bottom corner fillets */
@@ -233,6 +317,21 @@ html.splash-active [data-logo-target] {
   background: radial-gradient(circle at 10px 0, transparent 9.5px, hsl(var(--tab-active)) 10px);
 }
 
+/* Translucent sticky scroll-edge bar for long directory views (Apple HIG layout.md) */
+.scroll-edge-bar {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background-color: hsl(var(--background) / 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.dark .shadow-modal {
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
 /* Slim minimal scrollbar */
 .custom-scrollbar::-webkit-scrollbar {
   width: 6px;
@@ -262,16 +361,16 @@ html.splash-active [data-logo-target] {
 
 /* Minimal Sonner toast styling */
 [data-sonner-toaster] {
-  --normal-bg: hsl(var(--surface));
+  --normal-bg: hsl(var(--popover));
   --normal-border: hsl(var(--border));
   --normal-text: hsl(var(--foreground));
 }
 
 [data-sonner-toast] {
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   padding: 0.75rem 1rem !important;
   font-family: inherit !important;
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14) !important;
 }
 
 [data-sonner-toast]:not([data-type="error"]) {
@@ -294,7 +393,7 @@ html.splash-active [data-logo-target] {
 }
 
 [data-sonner-toast][data-type="success"] [data-icon] {
-  color: hsl(var(--success)) !important;
+  color: hsl(var(--success-text)) !important;
 }
 
 [data-sonner-toast][data-type="warning"] [data-icon] {
@@ -302,7 +401,7 @@ html.splash-active [data-logo-target] {
 }
 
 [data-sonner-toast][data-type="info"] [data-icon] {
-  color: hsl(var(--primary)) !important;
+  color: hsl(var(--primary-text)) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -320,13 +419,4 @@ input,
 textarea,
 [data-selectable="true"] {
   user-select: text;
-}
-
-@keyframes bubble-float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-4px);
-  }
 }
