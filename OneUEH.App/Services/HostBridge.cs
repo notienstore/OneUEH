@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.1",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.2",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",
@@ -386,7 +386,7 @@ public sealed class HostBridge
                 Emit("update-progress", new UpdateProgressEvent
                 {
                     Stage = "installing",
-                    Message = "Đang khởi chạy trình cài đặt — vui lòng chờ giây lát…",
+                    Message = "Đang mở trình cài đặt…",
                 });
 
                 var exePath = Process.GetCurrentProcess().MainModule?.FileName ?? Environment.ProcessPath ?? string.Empty;

@@ -37,7 +37,7 @@ public static class UpdateService
         onProgress?.Invoke(new UpdateProgressEvent
         {
             Stage = "downloading",
-            Message = $"Đang tải OneUEH v{cleanVer}...",
+            Message = $"Đang tải OneUEH v{cleanVer}…",
         });
 
         var tempPath = Path.Combine(Path.GetTempPath(), $"OneUEH_{cleanVer}_x64-setup.exe");

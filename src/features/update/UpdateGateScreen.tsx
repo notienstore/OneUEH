@@ -104,9 +104,10 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
             draggable={false}
             className="h-32 w-auto object-contain select-none pointer-events-none"
           />
-          <p className="text-[11px] font-medium text-muted-foreground text-center leading-snug">
-            Tự mở lại sau khi cài · Giữ nguyên phiên đăng nhập
-          </p>
+          <div className="text-[11px] font-medium text-muted-foreground text-center leading-relaxed space-y-0.5 text-balance">
+            <p>Tự mở lại sau khi cài</p>
+            <p>Giữ nguyên phiên đăng nhập</p>
+          </div>
         </div>
 
         {/* Right: Clean action column */}
@@ -141,55 +142,47 @@ export function UpdateGateScreen({ update }: { update: UpdateInfo }) {
           </div>
 
           <div className="space-y-3">
-            {busy && statusMsg && (
-              <div className="rounded-md border border-border bg-surface-recessed px-3 py-2 text-center space-y-1">
-                <div className="flex items-center justify-center gap-2 text-[12px] font-semibold text-foreground">
+            {errorMsg && (
+              <div className="rounded-[8px] border border-destructive/25 bg-destructive-soft px-3 py-2 text-[11.5px] font-medium text-destructive leading-snug">
+                {errorMsg}
+              </div>
+            )}
+
+            {busy ? (
+              <div className="rounded-[10px] border border-primary/25 bg-primary-soft/75 dark:bg-primary-soft/45 px-4 py-3.5 text-center space-y-1 shadow-[0_1px_2px_rgba(9,127,232,0.08)]">
+                <div className="flex items-center justify-center gap-2 text-[12.5px] font-semibold text-primary leading-snug">
                   <Loader2 className="h-3.5 w-3.5 animate-spin shrink-0" />
-                  <span>{statusMsg}</span>
+                  <span className="whitespace-nowrap">
+                    {stage === "installing"
+                      ? `Đang cài đặt OneUEH v${update.latestVersion}…`
+                      : statusMsg || `Đang tải OneUEH v${update.latestVersion}…`}
+                  </span>
                 </div>
-                <p className="text-[11px] text-muted-foreground leading-snug">
+                <p className="text-[11.5px] text-muted-foreground leading-snug text-balance">
                   {stage === "installing"
-                    ? "Cửa sổ cập nhật sẽ hiển thị trong lúc cài — em vui lòng đừng mở lại app nhé."
-                    : "Tải xong sẽ hiện cửa sổ cài đặt và tự mở lại app."}
+                    ? "Vui lòng chờ, app sẽ tự mở lại."
+                    : "Tải xong app sẽ tự cài đặt và mở lại."}
                 </p>
               </div>
-            )}
-
-            {errorMsg && (
-              <p className="text-[11.5px] font-medium text-destructive leading-snug">
-                {errorMsg}
-              </p>
-            )}
-
-            <div className="space-y-2.5">
+            ) : (
               <Button
                 className="w-full h-10 text-[13px] font-semibold"
-                disabled={busy}
                 onClick={() => void handleUpdate()}
               >
-                {busy ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    {stage === "installing" ? "Đang cài đặt…" : "Đang tải về…"}
-                  </>
-                ) : (
-                  <>
-                    <Download className="h-4 w-4" />
-                    Cập nhật ngay
-                  </>
-                )}
+                <Download className="h-4 w-4" />
+                Cập nhật ngay
               </Button>
+            )}
 
-              <div className="text-center">
-                <button
-                  type="button"
-                  onClick={() => void ipcOpenExternal(update.releaseUrl)}
-                  className="inline-flex items-center gap-1.5 rounded-[7px] border border-transparent px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:border-border-soft hover:bg-surface-recessed hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-150 cursor-pointer"
-                >
-                  <span>Kiểm tra bản phát hành trên GitHub</span>
-                  <ExternalLink className="h-3 w-3" />
-                </button>
-              </div>
+            <div className="text-center">
+              <button
+                type="button"
+                onClick={() => void ipcOpenExternal(update.releaseUrl)}
+                className="inline-flex items-center gap-1.5 rounded-[7px] border border-transparent px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground hover:border-border-soft hover:bg-surface-recessed hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-150 cursor-pointer"
+              >
+                <span>Kiểm tra bản phát hành trên GitHub</span>
+                <ExternalLink className="h-3 w-3" />
+              </button>
             </div>
           </div>
         </div>

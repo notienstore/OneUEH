@@ -134,7 +134,7 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
         const prev = localStorage.getItem(key);
         localStorage.setItem(key, info.version);
         if (prev && prev !== info.version) {
-          toast.success(`Đã cập nhật thành công lên OneUEH v${info.version}!`, {
+          toast.success(`Đã cập nhật lên OneUEH v${info.version}!`, {
             duration: 6000,
           });
         }
