@@ -2,8 +2,8 @@ import React from "react";
 import { Loader2, ExternalLink } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { AdaptiveRail } from "@/app/AdaptiveRail";
-import { FloatingPopup } from "@/app/FloatingPopup";
 import { TitleBar } from "@/app/TitleBar";
+import { getPinnedIds, resolveAllModules } from "@/catalog/catalogUtils";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLockScreen } from "@/features/auth/AppLockScreen";
@@ -28,23 +28,50 @@ import { SettingsView } from "@/features/settings/SettingsView";
 import { LogoSplash } from "@/features/splash/LogoSplash";
 import { UpdateGateScreen } from "@/features/update/UpdateGateScreen";
 import {
+  ipcGetAppInfo,
   ipcGetAppLockStatus,
   ipcOpenDownloadedFile,
-  ipcOpenFloatingPopup,
+  ipcSetFullscreenShell,
   ipcSetOverlayHidden,
-  ipcUpdateLayoutInsets,
-  isTauri,
+  ipcSyncShellState,
+  isDesktopHost,
   onAuthStatus,
   onDownloadEvent,
   onOpenUrlNewTab,
+  onShellAction,
   onShellShortcut,
   onTabMeta,
   type AppLockStatus,
 } from "@/lib/tauriApi";
-import { flushPendingSave, useAppStore } from "@/store/useAppStore";
+import { flushPendingSave, useAppStore, type ShellRoute } from "@/store/useAppStore";
 import { checkForAppUpdate, type UpdateInfo } from "@/lib/updater";
 
-function AppContent() {
+const THEME_CYCLE = ["light", "dark", "system"] as const;
+const RAIL_EXPANDED_LABELS: Record<string, string> = {
+  dsa: "Chăm sóc SV (DSA)",
+  youth: "Đoàn – Hội UEH",
+};
+
+function getRouteLabel(route: ShellRoute): string {
+  switch (route) {
+    case "catalog":
+      return "Ngăn danh mục UEH";
+    case "contacts":
+      return "Liên hệ phòng ban UEH";
+    case "downloads":
+      return "Tải xuống";
+    case "login":
+      return "Trung tâm Đăng nhập UEH";
+    case "personalize":
+      return "Cá nhân hóa không gian";
+    case "settings":
+      return "Cài đặt ứng dụng";
+    default:
+      return "Không gian UEH";
+  }
+}
+
+function AppContent({ splashActive }: { splashActive: boolean }) {
   const {
     initialized,
     config,
@@ -55,6 +82,9 @@ function AppContent() {
     customLinkModal,
     topAutoHidden,
     zenMode,
+    authState,
+    downloads,
+    hasUnreadDownload,
     init,
     applyTabMeta,
     applyAuthStatus,
@@ -68,6 +98,11 @@ function AppContent() {
     setZenMode,
     openActiveExternal,
   } = useAppStore();
+
+  const isEmbedded = React.useMemo(() => {
+    if (!isDesktopHost()) return false;
+    return new URLSearchParams(window.location.search).get("embedded") === "1";
+  }, []);
 
   const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
   const [mandatoryUpdate, setMandatoryUpdate] = React.useState<UpdateInfo | null>(null);
@@ -86,12 +121,11 @@ function AppContent() {
     }
   });
 
-  // Initialize config & App Lock status from Rust, plus post-update toast & mandatory update check
+  // Initialize config & App Lock status from desktop host, plus post-update toast & mandatory update check
   React.useEffect(() => {
     void init();
     void ipcGetAppLockStatus().then(setLockStatus);
-    void import("@/lib/tauriApi")
-      .then((m) => m.ipcGetAppInfo())
+    void ipcGetAppInfo()
       .then((info) => {
         if (!info.version || info.version.endsWith("-web")) return;
         const key = "oneueh_last_seen_version";
@@ -104,7 +138,7 @@ function AppContent() {
         }
       })
       .catch(() => {});
-    if (!isTauri()) return;
+    if (!isDesktopHost()) return;
     const t = window.setTimeout(() => {
       void checkForAppUpdate()
         .then((res) => {
@@ -120,6 +154,13 @@ function AppContent() {
   }, [init]);
 
   const isLocked = !!lockStatus && lockStatus.enabled && !lockStatus.unlocked;
+  const fullscreenShell =
+    splashActive || !lockStatus || isLocked || !!mandatoryUpdate || showOnboarding;
+
+  React.useEffect(() => {
+    if (!isEmbedded) return;
+    void ipcSetFullscreenShell(fullscreenShell);
+  }, [isEmbedded, fullscreenShell]);
 
   // Apply light/dark/system theme class
   React.useEffect(() => {
@@ -142,7 +183,100 @@ function AppContent() {
     return () => mq.removeEventListener("change", handler);
   }, [config.preferences.theme]);
 
-  // Subscribe to Rust events (tab metadata, downloads, focused shortcuts)
+  // Push resolved shell state to native WPF chrome (Left Rail, Tab Strip, Popups)
+  React.useEffect(() => {
+    if (!isEmbedded || !initialized) return;
+    const allModules = resolveAllModules(config);
+    const pinnedIds = getPinnedIds(config);
+    const pinnedModules = pinnedIds
+      .map((id) => allModules.find((m) => m.id === id))
+      .filter((m): m is NonNullable<typeof m> => !!m && !m.hidden)
+      .map((mod) => ({
+        id: mod.id,
+        title: mod.title,
+        shortTitle: mod.shortTitle,
+        expandedLabel: RAIL_EXPANDED_LABELS[mod.id] ?? mod.title,
+        icon: mod.icon,
+        isActive: route === "tab" && tabs.some((t) => t.id === activeTabId && t.moduleId === mod.id),
+        isOpen: tabs.some((t) => t.moduleId === mod.id),
+      }));
+
+    const anySignedIn =
+      authState.ueh === "signed-in" ||
+      authState.google === "signed-in" ||
+      authState.microsoft === "signed-in";
+    const needsLogin = authState.ueh === "needs-login" && !anySignedIn;
+    const authTitle =
+      config.auth.accountLabel?.trim() || (anySignedIn ? "Tài khoản UEH" : "Đăng nhập UEH");
+    const authStatusText = anySignedIn
+      ? "Đã nhận diện phiên"
+      : needsLogin
+        ? "Cần đăng nhập lại"
+        : "SSO · Google · Teams";
+
+    const activeTabObj = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
+    const activeModObj = activeTabObj
+      ? allModules.find((m) => m.id === activeTabObj.moduleId)
+      : null;
+
+    void ipcSyncShellState({
+      route,
+      routeLabel: getRouteLabel(route),
+      activeTabId,
+      theme: config.preferences.theme,
+      railExpanded: config.preferences.railExpanded ?? true,
+      compactRail: !!config.preferences.compactRail,
+      zenMode,
+      topAutoHidden,
+      adBlockEnabled: config.preferences.adBlockEnabled ?? true,
+      authTitle,
+      authStatusText,
+      anySignedIn,
+      needsLogin,
+      hasUnreadDownload,
+      pinnedModules,
+      tabs: tabs.map((t) => ({
+        id: t.id,
+        moduleId: t.moduleId,
+        title: t.title,
+        url: t.url,
+        icon: t.icon,
+        loading: t.loading,
+        zoom: t.zoom,
+        isBrowser: !!t.isBrowser,
+      })),
+      activeModule: activeModObj
+        ? {
+            id: activeModObj.id,
+            shortTitle: activeModObj.shortTitle,
+            layoutHint: activeModObj.layoutHint,
+            layoutMode: activeModObj.layoutMode,
+          }
+        : null,
+      downloads: downloads.slice(0, 8).map((d) => ({
+        id: d.id,
+        fileName: d.fileName,
+        url: d.url,
+        path: d.path ?? null,
+        status: d.status,
+        sizeBytes: d.sizeBytes ?? null,
+      })),
+    });
+  }, [
+    isEmbedded,
+    initialized,
+    config,
+    route,
+    tabs,
+    activeTabId,
+    authState,
+    downloads,
+    hasUnreadDownload,
+    zenMode,
+    topAutoHidden,
+  ]);
+
+  // Subscribe to desktop host events (tab metadata, downloads, shortcuts, native chrome actions)
   React.useEffect(() => {
     const unlisteners: Array<() => void> = [];
 
@@ -152,41 +286,97 @@ function AppContent() {
       if (ev?.url) void useAppStore.getState().openUrlInNewTab(ev.url);
     }).then((fn) => unlisteners.push(fn));
 
-    if (isTauri()) {
-      void import("@tauri-apps/api/event").then(({ listen }) =>
-        listen<{ type: string; enabled?: boolean }>("popup-action", (ev) => {
-          const payload = ev.payload;
-          if (payload.type === "open-downloads") {
-            useAppStore.getState().setRoute("downloads");
-          } else if (payload.type === "toggle-adblock") {
-            const next = !!payload.enabled;
-            useAppStore.getState().updatePreferences({ adBlockEnabled: next });
-            toast.success(
-              next
-                ? "Đã bật AdGuard AdBlocker (áp dụng khi mở lại app)."
-                : "Đã tắt AdGuard AdBlocker (áp dụng khi mở lại app)."
-            );
-          }
-        }).then((fn) => unlisteners.push(fn))
-      );
-    }
+    void onShellAction((act) => {
+      if (isLocked) return;
+      const s = useAppStore.getState();
+      switch (act.type) {
+        case "set-route":
+          if (act.route) s.setRoute(act.route as Exclude<ShellRoute, "tab">);
+          break;
+        case "toggle-catalog":
+          s.toggleCatalog();
+          break;
+        case "open-module": {
+          if (!act.id) break;
+          const mod = resolveAllModules(s.config).find((m) => m.id === act.id);
+          if (mod) void s.openModule(mod);
+          break;
+        }
+        case "open-new-tab":
+          void s.openNewBrowserTab();
+          break;
+        case "open-url-new-tab":
+          if (act.url) void s.openUrlInNewTab(act.url);
+          break;
+        case "navigate-tab":
+          if (act.tabId && act.url) void s.navigateTab(act.tabId, act.url);
+          break;
+        case "activate-tab":
+          if (act.tabId) void s.activateTab(act.tabId);
+          break;
+        case "close-tab":
+          if (act.tabId) void s.closeTab(act.tabId);
+          break;
+        case "reorder-tabs":
+          if (act.fromId && act.toId) s.reorderTabs(act.fromId, act.toId);
+          break;
+        case "tab-back":
+          s.tabBack();
+          break;
+        case "tab-forward":
+          s.tabForward();
+          break;
+        case "tab-reload":
+          s.tabReload();
+          break;
+        case "open-custom-link":
+          s.openCustomLinkModal(null);
+          break;
+        case "cycle-theme": {
+          const cur = s.config.preferences.theme;
+          const next = THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length];
+          s.updatePreferences({ theme: next });
+          break;
+        }
+        case "toggle-rail-expanded":
+          s.toggleRailExpandedMode();
+          break;
+        case "open-command-palette":
+          s.setCommandOpen(true);
+          break;
+        case "toggle-zen":
+          s.toggleZenMode();
+          break;
+        case "set-zen":
+          s.setZenMode(!!act.zen);
+          break;
+        case "toggle-adblock": {
+          const next = !!act.enabled;
+          s.updatePreferences({ adBlockEnabled: next });
+          toast.success(
+            next
+              ? "Đã bật AdGuard AdBlocker."
+              : "Đã tắt AdGuard AdBlocker."
+          );
+          break;
+        }
+        case "open-external":
+          s.openActiveExternal();
+          break;
+        case "adjust-zoom":
+          if (typeof act.delta === "number") s.adjustActiveZoom(act.delta);
+          break;
+        case "set-zoom":
+          if (typeof act.zoom === "number") s.setActiveZoom(act.zoom);
+          break;
+      }
+    }).then((fn) => unlisteners.push(fn));
 
     void onDownloadEvent((ev) => {
       useAppStore.getState().recordDownloadEvent(ev);
-      if (isTauri()) {
-        void import("@tauri-apps/api/event").then(({ emit }) =>
-          emit("downloads-updated")
-        );
-      }
       const showToast = useAppStore.getState().config.preferences.showDownloadToast ?? true;
       if (ev.status === "started") {
-        if (isTauri()) {
-          const btn = document.querySelector<HTMLElement>('[data-tour="titlebar-downloads"]');
-          if (btn) {
-            const rect = btn.getBoundingClientRect();
-            void ipcOpenFloatingPopup("downloads", rect.right, rect.bottom, 320, 340, false);
-          }
-        } else {
+        if (!isDesktopHost()) {
           useAppStore.getState().setDownloadMenuOpen(true);
         }
         if (showToast) {
@@ -247,7 +437,7 @@ function AppContent() {
 
     void onShellShortcut(handleAction).then((fn) => unlisteners.push(fn));
 
-    // Also handle keyboard shortcuts directly inside shell webview (for browser preview & shell focus)
+    // Also handle keyboard shortcuts directly inside shell webview
     const onKeyDown = (e: KeyboardEvent) => {
       if (isLocked) return;
       if (e.key === "Escape" && useAppStore.getState().zenMode) {
@@ -312,7 +502,6 @@ function AppContent() {
     isLocked,
   ]);
 
-  const mainRef = React.useRef<HTMLElement | null>(null);
   const activeTab = route === "tab" ? tabs.find((t) => t.id === activeTabId) : null;
   const isNewTabActive = route === "tab" && activeTab?.url === "oneueh://newtab";
   const overlayHidden =
@@ -325,46 +514,10 @@ function AppContent() {
     commandOpen ||
     customLinkModal.open;
 
-  // Single source of truth for child WebView2 visibility (prevents ghost webviews over Home/modals)
+  // Single source of truth for external WebView2 tab visibility
   React.useEffect(() => {
     void ipcSetOverlayHidden(overlayHidden);
   }, [overlayHidden]);
-
-  // Measure actual <main> bounding box and keep child WebView2 pixel-locked across rail collapse,
-  // drawer toggles, compactRail changes, window maximize/resize, and Windows DPI scaling.
-  // Dedup happens inside ipcUpdateLayoutInsets so zero redundant SetBounds calls ever occur.
-  React.useEffect(() => {
-    const el = mainRef.current;
-    if (!el) return;
-    let rafId: number | null = null;
-    const pushBounds = () => {
-      const rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) return;
-      void ipcUpdateLayoutInsets({
-        left: Math.round(rect.left),
-        top: Math.round(rect.top),
-        right: 0,
-        bottom: 0,
-      });
-    };
-    pushBounds();
-    const ro = new ResizeObserver(() => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(pushBounds);
-    });
-    ro.observe(el);
-    return () => {
-      ro.disconnect();
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-    };
-  }, [
-    zenMode,
-    route,
-    topAutoHidden,
-    isLocked,
-    config.preferences.railExpanded,
-    config.preferences.compactRail,
-  ]);
 
   if (!lockStatus) {
     return (
@@ -416,72 +569,71 @@ function AppContent() {
   return (
     <TooltipProvider delayDuration={260}>
       <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
-        <AdaptiveRail />
+        {!isEmbedded && <AdaptiveRail />}
 
         <div className="flex flex-1 min-w-0 flex-col h-full overflow-hidden">
-          <TitleBar />
+          {!isEmbedded && <TitleBar />}
 
           <div className="flex flex-1 min-h-0 overflow-hidden relative">
-            <main ref={mainRef} className="flex-1 min-w-0 h-full overflow-hidden relative bg-background">
-            {!initialized ? (
-              <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                Đang khởi tạo OneUEH...
-              </div>
-            ) : route === "home" ? (
-              <HomeDashboard />
-            ) : route === "catalog" ? (
-              <CatalogView />
-            ) : route === "contacts" ? (
-              <ContactsView />
-            ) : route === "downloads" ? (
-              <DownloadsView />
-            ) : route === "login" ? (
-              <LoginHubView />
-            ) : route === "personalize" ? (
-              <PersonalizeView />
-            ) : route === "settings" ? (
-              <SettingsView />
-            ) : isNewTabActive && activeTab ? (
-              <NewTabView tabId={activeTab.id} />
-            ) : (
-              /* Tab backdrop visible behind/while child WebView2 mounts (or in web preview) */
-              <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                {activeTab ? (
-                  <>
-                    {activeTab.loading ? (
-                      <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                    ) : (
-                      <ExternalLink className="h-6 w-6 text-muted-foreground" />
-                    )}
-                    <div className="space-y-1">
-                      <p className="font-sans text-base font-bold text-foreground">
-                        {isTauri()
-                          ? `Đang mở ${activeTab.title}...`
-                          : `Chế độ xem trước web — ${activeTab.title}`}
-                      </p>
-                      <p className="text-xs font-mono text-muted-foreground">
-                        {activeTab.url}
-                      </p>
-                      {!isTauri() && (
-                        <p className="text-xs text-muted-foreground max-w-md pt-1">
-                          Trong bản desktop Tauri v2, trang này hiển thị trực tiếp bên trong khung WebView2 dùng chung cookie SSO.
-                        </p>
+            <main className="flex-1 min-w-0 h-full overflow-hidden relative bg-background">
+              {!initialized ? (
+                <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
+                  Đang khởi tạo OneUEH...
+                </div>
+              ) : route === "home" ? (
+                <HomeDashboard />
+              ) : route === "catalog" ? (
+                <CatalogView />
+              ) : route === "contacts" ? (
+                <ContactsView />
+              ) : route === "downloads" ? (
+                <DownloadsView />
+              ) : route === "login" ? (
+                <LoginHubView />
+              ) : route === "personalize" ? (
+                <PersonalizeView />
+              ) : route === "settings" ? (
+                <SettingsView />
+              ) : isNewTabActive && activeTab ? (
+                <NewTabView tabId={activeTab.id} />
+              ) : (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+                  {activeTab ? (
+                    <>
+                      {activeTab.loading ? (
+                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                      ) : (
+                        <ExternalLink className="h-6 w-6 text-muted-foreground" />
                       )}
-                    </div>
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      onClick={openActiveExternal}
-                      className="mt-2"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      Mở bằng trình duyệt ngoài
-                    </Button>
-                  </>
-                ) : null}
-              </div>
-            )}
+                      <div className="space-y-1">
+                        <p className="font-sans text-base font-bold text-foreground">
+                          {isDesktopHost()
+                            ? `Đang mở ${activeTab.title}...`
+                            : `Chế độ xem trước web — ${activeTab.title}`}
+                        </p>
+                        <p className="text-xs font-mono text-muted-foreground">
+                          {activeTab.url}
+                        </p>
+                        {!isDesktopHost() && (
+                          <p className="text-xs text-muted-foreground max-w-md pt-1">
+                            Trong bản desktop OneUEH (.NET 10 WPF + WebView2), trang này hiển thị trực tiếp bên trong khung WebView2 dùng chung cookie SSO.
+                          </p>
+                        )}
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={openActiveExternal}
+                        className="mt-2"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        Mở bằng trình duyệt ngoài
+                      </Button>
+                    </>
+                  ) : null}
+                </div>
+              )}
             </main>
           </div>
         </div>
@@ -504,18 +656,11 @@ function AppContent() {
 
 /** Root: plays the logo splash on every launch (first run included), then hands over to the app. */
 export function App() {
-  const popupKind = React.useMemo(() => {
-    const p = new URLSearchParams(window.location.search).get("popup");
-    return p === "downloads" || p === "menu" ? p : null;
-  }, []);
-  const [splashActive, setSplashActive] = React.useState(!popupKind);
+  const [splashActive, setSplashActive] = React.useState(true);
   const handleSplashDone = React.useCallback(() => setSplashActive(false), []);
-  if (popupKind) {
-    return <FloatingPopup kind={popupKind} />;
-  }
   return (
     <>
-      <AppContent />
+      <AppContent splashActive={splashActive} />
       {splashActive && <LogoSplash onDone={handleSplashDone} />}
     </>
   );

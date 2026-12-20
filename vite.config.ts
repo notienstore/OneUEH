@@ -2,8 +2,6 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-const host = process.env.TAURI_DEV_HOST;
-
 export default defineConfig({
   plugins: [react()],
   resolve: {
@@ -15,21 +13,13 @@ export default defineConfig({
   server: {
     port: 1420,
     strictPort: true,
-    host: host || false,
-    hmr: host
-      ? {
-          protocol: "ws",
-          host,
-          port: 1421,
-        }
-      : undefined,
     watch: {
-      ignored: ["**/src-tauri/**"],
+      ignored: ["**/OneUEH.App/bin/**", "**/OneUEH.App/obj/**", "**/OneUEH.Core/bin/**", "**/OneUEH.Core/obj/**", "**/OneUEH.Tests/bin/**", "**/OneUEH.Tests/obj/**"],
     },
   },
   build: {
-    target: ["es2021", "chrome105", "safari13"],
-    minify: !process.env.TAURI_ENV_DEBUG ? "esbuild" : false,
-    sourcemap: !!process.env.TAURI_ENV_DEBUG,
+    target: ["es2021", "chrome105"],
+    minify: "esbuild",
+    sourcemap: false,
   },
 });

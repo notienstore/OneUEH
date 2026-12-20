@@ -1,5 +1,4 @@
 import React from "react";
-import { open as dialogOpen } from "@tauri-apps/plugin-dialog";
 import { FileDown, FolderOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -10,8 +9,9 @@ import {
   ipcGetDefaultDownloadDir,
   ipcOpenDownloadedFile,
   ipcOpenDownloadFolder,
+  ipcPickFolder,
   ipcRevealPath,
-  isTauri,
+  isDesktopHost,
 } from "@/lib/tauriApi";
 import { getHostname } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -54,17 +54,13 @@ export function DownloadsView() {
   const currentDir = config.preferences.downloadDir?.trim() || defaultDir || "Downloads";
 
   const handlePickFolder = async () => {
-    if (!isTauri()) {
+    if (!isDesktopHost()) {
       toast.info("Tính năng chọn thư mục hoạt động trên bản desktop Windows.");
       return;
     }
     try {
-      const selected = await dialogOpen({
-        directory: true,
-        multiple: false,
-        defaultPath: currentDir || undefined,
-      });
-      if (!selected || Array.isArray(selected)) return;
+      const selected = await ipcPickFolder(currentDir || undefined);
+      if (!selected) return;
       updatePreferences({ downloadDir: selected });
       toast.success("Đã đổi thư mục lưu tệp tải xuống");
     } catch (err) {

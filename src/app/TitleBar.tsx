@@ -36,9 +36,7 @@ import { toast } from "sonner";
 import {
   ipcOpenDownloadedFile,
   ipcOpenDownloadFolder,
-  ipcOpenFloatingPopup,
   ipcRevealPath,
-  isTauri,
   ipcWindowClose,
   ipcWindowIsMaximized,
   ipcWindowMinimize,
@@ -642,44 +640,7 @@ export function TitleBar() {
           </>
         )}
 
-        {/* Download manager button — floating WebviewWindow on desktop, dropdown on web preview */}
-        {isTauri() ? (
-          <button
-            type="button"
-            data-tour="titlebar-downloads"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              void ipcOpenFloatingPopup("downloads", rect.right, rect.bottom, 320, 340, true);
-            }}
-            className={cn(
-              "relative flex h-7 w-7 items-center justify-center rounded-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer",
-              route === "downloads"
-                ? "bg-primary-soft text-primary"
-                : "text-foreground/75 hover:text-foreground hover:bg-surface/65"
-            )}
-            title={
-              activeDownloadCount > 0
-                ? `Đang tải ${activeDownloadCount} tệp…`
-                : "Tải xuống gần đây"
-            }
-            aria-label="Tải xuống"
-          >
-            <Download
-              className={cn(
-                "h-3.5 w-3.5",
-                activeDownloadCount > 0 && "text-primary animate-pulse"
-              )}
-            />
-            {(activeDownloadCount > 0 || hasUnreadDownload) && (
-              <span
-                className={cn(
-                  "absolute right-1 top-1 h-1.5 w-1.5 rounded-full",
-                  activeDownloadCount > 0 ? "bg-primary animate-pulse" : "bg-success"
-                )}
-              />
-            )}
-          </button>
-        ) : (
+        {/* Download manager button (web preview — native WPF Popup used on desktop) */}
         <DropdownMenu open={downloadMenuOpen} onOpenChange={setDownloadMenuOpen}>
           <DropdownMenuTrigger asChild>
             <button
@@ -814,23 +775,8 @@ export function TitleBar() {
             </button>
           </DropdownMenuContent>
         </DropdownMenu>
-        )}
 
-        {/* 3-dot quick menu (AdGuard AdBlocker toggle) — floating WebviewWindow on desktop */}
-        {isTauri() ? (
-          <button
-            type="button"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              void ipcOpenFloatingPopup("menu", rect.right, rect.bottom, 244, 96, true);
-            }}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-foreground/75 hover:text-foreground hover:bg-surface/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
-            title="Tiện ích mở rộng & AdGuard"
-            aria-label="Mở menu tùy chọn"
-          >
-            <MoreVertical className="h-3.5 w-3.5" />
-          </button>
-        ) : (
+        {/* 3-dot quick menu (AdGuard AdBlocker toggle — native WPF Popup used on desktop) */}
         <DropdownMenu onOpenChange={(open) => setTitlebarMenuOffset(open ? 108 : 0)}>
           <DropdownMenuTrigger asChild>
             <button
@@ -889,7 +835,6 @@ export function TitleBar() {
             </button>
           </DropdownMenuContent>
         </DropdownMenu>
-        )}
 
         {/* Bare command trigger — zero nested chip/kbd boxes */}
         <button

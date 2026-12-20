@@ -1,6 +1,6 @@
 # OneUEH — Trung tâm điều hướng hệ sinh thái web UEH
 
-Ứng dụng desktop Windows xây dựng bằng **Tauri v2 (Rust + WebView2)** và **React 19 + TypeScript**, tập hợp toàn bộ hệ sinh thái trang web của Đại học Kinh tế TP. Hồ Chí Minh (UEH) vào một cửa sổ thống nhất.
+Ứng dụng desktop Windows xây dựng bằng **C# (.NET 10 LTS) + WPF + `Microsoft.Web.WebView2`** (native chrome & tab strip) kết hợp **React 19 + TypeScript** (giao diện nội bộ nhúng qua `https://oneueh.local`), tập hợp toàn bộ hệ sinh thái trang web của Đại học Kinh tế TP. Hồ Chí Minh (UEH) vào một cửa sổ thống nhất.
 
 ## Nguyên tắc cốt lõi
 - **Không can thiệp hệ thống gốc:** Chỉ đóng vai trò lớp vỏ điều hướng tập trung; không kết nối, chỉnh sửa hay giả lập cơ sở dữ liệu/API gốc của UEH.
@@ -75,22 +75,28 @@ Kiến trúc đã chừa sẵn `AppModule` union (`external-web` | `internal-app
 - Đồng bộ cấu hình đa thiết bị (tùy chọn, ưu tiên offline)
 - Thông báo native Windows
 
-## Hướng dẫn phát triển & đóng gói NSIS
+## Kiến trúc & phát triển (.NET 10 WPF + WebView2 Hybrid)
+- `OneUEH.Core/` — Class library `net10.0` (không phụ thuộc WPF): `ConfigStore` (tương thích 1:1 `%APPDATA%\OneUEH\config.json` & `window_state.json`), `AppLockService` (PBKDF2-HMAC-SHA256 120.000 vòng), `UrlGuard`, `UpdateService`.
+- `OneUEH.App/` — Ứng dụng WPF `net10.0-windows`: thanh điều hướng trái, thanh tab trên cùng hỗ trợ kéo-thả URL OLE trực tiếp & đổi thứ tự tab, popup gốc (`Downloads`, `AdGuard`, `Thu phóng`), System Tray, single-instance, `TabManager` (LRU pool, AdGuard MV3, `PopupWindow` giữ `window.opener`), `HostBridge` (chỉ mở IPC cho origin `https://oneueh.local`).
+- `OneUEH.Tests/` — Bộ unit test xUnit cho `OneUEH.Core`.
+- `src/` — Giao diện React 19 (Notion Design System Option B) chạy ở chế độ `?embedded=1` bên trong WebView2 nội bộ.
+
 ```powershell
-# Cài dependencies
+# Cài dependencies frontend
 npm install
 
-# Kiểm tra TypeScript, unit test frontend & Rust
+# Kiểm tra TypeScript, unit test frontend & C# (.NET 10)
 npm run typecheck
 npm test
-cd src-tauri; cargo test; cd ..
+npm run desktop:test
 
-# Chạy dev preview
-npm run tauri:dev
+# Build bản Release & chạy ứng dụng
+npm run desktop:build
+npm run desktop:run
 
-# Đóng gói bộ cài NSIS (.exe)
-npm run tauri:build
-# Output: src-tauri/target/release/bundle/nsis/OneUEH_1.0.0_x64-setup.exe
+# Publish bản portable win-x64
+npm run desktop:publish
+# Output: publish/win-x64/OneUEH.exe
 ```
 
 > **Lưu ý SmartScreen:** Bản MVP nội bộ chưa ký chứng chỉ số (EV Code Signing), vì vậy Windows Defender SmartScreen có thể hiện cảnh báo *More info → Run anyway* khi cài lần đầu. Vui lòng đối chiếu mã checksum SHA-256 đi kèm bản phát hành.

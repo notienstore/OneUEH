@@ -14,7 +14,6 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { open as dialogOpen, save as dialogSave } from "@tauri-apps/plugin-dialog";
 import { Eye, EyeOff, GripVertical, Pencil, Pin, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PortalIcon } from "@/components/PortalIcon";
@@ -39,7 +38,13 @@ import {
   getPinnedIds,
   resolveAllModules,
 } from "@/catalog/catalogUtils";
-import { ipcReadImportJson, ipcWriteExportJson, isTauri } from "@/lib/tauriApi";
+import {
+  ipcPickJsonFile,
+  ipcReadImportJson,
+  ipcSaveJsonFile,
+  ipcWriteExportJson,
+  isDesktopHost,
+} from "@/lib/tauriApi";
 import { getHostname } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
 
@@ -119,7 +124,7 @@ export function PersonalizeView() {
 
   const handleExport = async () => {
     const json = exportConfigJson();
-    if (!isTauri()) {
+    if (!isDesktopHost()) {
       const blob = new Blob([json], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -131,10 +136,7 @@ export function PersonalizeView() {
       return;
     }
     try {
-      const path = await dialogSave({
-        defaultPath: "oneueh-config.json",
-        filters: [{ name: "JSON", extensions: ["json"] }],
-      });
+      const path = await ipcSaveJsonFile("oneueh-config.json");
       if (!path) return;
       await ipcWriteExportJson(path, json);
       toast.success("Đã xuất JSON cấu hình");
@@ -144,13 +146,10 @@ export function PersonalizeView() {
   };
 
   const handlePickJson = async () => {
-    if (!isTauri()) return;
+    if (!isDesktopHost()) return;
     try {
-      const selected = await dialogOpen({
-        multiple: false,
-        filters: [{ name: "JSON", extensions: ["json"] }],
-      });
-      if (!selected || Array.isArray(selected)) return;
+      const selected = await ipcPickJsonFile();
+      if (!selected) return;
       const content = await ipcReadImportJson(selected);
       if (importConfigJson(content)) {
         setImportText("");
@@ -410,7 +409,7 @@ export function PersonalizeView() {
                   >
                     Xem JSON
                   </Button>
-                  {isTauri() && (
+                  {isDesktopHost() && (
                     <Button variant="ghost" size="sm" onClick={() => void handlePickJson()}>
                       Chọn tệp…
                     </Button>

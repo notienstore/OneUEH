@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Light Theme (Notion Option B — exact values from src/styles/globals.css) -->
+  <SolidColorBrush x:Key="AppBackgroundBrush" Color="#FAFAFA" />
+  <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="SurfaceRecessedBrush" Color="#F4F4F4" />
+  <SolidColorBrush x:Key="SurfaceHoverBrush" Color="#EDEDED" />
+  <SolidColorBrush x:Key="TabStripBrush" Color="#E0E0E0" />
+  <SolidColorBrush x:Key="TabStripBorderBrush" Color="#C2C2C2" />
+  <SolidColorBrush x:Key="TabActiveBrush" Color="#FFFFFF" />
+  <SolidColorBrush x:Key="TabInactiveHoverBrush" Color="#EAEAEA" />
+  <SolidColorBrush x:Key="ForegroundBrush" Color="#000000" />
+  <SolidColorBrush x:Key="ForegroundSoftBrush" Color="#333333" />
+  <SolidColorBrush x:Key="MutedForegroundBrush" Color="#666666" />
+  <SolidColorBrush x:Key="BorderBrush" Color="#E0E0E0" />
+  <SolidColorBrush x:Key="BorderSoftBrush" Color="#EBEBEB" />
+  <SolidColorBrush x:Key="PrimaryBrush" Color="#097FE8" />
+  <SolidColorBrush x:Key="PrimaryHoverBrush" Color="#076BC4" />
+  <SolidColorBrush x:Key="PrimarySoftBrush" Color="#EBF5FE" />
+  <SolidColorBrush x:Key="UehOrangeBrush" Color="#F26F33" />
+  <SolidColorBrush x:Key="UehOrangeTextBrush" Color="#B84410" />
+  <SolidColorBrush x:Key="SuccessBrush" Color="#1AAE39" />
+  <SolidColorBrush x:Key="DestructiveBrush" Color="#F64932" />
+</ResourceDictionary>

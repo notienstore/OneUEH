@@ -356,7 +356,7 @@ export function SettingsView() {
         {/* Quiet unboxed footer — Version, path, shortcuts, Phase 2 */}
         <footer className="space-y-1.5 px-1 pt-1 text-[11.5px] text-muted-foreground leading-relaxed">
           <p className="font-mono text-foreground/80">
-            OneUEH v{info?.version ?? "1.0.0"} · Tauri v2 · WebView2
+            OneUEH v{info?.version ?? "2.0.0"} · .NET 10 WPF · WebView2
           </p>
           <p>
             <strong className="font-semibold text-foreground/80">Mục đích:</strong> gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.
