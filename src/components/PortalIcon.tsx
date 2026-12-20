@@ -577,6 +577,11 @@ export const ICON_CHOICES = Object.keys(SVG_ICONS);
 
 export type PortalIconVariant = "default" | "rail" | "tile";
 
+const ACCOUNT_ZEEN_ICONS: Record<string, string> = {
+  AccountAvatar: "/zeen-icons/zeen-wave.png",
+  AccountVerified: "/zeen-icons/zeen-suit-rose.png",
+};
+
 export function PortalIcon({
   name,
   className,
@@ -586,6 +591,21 @@ export function PortalIcon({
   className?: string;
   variant?: PortalIconVariant;
 }) {
+  // Use expressive Zeen mascot stickers exclusively for the 36px+ Account avatar slots
+  const zeenSrc = ACCOUNT_ZEEN_ICONS[name];
+  if (zeenSrc) {
+    return (
+      <img
+        src={zeenSrc}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        decoding="async"
+        className={cn("shrink-0 select-none object-contain pointer-events-none", className)}
+      />
+    );
+  }
+
   const render = SVG_ICONS[name] ?? SVG_ICONS.Globe;
   const svg = (
     <svg

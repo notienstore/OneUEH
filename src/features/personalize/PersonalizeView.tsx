@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Eye, EyeOff, GripVertical, Link2, Pencil, Pin, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, GripVertical, Pencil, Pin, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PortalIcon } from "@/components/PortalIcon";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -342,7 +342,15 @@ export function PersonalizeView() {
             <Card className="px-5 py-1">
               {config.customLinks.length === 0 ? (
                 <EmptyState
-                  icon={<Link2 className="h-8 w-8" />}
+                  icon={
+                    <img
+                      src="/zeen-icons/zeen-point.png"
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      className="h-[88px] w-[88px] object-contain select-none pointer-events-none"
+                    />
+                  }
                   title="Chưa có liên kết riêng"
                   description="Thêm các trang web học tập, Drive nhóm, hoặc cổng cá nhân để mở nhanh ngay trong OneUEH."
                   className="py-10"

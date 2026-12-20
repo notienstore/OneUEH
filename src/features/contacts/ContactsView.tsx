@@ -153,7 +153,15 @@ export function ContactsView() {
 
         {totalMatches === 0 ? (
           <EmptyState
-            icon={<Search className="h-7 w-7" />}
+            icon={
+              <img
+                src="/zeen-icons/zeen-box-files.png"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="h-[88px] w-[88px] object-contain select-none pointer-events-none"
+              />
+            }
             title={`Không tìm thấy phòng ban phù hợp`}
             description={`Không có kết quả cho “${query.trim()}”. Thử tìm không dấu hoặc đổi nhóm lọc.`}
           />

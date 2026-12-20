@@ -191,7 +191,15 @@ export function CatalogView() {
 
         {totalMatches === 0 ? (
           <EmptyState
-            icon={<Search className="h-7 w-7" />}
+            icon={
+              <img
+                src="/zeen-icons/zeen-glasses.png"
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="h-[88px] w-[88px] object-contain select-none pointer-events-none"
+              />
+            }
             title="Không tìm thấy cổng nào phù hợp"
             description="Thử đổi từ khóa lọc hoặc bỏ giới hạn danh mục."
             action={

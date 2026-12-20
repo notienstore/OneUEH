@@ -1,21 +1,61 @@
 using System.Collections.Concurrent;
+using System.IO;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 
 namespace OneUEH.App.Services;
 
 /// <summary>
-/// Offline crisp 32x32 vector icon renderer matching ALL 49 icons in src/components/PortalIcon.tsx
-/// (UEH brand duotone palette, zero external network requests, sharp at any DPI).
+/// Offline crisp 32x32 vector icon renderer matching ALL 47 functional icons in src/components/PortalIcon.tsx,
+/// plus expressive Zeen mascot PNGs strictly for AccountAvatar / AccountVerified (34–36px rail footer).
 /// </summary>
 public static class PortalIconFactory
 {
-    private static readonly ConcurrentDictionary<string, DrawingImage> Cache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, ImageSource> Cache = new(StringComparer.Ordinal);
+
+    private static readonly Dictionary<string, string> AccountZeenFiles = new(StringComparer.Ordinal)
+    {
+        ["AccountAvatar"] = "zeen-wave",
+        ["AccountVerified"] = "zeen-suit-rose",
+    };
 
     public static ImageSource Get(string? name, bool onDarkRail = false)
     {
         var key = string.IsNullOrWhiteSpace(name) ? "Globe" : name;
-        return Cache.GetOrAdd(onDarkRail ? $"{key}|rail" : key, _ => Build(key, onDarkRail));
+        return Cache.GetOrAdd(onDarkRail ? $"{key}|rail" : key, _ => LoadAccountZeenOrVector(key, onDarkRail));
+    }
+
+    private static ImageSource LoadAccountZeenOrVector(string name, bool onDarkRail)
+    {
+        if (AccountZeenFiles.TryGetValue(name, out var fileName))
+        {
+            var candidates = new[]
+            {
+                Path.Combine(AppContext.BaseDirectory, "wwwroot", "zeen-icons", $"{fileName}.png"),
+                Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "public", "zeen-icons", $"{fileName}.png"),
+            };
+            foreach (var path in candidates)
+            {
+                try
+                {
+                    var full = Path.GetFullPath(path);
+                    if (!File.Exists(full)) continue;
+                    var bmp = new BitmapImage();
+                    bmp.BeginInit();
+                    bmp.CacheOption = BitmapCacheOption.OnLoad;
+                    bmp.UriSource = new Uri(full, UriKind.Absolute);
+                    bmp.EndInit();
+                    bmp.Freeze();
+                    return bmp;
+                }
+                catch
+                {
+                    // Fall back to vector emblem below
+                }
+            }
+        }
+        return Build(name, onDarkRail);
     }
 
     private static DrawingImage Build(string name, bool onDarkRail)

@@ -23,6 +23,7 @@ interface TipCardDef {
   num: string;
   title: string;
   fact: string;
+  zeen: string;
   links: TipLinkDef[];
 }
 
@@ -31,6 +32,7 @@ const DID_YOU_KNOW_CARDS: TipCardDef[] = [
     num: "01",
     title: "Đăng nhập 1 lần dùng chung",
     fact: "Giữ phiên và tự điền qua các bản cập nhật.",
+    zeen: "/zeen-icons/zeen-wave.png",
     links: [
       { id: "login-hub", label: "Trung tâm Đăng nhập", desc: "UEH · SSO · Teams", icon: "ShieldCheck" },
       { id: "gmail", label: "Gmail Sinh viên", desc: "Email @st.ueh.edu.vn" },
@@ -41,6 +43,7 @@ const DID_YOU_KNOW_CARDS: TipCardDef[] = [
     num: "02",
     title: "Học tập hằng ngày gọn 1 chỗ",
     fact: "Mọi công cụ học kỳ nằm ngay bên cạnh.",
+    zeen: "/zeen-icons/zeen-gpa4.png",
     links: [
       { id: "student", label: "UEH Student Portal", desc: "TKB, ĐKHP & điểm" },
       { id: "lms", label: "LMS – Học trực tuyến", desc: "Bài giảng & nộp bài" },
@@ -51,6 +54,7 @@ const DID_YOU_KNOW_CARDS: TipCardDef[] = [
     num: "03",
     title: "Quiz, rèn luyện & thi online",
     fact: "Thi cuối kỳ mở Safe Exam Browser bên ngoài.",
+    zeen: "/zeen-icons/zeen-shield.png",
     links: [
       { id: "quiz", label: "Quiz UEH", desc: "Thi trắc nghiệm online" },
       { id: "drs", label: "Điểm rèn luyện (DRS)", desc: "Hoạt động mỗi kỳ" },
@@ -61,6 +65,7 @@ const DID_YOU_KNOW_CARDS: TipCardDef[] = [
     num: "04",
     title: "Thủ tục, học phí & hỗ trợ",
     fact: "Xử lý nhanh mà không cần tìm nhiều trang.",
+    zeen: "/zeen-icons/zeen-wallet-cry.png",
     links: [
       { id: "es", label: "e-Service", desc: "Giấy xác nhận một cửa" },
       { id: "payment", label: "Thanh toán trực tuyến", desc: "Đóng học phí" },
@@ -207,7 +212,14 @@ export function HomeDashboard() {
             </div>
 
             {filteredList.length === 0 ? (
-              <div className="py-16 text-center space-y-1.5">
+              <div className="py-12 flex flex-col items-center justify-center text-center gap-2">
+                <img
+                  src="/zeen-icons/zeen-glasses.png"
+                  alt=""
+                  aria-hidden="true"
+                  draggable={false}
+                  className="h-[88px] w-[88px] object-contain select-none pointer-events-none"
+                />
                 <p className="text-sm font-medium text-foreground">Không tìm thấy cổng phù hợp</p>
                 <p className="text-xs text-muted-foreground">
                   Thử từ khóa khác hoặc mở Ngăn danh mục.
@@ -319,21 +331,28 @@ export function HomeDashboard() {
                     idx % 2 === 0 && "lg:border-r lg:border-border-soft"
                   )}
                 >
-                  {/* Tier 1 — Clean borderless heading (no yellow band box): bare mono index + UPPERCASE UEH gold title */}
-                  <div className="px-5 pt-4 pb-1.5">
-                    <h2 className="flex items-baseline gap-2 font-sans text-[12.5px] font-bold uppercase tracking-[0.03em] leading-snug text-ueh-gold-text">
-                      <span className="w-6 font-mono tabular-nums text-[12px] font-bold shrink-0">
-                        {card.num}
-                      </span>
-                      <span className="truncate">{card.title}</span>
-                    </h2>
-                    <p className="pl-8 text-[11.5px] text-muted-foreground leading-snug truncate mt-0.5">
-                      {card.fact}
-                    </p>
+                  {/* Tier 1 — Clean borderless heading with a distinct Zeen mascot icon replacing 01–04 */}
+                  <div className="flex items-center gap-2.5 pl-4 pr-4 pt-3.5 pb-1.5">
+                    <img
+                      src={card.zeen}
+                      alt=""
+                      aria-hidden="true"
+                      draggable={false}
+                      decoding="async"
+                      className="h-9 w-9 shrink-0 object-contain select-none pointer-events-none"
+                    />
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-sans text-[12.5px] font-bold uppercase tracking-[0.03em] leading-snug text-ueh-gold-text truncate">
+                        {card.title}
+                      </h2>
+                      <p className="text-[11.5px] text-muted-foreground leading-snug truncate mt-0.5">
+                        {card.fact}
+                      </p>
+                    </div>
                   </div>
 
                   {/* Tier 2 — Clearly indented child rows (icons aligned directly beneath the uppercase heading) */}
-                  <div className="flex flex-col gap-0.5 pl-[42px] pr-3 pb-3">
+                  <div className="flex flex-col gap-0.5 pl-[52px] pr-3 pb-3">
                     {card.links.map((lk) => {
                       const mod = lk.id === "login-hub" ? undefined : modMap.get(lk.id);
                       const isExt = !!mod?.requiresExternalBrowser;

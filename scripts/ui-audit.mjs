@@ -158,31 +158,34 @@ async function main() {
     await page.locator("aside button").filter({ hasText: "Trang chủ" }).first().click();
     await page.waitForTimeout(260);
 
-    // 5. Verify HomeDashboard is 1 unified box, headers UPPERCASE, bare numbers, indented child rows
+    // 5. Verify HomeDashboard is 1 unified box, headers UPPERCASE, Zeen icons replacing 01-04, indented child rows
     const cardHeaderAudit = await page.locator('[data-tour="home-cards"] section').evaluateAll((sections) =>
       sections.map((sec) => {
+        const headerIcon = sec.querySelector(":scope > div:first-child img");
         const h2 = sec.querySelector("h2");
-        const num = h2?.querySelector("span:first-child");
-        const title = h2?.querySelector("span:nth-child(2)");
-        const firstIcon = sec.querySelector("button svg");
+        const firstIcon = sec.querySelector("button img, button svg");
         const h2Style = h2 ? getComputedStyle(h2) : null;
-        const numStyle = num ? getComputedStyle(num) : null;
-        const numRect = num?.getBoundingClientRect();
+        const zeenStyle = headerIcon ? getComputedStyle(headerIcon) : null;
+        const zeenRect = headerIcon?.getBoundingClientRect();
         const iconRect = firstIcon?.getBoundingClientRect();
         return {
-          text: title?.textContent,
+          text: h2?.textContent,
+          hasZeenIcon: !!headerIcon && headerIcon.complete && headerIcon.naturalWidth > 0,
           uppercase: h2Style?.textTransform === "uppercase",
-          truncated: title ? title.scrollWidth > title.clientWidth + 1 : false,
-          numNoBox: numStyle ? numStyle.backgroundColor === "rgba(0, 0, 0, 0)" && numStyle.borderTopWidth === "0px" : false,
-          indentPx: numRect && iconRect ? Math.round(iconRect.left - numRect.left) : 0,
+          truncated: h2 ? h2.scrollWidth > h2.clientWidth + 1 : false,
+          iconNoBox: zeenStyle ? zeenStyle.backgroundColor === "rgba(0, 0, 0, 0)" && zeenStyle.borderTopWidth === "0px" : false,
+          noLeadingNumber: h2 ? !/^\s*0[1-4]\b/.test(h2.textContent || "") : false,
+          indentPx: zeenRect && iconRect ? Math.round(iconRect.left - zeenRect.left) : 0,
         };
       })
     );
     assertions.push({
-      name: "Home is 1 unified box; 01-04 uppercase, untruncated, bare numbers, indented children",
+      name: "Home is 1 unified box; Zeen icons replace 01-04, uppercase, untruncated, bare icons, indented children",
       ok:
         cardHeaderAudit.length === 4 &&
-        cardHeaderAudit.every((c) => c.uppercase && !c.truncated && c.numNoBox && c.indentPx >= 28),
+        cardHeaderAudit.every(
+          (c) => c.hasZeenIcon && c.uppercase && !c.truncated && c.iconNoBox && c.noLeadingNumber && c.indentPx >= 40
+        ),
       detail: JSON.stringify(cardHeaderAudit),
     });
 
@@ -235,6 +238,16 @@ async function main() {
     await page.screenshot({ path: path.join(OUT_DIR, "light-home-opentabs.png") });
     results.push(await runAxe(page, "light-home-opentabs"));
     await setTheme(page, "dark");
+
+    // 5e. Verify ZERO broken Zeen icon images on Home
+    const brokenHomeImgs = await page.locator("img").evaluateAll((imgs) =>
+      imgs.filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.getAttribute("src"))
+    );
+    assertions.push({
+      name: "All Zeen icons & images loaded cleanly on Home",
+      ok: brokenHomeImgs.length === 0,
+      detail: JSON.stringify(brokenHomeImgs),
+    });
 
     // 5d. Verify Account footer does NOT truncate "UEH · SSO · Teams"
     const accountLabel = await page.locator('[data-tour="rail-auth"] p').nth(1).evaluate((el) => ({
