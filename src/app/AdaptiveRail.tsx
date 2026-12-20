@@ -100,7 +100,6 @@ export function AdaptiveRail() {
     >
       {/* BRAND HEADER — large single OneUEH logo (never duplicated in top router bar) */}
       <div
-        data-tauri-drag-region
         className={cn(
           "flex items-center border-b border-border-soft shrink-0",
           expanded ? "h-[60px] justify-between px-3 gap-2" : "h-[46px] justify-center px-1"
@@ -226,8 +225,8 @@ export function AdaptiveRail() {
       {/* TIER 2 — Pinned UEH Portals (illustrated SVG emblems, clean vertical rhythm) */}
       <div
         className={cn(
-          "flex flex-col flex-1 overflow-y-auto scrollbar-hide min-h-0",
-          expanded ? "gap-0.5 py-3 px-2.5" : "gap-0 py-1.5 px-1"
+          "flex flex-col flex-1 overflow-y-auto custom-scrollbar min-h-0",
+          expanded ? "gap-0.5 py-2 px-2.5" : "gap-0 py-1.5 px-1"
         )}
       >
         {expanded ? (

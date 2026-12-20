@@ -1,6 +1,8 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { ChevronDown, Copy, ExternalLink, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import {
   CONTACT_GROUPS,
@@ -147,22 +149,31 @@ export function ContactsView() {
                 type="button"
                 onClick={() => setGroupFilter(tab.id)}
                 className={cn(
-                  "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
+                  "relative whitespace-nowrap pb-2.5 text-[12.5px] font-medium rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                   active
-                    ? "border-primary text-foreground font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
+                    ? "text-foreground font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tab.shortLabel}
+                {active && (
+                  <motion.span
+                    layoutId="contacts-group-underline"
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className="absolute left-0 right-0 bottom-0 h-[2px] bg-primary"
+                  />
+                )}
               </button>
             );
           })}
         </nav>
 
         {totalMatches === 0 ? (
-          <p className="py-16 text-center text-xs text-muted-foreground">
-            Không tìm thấy phòng ban phù hợp với “{query.trim()}”.
-          </p>
+          <EmptyState
+            icon={<Search className="h-7 w-7" />}
+            title={`Không tìm thấy phòng ban phù hợp`}
+            description={`Không có kết quả cho “${query.trim()}”. Thử tìm không dấu hoặc đổi nhóm lọc.`}
+          />
         ) : (
           <div className="space-y-6">
             {visibleGroups.map((group) => (
@@ -175,14 +186,14 @@ export function ContactsView() {
                   <span>{group.label}</span>
                 </h2>
 
-                <div className="overflow-x-auto rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark">
-                  <table className="w-full min-w-[760px] text-left border-collapse">
+                <div className="overflow-x-auto custom-scrollbar rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark">
+                  <table className="w-full min-w-[820px] text-left border-collapse">
                     <thead>
                       <tr className="border-b border-border bg-surface text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                        <th className="py-2.5 pl-4 pr-3 w-[30%]">Đơn vị / Đầu mối</th>
-                        <th className="py-2.5 px-3 w-[28%]">Chức năng / Phụ trách</th>
-                        <th className="py-2.5 px-3 w-[22%]">Email</th>
-                        <th className="py-2.5 pl-3 pr-4 w-[20%] text-right whitespace-nowrap">SĐT / Ext</th>
+                        <th className="py-2.5 pl-4 pr-3 w-[31%]">Đơn vị / Đầu mối</th>
+                        <th className="py-2.5 px-3 w-[26%]">Chức năng / Phụ trách</th>
+                        <th className="py-2.5 px-3 w-[25%]">Email</th>
+                        <th className="py-2.5 pl-3 pr-4 w-[18%] text-right whitespace-nowrap">SĐT / Ext</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-soft text-[12px]">
@@ -218,13 +229,8 @@ export function ContactsView() {
                                     <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-border" />
                                   )}
                                   <div className="min-w-0">
-                                    <div className="flex items-center gap-1.5">
-                                      <span
-                                        className={cn(
-                                          "font-semibold uppercase tracking-[0.015em] leading-snug text-balance",
-                                          isOpen ? "text-foreground" : "text-foreground"
-                                        )}
-                                      >
+                                    <div className="leading-snug">
+                                      <span className="font-semibold uppercase tracking-[0.015em] text-foreground">
                                         {dept.name}
                                       </span>
                                       {dept.website && (
@@ -234,7 +240,7 @@ export function ContactsView() {
                                             e.stopPropagation();
                                             void ipcOpenExternal(dept.website!);
                                           }}
-                                          className="text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer shrink-0"
+                                          className="inline-flex align-middle ml-1.5 -mt-0.5 text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer"
                                           title={`Mở ${dept.website}`}
                                           aria-label={`Mở trang ${dept.name}`}
                                         >
@@ -267,7 +273,7 @@ export function ContactsView() {
                                       copyText(dept.email!, "email");
                                     }}
                                     title="Bấm để sao chép email"
-                                    className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left break-all"
+                                    className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left whitespace-nowrap"
                                   >
                                     <span>{dept.email}</span>
                                     <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />
@@ -333,7 +339,7 @@ export function ContactsView() {
                                           type="button"
                                           onClick={() => copyText(sub.email!, "email")}
                                           title="Sao chép email"
-                                          className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left break-all"
+                                          className="group inline-flex items-center gap-1 text-primary hover:underline cursor-pointer text-left whitespace-nowrap"
                                         >
                                           <span>{sub.email}</span>
                                           <Copy className="h-3 w-3 opacity-0 group-hover:opacity-70 transition-opacity shrink-0" />

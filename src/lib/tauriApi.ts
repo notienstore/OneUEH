@@ -118,6 +118,7 @@ export interface ShellActionEvent {
   enabled?: boolean;
   delta?: number;
   zoom?: number;
+  mode?: string;
 }
 
 type UnlistenFn = () => void;
@@ -222,7 +223,7 @@ function listenHost<T>(eventName: string, cb: (payload: T) => void): Promise<Unl
 export async function ipcGetAppInfo(): Promise<AppInfo> {
   if (!isDesktopHost()) {
     return {
-      version: "2.0.0-web",
+      version: "2.0.1-web",
       configPath: "localStorage (preview)",
       dataDir: "browser",
       os: "web",
@@ -451,6 +452,11 @@ export async function ipcReadImportJson(path: string): Promise<string> {
 export async function ipcWindowMinimize(): Promise<void> {
   if (!isDesktopHost()) return;
   return invokeHost<void>("window_minimize");
+}
+
+export async function ipcWindowDrag(): Promise<void> {
+  if (!isDesktopHost()) return;
+  return invokeHost<void>("window_drag");
 }
 
 export async function ipcWindowToggleMaximize(): Promise<boolean> {

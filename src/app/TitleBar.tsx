@@ -332,7 +332,6 @@ export function TitleBar() {
 
   return (
     <header
-      data-tauri-drag-region
       onDragEnter={handleHeaderDragEnter}
       onDragOver={handleHeaderDragOver}
       onDragLeave={handleHeaderDragLeave}
@@ -347,7 +346,6 @@ export function TitleBar() {
     >
       {/* Web Router & Open Tabs — starts cleanly at the content edge (right of the rail) */}
       <div
-        data-tauri-drag-region
         className={cn(
           "flex items-center gap-1.5 pr-2 min-w-0 flex-1 overflow-hidden h-full",
           tabs.length > 0 ? "pl-3" : "pl-5"
@@ -400,12 +398,13 @@ export function TitleBar() {
           </div>
         ) : null}
 
-        {/* Open tabs — attached white folder tab (Chrome style) with concave bottom fillets */}
+        {/* Open tabs — attached white folder tab (Chrome style) with '+' pinned visible */}
         {tabs.length > 0 && (
-          <div
-            ref={tabStripRef}
-            className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full px-2.5"
-          >
+          <div className="flex items-end flex-1 min-w-0 h-full px-1.5 gap-1">
+            <div
+              ref={tabStripRef}
+              className="flex items-end overflow-x-auto scrollbar-hide flex-1 min-w-0 h-full"
+            >
             {tabs.map((tab, idx) => {
               const isActive = route === "tab" && activeTabId === tab.id;
               const isDragging = draggingTabId === tab.id;
@@ -530,18 +529,18 @@ export function TitleBar() {
               );
             })}
 
+            </div>
+
             <button
               type="button"
               data-tour="titlebar-newtab"
               onClick={() => void openNewBrowserTab()}
-              className="mb-[3px] ml-2 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+              className="mb-[3px] flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-foreground/75 hover:bg-surface/65 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
               title="Mở tab trình duyệt mới"
               aria-label="Mở tab trình duyệt mới"
             >
               <Plus className="h-4 w-4 stroke-[1.75]" />
             </button>
-
-            <div data-tauri-drag-region className="flex-1 min-w-[24px] h-full" />
           </div>
         )}
       </div>
@@ -768,7 +767,10 @@ export function TitleBar() {
 
             <button
               type="button"
-              onClick={() => setRoute("downloads")}
+              onClick={() => {
+                setDownloadMenuOpen(false);
+                setRoute("downloads");
+              }}
               className="w-full border-t border-border-soft px-3.5 py-2 text-center text-[11.5px] font-medium text-primary hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring transition-colors cursor-pointer"
             >
               Xem toàn bộ tải xuống →

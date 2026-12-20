@@ -552,12 +552,19 @@ public sealed class TabManager : IDisposable
     private void SyncVisibility()
     {
         var showShell = _overlayHidden || _activeTabId is null || !_tabs.ContainsKey(_activeTabId);
+        var wasShellHidden = _shellView.Visibility != Visibility.Visible;
         _shellView.Visibility = showShell ? Visibility.Visible : Visibility.Collapsed;
 
         foreach (var kvp in _tabs)
         {
             var visible = !showShell && kvp.Key == _activeTabId;
             kvp.Value.View.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (showShell && wasShellHidden)
+        {
+            _shellView.Focus();
+            _shellView.CoreWebView2?.Resume();
         }
     }
 

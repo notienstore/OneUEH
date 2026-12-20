@@ -1,7 +1,9 @@
 import React from "react";
-import { Check, RefreshCw } from "lucide-react";
+import { Check, RefreshCw, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { PortalIcon } from "@/components/PortalIcon";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Callout } from "@/components/ui/callout";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import {
   AlertDialog,
@@ -330,14 +332,23 @@ export function LoginHubView() {
           </Card>
         </section>
 
-        <footer className="px-1 text-[11.5px] text-muted-foreground leading-relaxed space-y-1">
-          <p>
-            Tick “Duy trì đăng nhập” và đồng ý lưu mật khẩu trong WebView2. Phiên hết hạn phía server vẫn cần xác nhận lại.
-          </p>
-          {authLastCheckedAt && (
-            <p className="font-mono text-[11px]">Kiểm tra gần nhất: {formatTime(authLastCheckedAt)}</p>
-          )}
-        </footer>
+        <Callout
+          tone="info"
+          icon={<ShieldCheck className="h-4 w-4 text-primary" />}
+          title={config.auth.accountLabel?.trim() || "Phiên đăng nhập lưu cục bộ an toàn (DPAPI)"}
+        >
+          <div className="flex items-center gap-3 pt-0.5">
+            <Avatar className="h-7 w-7 rounded-sm border-border">
+              <AvatarFallback className="text-[10.5px] bg-surface">
+                {(config.auth.accountLabel?.trim() || "UEH").slice(0, 2).toUpperCase()}
+              </AvatarFallback>
+            </Avatar>
+            <span>
+              Tick “Duy trì đăng nhập” và đồng ý lưu mật khẩu trong WebView2. Phiên hết hạn phía server vẫn cần xác nhận lại.
+              {authLastCheckedAt ? ` · Kiểm tra gần nhất: ${formatTime(authLastCheckedAt)}` : ""}
+            </span>
+          </div>
+        </Callout>
       </div>
     </div>
   );

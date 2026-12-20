@@ -11,7 +11,7 @@ SetCompressorDictSize 64
 
 !define APP_NAME "OneUEH"
 !ifndef APP_VERSION
-  !define APP_VERSION "2.0.0"
+  !define APP_VERSION "2.0.1"
 !endif
 !define EXE_NAME "OneUEH.exe"
 !define PUBLISHER "OneUEH"
@@ -71,7 +71,7 @@ Section "OneUEH" SecMain
   ; Note: v1.1.9 auto-updater launches "$LOCALAPPDATA\OneUEH\oneueh.exe" which resolves to OneUEH.exe on NTFS.
   Delete "$INSTDIR\oneueh.exe"
 
-  ; Remove stale resources/adguard files only inside $INSTDIR before deploying fresh v2.0.0 bundle.
+  ; Remove stale resources/adguard files only inside $INSTDIR before deploying fresh bundle.
   ; User data (%APPDATA%\OneUEH and %LOCALAPPDATA%\vn.edu.oneueh.desktop\webview2) is NEVER touched!
   RMDir /r "$INSTDIR\resources"
   RMDir /r "$INSTDIR\wwwroot"

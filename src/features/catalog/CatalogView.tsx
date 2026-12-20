@@ -1,7 +1,10 @@
 import React from "react";
+import { motion } from "framer-motion";
 import { ArrowLeft, ExternalLink, Pencil, Pin, Plus, Search, X } from "lucide-react";
+import { PortalContextMenu } from "@/components/PortalContextMenu";
 import { PortalIcon } from "@/components/PortalIcon";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import {
   filterModules,
@@ -50,6 +53,14 @@ export function CatalogView() {
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (e.defaultPrevented) return;
+        if (
+          document.querySelector(
+            "[data-radix-popper-content-wrapper], [role='menu'], [role='dialog'], [role='alertdialog']"
+          )
+        ) {
+          return;
+        }
         if (query.trim()) {
           setQuery("");
         } else {
@@ -133,23 +144,30 @@ export function CatalogView() {
           </div>
         </PageHeroHeader>
 
-        {/* Underline category tabs & scope toggles — zero pill/chip boxes */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-border">
+        {/* Underline category tabs & scope toggles — stacks cleanly on narrow viewports */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 lg:gap-4 border-b border-border">
           <nav
-            className="flex items-center gap-5 overflow-x-auto scrollbar-hide"
+            className="flex items-center gap-5 min-w-0 flex-1 overflow-x-auto scrollbar-hide"
             aria-label="Lọc theo nhóm danh mục"
           >
             <button
               type="button"
               onClick={() => setSelectedCategoryId("all")}
               className={cn(
-                "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
+                "relative whitespace-nowrap pb-2.5 text-[12.5px] font-medium rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                 selectedCategoryId === "all"
-                  ? "border-primary text-foreground font-semibold"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
+                  ? "text-foreground font-semibold"
+                  : "text-muted-foreground hover:text-foreground"
               )}
             >
               Tất cả
+              {selectedCategoryId === "all" && (
+                <motion.span
+                  layoutId="catalog-cat-underline"
+                  transition={{ duration: 0.16, ease: "easeOut" }}
+                  className="absolute left-0 right-0 bottom-0 h-[2px] bg-primary"
+                />
+              )}
             </button>
             {categories.map((cat) => {
               const active = selectedCategoryId === cat.id;
@@ -159,13 +177,20 @@ export function CatalogView() {
                   type="button"
                   onClick={() => setSelectedCategoryId(cat.id)}
                   className={cn(
-                    "whitespace-nowrap pb-2.5 text-[12.5px] font-medium border-b-2 -mb-px rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
+                    "relative whitespace-nowrap pb-2.5 text-[12.5px] font-medium rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
                     active
-                      ? "border-primary text-foreground font-semibold"
-                      : "border-transparent text-muted-foreground hover:text-foreground"
+                      ? "text-foreground font-semibold"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
                   {cat.shortTitle}
+                  {active && (
+                    <motion.span
+                      layoutId="catalog-cat-underline"
+                      transition={{ duration: 0.16, ease: "easeOut" }}
+                      className="absolute left-0 right-0 bottom-0 h-[2px] bg-primary"
+                    />
+                  )}
                 </button>
               );
             })}
@@ -197,26 +222,24 @@ export function CatalogView() {
         </div>
 
         {totalMatches === 0 ? (
-          <div className="py-16 text-center space-y-2">
-            <p className="text-sm font-medium text-foreground">
-              Không tìm thấy cổng nào phù hợp
-            </p>
-            <p className="text-xs text-muted-foreground">
-              Thử đổi từ khóa lọc hoặc bỏ giới hạn danh mục.
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-2"
-              onClick={() => {
-                setQuery("");
-                setSelectedCategoryId("all");
-                setScope("all");
-              }}
-            >
-              Xem tất cả cổng
-            </Button>
-          </div>
+          <EmptyState
+            icon={<Search className="h-7 w-7" />}
+            title="Không tìm thấy cổng nào phù hợp"
+            description="Thử đổi từ khóa lọc hoặc bỏ giới hạn danh mục."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setSelectedCategoryId("all");
+                  setScope("all");
+                }}
+              >
+                Xem tất cả cổng
+              </Button>
+            }
+          />
         ) : (
           <div className="space-y-6">
             {visibleSections.map(({ cat, items }, idx) => (
@@ -238,7 +261,7 @@ export function CatalogView() {
                 </div>
 
                 {/* Tier 2 — Unified hairline 3-column directory grid */}
-                <div className="rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark overflow-hidden">
+                <div className="rounded-[12px] border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.07),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 -mr-px -mb-px">
                     {items.map((mod) => {
                       const openTab = runningByModule.get(mod.id);
@@ -246,9 +269,9 @@ export function CatalogView() {
                         ? config.customLinks.find((c) => c.id === mod.id)
                         : undefined;
                       return (
-                        <div
-                          key={mod.id}
-                          role="button"
+                        <PortalContextMenu key={mod.id} mod={mod}>
+                          <div
+                            role="button"
                           tabIndex={0}
                           onClick={() =>
                             openTab ? void activateTab(openTab.id) : void openModule(mod)
@@ -260,11 +283,11 @@ export function CatalogView() {
                               else void openModule(mod);
                             }
                           }}
-                          className="group flex items-start gap-3 border-r border-b border-border-soft px-4 py-3.5 text-left hover:bg-surface-recessed transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                          className="group flex items-start gap-3 border-r border-b border-border-soft px-4 py-3.5 text-left hover:bg-surface-recessed hover:shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.28)] transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-surface-hover"
                         >
                           <PortalIcon
                             name={mod.icon}
-                            className="mt-0.5 h-6 w-6 shrink-0"
+                            className="mt-0.5 h-6 w-6 shrink-0 transition-transform duration-150 group-hover:scale-105"
                           />
                           <div className="min-w-0 flex-1 space-y-0.5">
                             <div className="flex items-center justify-between gap-2">
@@ -340,7 +363,8 @@ export function CatalogView() {
                                     : ""}
                             </p>
                           </div>
-                        </div>
+                          </div>
+                        </PortalContextMenu>
                       );
                     })}
                   </div>

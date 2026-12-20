@@ -48,6 +48,8 @@ public partial class App : Application
         StartPipeServer();
     }
 
+    public bool IsDarkTheme { get; private set; }
+
     public void ApplyTheme(string themePref)
     {
         var dark = themePref switch
@@ -56,6 +58,7 @@ public partial class App : Application
             "light" => false,
             _ => IsSystemDarkMode(),
         };
+        IsDarkTheme = dark;
         var uri = new Uri(dark ? "Styles/NotionDark.xaml" : "Styles/NotionLight.xaml", UriKind.Relative);
         var next = new ResourceDictionary { Source = uri };
 

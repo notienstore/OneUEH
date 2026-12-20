@@ -1,6 +1,7 @@
 import React from "react";
 import { FileDown, FolderOpen, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -107,13 +108,11 @@ export function DownloadsView() {
           </h2>
           <Card className="divide-y divide-border-soft px-5">
             {downloads.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-                <FileDown className="h-6 w-6 text-muted-foreground/45" />
-                <p className="text-[13px] font-medium text-foreground">Chưa có tệp tải xuống</p>
-                <p className="text-[11.5px] text-muted-foreground">
-                  Mọi tệp bạn tải trong các tab web sẽ tự động ghi nhận tại đây.
-                </p>
-              </div>
+              <EmptyState
+                icon={<FileDown className="h-7 w-7" />}
+                title="Chưa có tệp tải xuống"
+                description="Mọi tệp bạn tải trong các tab web sẽ tự động ghi nhận tại đây."
+              />
             ) : (
               downloads.map((item) => {
                 const size = formatSize(item.sizeBytes);

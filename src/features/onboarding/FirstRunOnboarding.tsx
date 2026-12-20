@@ -1,7 +1,10 @@
 import React from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, X } from "lucide-react";
 import { PortalIcon } from "@/components/PortalIcon";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { ShieldCheck, KeyRound, AlertTriangle } from "lucide-react";
+import { ipcWindowClose, ipcWindowDrag, ipcWindowMinimize, isDesktopHost } from "@/lib/tauriApi";
 import type { LoginMethod } from "@/catalog/types";
 
 export const ONBOARDING_STORAGE_KEY = "oneueh_onboarding_done_v1";
@@ -20,18 +23,29 @@ const LOGIN_CHOICES: Array<{ method: LoginMethod; title: string; desc: string }>
 
 const TOTAL_STEPS = 4;
 
-const SAFETY_NOTES = [
+const SAFETY_NOTES: Array<{
+  title: string;
+  desc: string;
+  tone: "neutral" | "info" | "warning";
+  icon: "shield" | "key" | "alert";
+}> = [
   {
     title: "OneUEH không thu thập dữ liệu của em",
     desc: "Không máy chủ theo dõi, không quảng cáo, không can thiệp hệ thống UEH. Mã nguồn công khai tại github.com/notienstore/OneUEH.",
+    tone: "neutral",
+    icon: "shield",
   },
   {
     title: "Đăng nhập một lần, lưu ngay trên máy",
     desc: "Hãy tick “Duy trì đăng nhập”. Cookie và mật khẩu chỉ lưu cục bộ (mã hóa bởi Windows), vẫn giữ nguyên khi cập nhật app.",
+    tone: "info",
+    icon: "key",
   },
   {
     title: "Thi cuối kỳ & máy dùng chung",
     desc: "Bài thi cuối kỳ cần phần mềm SEB riêng. Ngồi máy phòng lab, nhớ bấm Đăng xuất & xóa phiên khi dùng xong.",
+    tone: "warning",
+    icon: "alert",
   },
 ];
 
@@ -82,7 +96,34 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-[950] flex items-center justify-center bg-background p-6 select-none">
+    <div className="fixed inset-0 z-[950] flex flex-col items-center justify-center bg-background p-6 select-none">
+      {isDesktopHost() && (
+        <div
+          onMouseDown={(e) => {
+            if (e.button === 0 && !(e.target as HTMLElement).closest("button")) {
+              void ipcWindowDrag();
+            }
+          }}
+          className="fixed top-0 left-0 right-0 flex h-[38px] items-center justify-end z-10"
+        >
+          <button
+            type="button"
+            onClick={() => void ipcWindowMinimize()}
+            className="flex h-full w-10 items-center justify-center text-muted-foreground hover:bg-surface-recessed hover:text-foreground transition-colors cursor-pointer"
+            aria-label="Thu nhỏ"
+          >
+            <Minus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => void ipcWindowClose(true)}
+            className="flex h-full w-10 items-center justify-center text-muted-foreground hover:bg-destructive hover:text-destructive-foreground transition-colors cursor-pointer"
+            aria-label="Đóng"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       <div className="w-full max-w-[680px] overflow-hidden rounded-md border border-border bg-card shadow-lg flex flex-col">
         {/* Centered brand mark — no skip, no step dots */}
         <div className="flex items-center justify-center gap-2.5 border-b border-border-soft px-6 py-3.5">
@@ -128,12 +169,25 @@ export function FirstRunOnboarding({ onFinish }: FirstRunOnboardingProps) {
                     Vài điều em nên biết trước khi dùng
                   </h2>
                 </div>
-                <div className="divide-y divide-border-soft border-t border-border-soft">
+                <div className="space-y-2">
                   {SAFETY_NOTES.map((n) => (
-                    <div key={n.title} className="py-2.5 space-y-0.5">
-                      <p className="text-[13px] font-semibold text-foreground">{n.title}</p>
-                      <p className="text-[12px] text-muted-foreground leading-relaxed">{n.desc}</p>
-                    </div>
+                    <Callout
+                      key={n.title}
+                      tone={n.tone}
+                      title={n.title}
+                      className="px-3.5 py-2.5"
+                      icon={
+                        n.icon === "shield" ? (
+                          <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                        ) : n.icon === "key" ? (
+                          <KeyRound className="h-4 w-4 text-primary" />
+                        ) : (
+                          <AlertTriangle className="h-4 w-4 text-ueh-orange-text" />
+                        )
+                      }
+                    >
+                      {n.desc}
+                    </Callout>
                   ))}
                 </div>
               </div>

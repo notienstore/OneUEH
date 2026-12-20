@@ -14,7 +14,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Eye, EyeOff, GripVertical, Pencil, Pin, Plus, Trash2 } from "lucide-react";
+import { Eye, EyeOff, GripVertical, Link2, Pencil, Pin, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { PortalIcon } from "@/components/PortalIcon";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
@@ -31,8 +31,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import {
   getOrderedCategories,
   getPinnedIds,
@@ -191,9 +193,12 @@ export function PersonalizeView() {
           <TabsContent value="pins">
             <Card className="px-5 py-1">
               {pinnedIds.length === 0 ? (
-                <p className="text-xs text-muted-foreground py-8 text-center">
-                  Chưa có trang ghim.
-                </p>
+                <EmptyState
+                  icon={<Pin className="h-8 w-8" />}
+                  title="Chưa có trang nào được ghim"
+                  description="Chuyển sang thẻ Tất cả cổng hoặc chuột phải vào một cổng trên Trang chủ để ghim nhanh lên thanh điều hướng."
+                  className="py-10"
+                />
               ) : (
                 <DndContext
                   sensors={sensors}
@@ -327,13 +332,18 @@ export function PersonalizeView() {
           <TabsContent value="custom">
             <Card className="px-5 py-1">
               {config.customLinks.length === 0 ? (
-                <div className="py-10 text-center space-y-2.5">
-                  <p className="text-[13px] text-muted-foreground">Chưa có liên kết riêng.</p>
-                  <Button variant="outline" size="sm" onClick={() => openCustomLinkModal(null)}>
-                    <Plus className="h-3.5 w-3.5" />
-                    Thêm liên kết
-                  </Button>
-                </div>
+                <EmptyState
+                  icon={<Link2 className="h-8 w-8" />}
+                  title="Chưa có liên kết riêng"
+                  description="Thêm các trang web học tập, Drive nhóm, hoặc cổng cá nhân để mở nhanh ngay trong OneUEH."
+                  className="py-10"
+                  action={
+                    <Button variant="outline" size="sm" onClick={() => openCustomLinkModal(null)}>
+                      <Plus className="h-3.5 w-3.5" />
+                      Thêm liên kết
+                    </Button>
+                  }
+                />
               ) : (
                 <div className="divide-y divide-border-soft">
                   {config.customLinks.map((link) => {
@@ -417,12 +427,12 @@ export function PersonalizeView() {
                 </div>
               </div>
 
-              <textarea
+              <Textarea
                 value={importText}
                 onChange={(e) => setImportText(e.target.value)}
                 rows={8}
                 placeholder="Dán JSON cấu hình tại đây..."
-                className="w-full rounded-sm border border-border bg-surface p-3 font-mono text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring"
+                className="font-mono text-xs"
               />
 
               <div className="flex items-center justify-between gap-2">

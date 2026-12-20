@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronRight, ExternalLink, Plus, Search, X } from "lucide-react";
+import { PortalContextMenu } from "@/components/PortalContextMenu";
 import { PortalIcon } from "@/components/PortalIcon";
 import { Button } from "@/components/ui/button";
 import {
@@ -138,13 +139,16 @@ export function HomeDashboard() {
   return (
     <div
       className={cn(
-        "h-full w-full",
-        isFiltered
-          ? "overflow-y-auto custom-scrollbar"
-          : "overflow-y-auto md:overflow-hidden flex flex-col justify-center"
+        "h-full w-full overflow-y-auto custom-scrollbar flex flex-col",
+        isFiltered && "block"
       )}
     >
-      <div className="mx-auto w-full max-w-[1040px] px-7 py-5 space-y-5">
+      <div
+        className={cn(
+          "mx-auto w-full max-w-[1040px] px-5 lg:px-7 py-4 lg:py-5 space-y-4 lg:space-y-5",
+          !isFiltered && "my-auto"
+        )}
+      >
         {/* Top bar — single calm line */}
         <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-0.5">
@@ -164,7 +168,7 @@ export function HomeDashboard() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={`Tìm nhanh ${catalogVisibleModules.length} cổng...`}
-              className="flex h-9 w-full rounded-sm border border-border bg-surface pl-9 pr-8 text-[12.5px] text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring transition-colors"
+              className="flex h-9 w-full rounded-[8px] border border-input bg-surface pl-9 pr-8 text-[12.5px] text-foreground shadow-[inset_0_1px_2px_rgba(0,0,0,0.04)] placeholder:text-muted-foreground/75 transition-all duration-150 hover:border-muted-foreground/45 focus:outline-none focus:border-ring focus:ring-2 focus:ring-ring/25"
             />
             {searchQuery && (
               <button
@@ -242,30 +246,37 @@ export function HomeDashboard() {
           </section>
         ) : (
           /* Single-screen hero: Official Zeen mascot + nested OneUEH emblem pointing to 2x2 tiered cards */
-          <div className="flex flex-col md:flex-row items-center gap-6 md:gap-8">
+          <div className="flex flex-col lg:flex-row items-center gap-5 lg:gap-8">
             {/* Zeen mascot framed cleanly in a calm circular halo with crisp "Chào UEHers!" speech bubble */}
-            <div className="flex flex-col items-center shrink-0 md:w-[232px]">
+            <div className="flex flex-col items-center shrink-0 lg:w-[232px]">
               <div className="relative mb-2.5 max-w-[222px] rounded-md border border-border bg-surface px-4 py-2.5 text-center shadow-md animate-[bubble-float_3.4s_ease-in-out_infinite]">
                 <p className="font-sans text-[13.5px] font-bold text-ueh-orange-text leading-snug">
                   Chào UEHers!
                 </p>
                 <p className="text-[11.5px] text-muted-foreground leading-snug mt-0.5">
-                  {anySignedIn
-                    ? "Chọn mục bên cạnh để mở nhanh nhé →"
-                    : "Bấm từng mục bên cạnh để bắt đầu nhé →"}
+                  <span className="hidden lg:inline">
+                    {anySignedIn
+                      ? "Chọn mục bên cạnh để mở nhanh nhé →"
+                      : "Bấm từng mục bên cạnh để bắt đầu nhé →"}
+                  </span>
+                  <span className="lg:hidden">
+                    {anySignedIn
+                      ? "Chọn mục bên dưới để mở nhanh nhé ↓"
+                      : "Bấm từng mục bên dưới để bắt đầu nhé ↓"}
+                  </span>
                 </p>
                 <span
-                  className="hidden md:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r border-b border-border bg-surface"
+                  className="hidden lg:block absolute -bottom-[6px] left-1/2 -translate-x-1/2 h-3 w-3 rotate-45 border-r border-b border-border bg-surface"
                   aria-hidden="true"
                 />
               </div>
 
-              <div className="relative flex items-end justify-center w-[210px] h-[222px]">
+              <div className="relative flex items-end justify-center w-[150px] h-[156px] lg:w-[210px] lg:h-[222px]">
                 <img
                   src="/zeen-mascot.png"
                   alt="Linh vật củ cải Zeen của UEH"
                   draggable={false}
-                  className="relative z-10 w-[204px] md:w-[214px] h-auto object-contain select-none pointer-events-none"
+                  className="relative z-10 w-[144px] lg:w-[214px] h-auto object-contain select-none pointer-events-none"
                 />
               </div>
 
@@ -286,16 +297,16 @@ export function HomeDashboard() {
               )}
             </div>
 
-            {/* Single unified "Bạn có biết?" container divided by hairline borders (instead of 4 separate boxes) */}
-            <div data-tour="home-cards" className="grid grid-cols-1 sm:grid-cols-2 flex-1 w-full rounded-md border border-border bg-card shadow-sm dark:shadow-card-dark overflow-hidden">
+            {/* Single unified "Bạn có biết?" container divided by hairline borders */}
+            <div data-tour="home-cards" className="grid grid-cols-1 xl:grid-cols-2 lg:grid-cols-2 flex-1 w-full rounded-[12px] border border-border bg-card shadow-[0_1px_3px_rgba(0,0,0,0.07),0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-[0_2px_8px_rgba(0,0,0,0.38),inset_0_1px_0_rgba(255,255,255,0.05)] overflow-hidden">
               {DID_YOU_KNOW_CARDS.map((card, idx) => (
                 <article
                   key={card.num}
                   className={cn(
                     "flex flex-col px-5 pt-4 pb-2.5 border-border-soft",
                     idx < 2 && "border-b",
-                    idx === 2 && "border-b sm:border-b-0",
-                    idx % 2 === 0 && "sm:border-r"
+                    idx === 2 && "border-b lg:border-b-0",
+                    idx % 2 === 0 && "lg:border-r"
                   )}
                 >
                   {/* Tier 1 — Parent heading using UEH Orange brand token */}
@@ -318,17 +329,17 @@ export function HomeDashboard() {
                       const openTab = mod ? runningByModule.get(mod.id) : undefined;
                       const isExt = !!mod?.requiresExternalBrowser;
                       const isLoginDone = lk.id === "login-hub" && anySignedIn;
-                      return (
+                      const rowBtn = (
                         <button
                           key={lk.id}
                           type="button"
                           onClick={() => handleOpenLink(lk)}
                           title={mod?.url ? `Mở ${mod.title} (${getHostname(mod.url)})` : `Mở ${lk.label}`}
-                          className="group w-[calc(100%+12px)] -ml-2 px-2 py-2 flex items-center gap-2.5 text-left rounded-md hover:bg-surface-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                          className="group w-[calc(100%+12px)] -ml-2 px-2.5 py-2 flex items-center gap-2.5 text-left rounded-[8px] border border-transparent hover:border-border-soft hover:bg-surface-recessed hover:shadow-[0_1px_2px_rgba(0,0,0,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all duration-150 cursor-pointer active:scale-[0.99]"
                         >
                           <PortalIcon
                             name={mod?.icon ?? lk.icon ?? "Globe"}
-                            className="h-[18px] w-[18px] shrink-0"
+                            className="h-[18px] w-[18px] shrink-0 transition-transform duration-150 group-hover:scale-110"
                           />
                           <div className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5 text-[12.5px] font-medium text-foreground group-hover:text-primary transition-colors truncate">
@@ -354,6 +365,13 @@ export function HomeDashboard() {
                             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground/45 group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
                           )}
                         </button>
+                      );
+                      return mod ? (
+                        <PortalContextMenu key={lk.id} mod={mod}>
+                          {rowBtn}
+                        </PortalContextMenu>
+                      ) : (
+                        rowBtn
                       );
                     })}
                   </div>

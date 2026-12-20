@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import {
   ipcUnlockApp,
   ipcWindowClose,
+  ipcWindowDrag,
   ipcWindowMinimize,
   ipcWindowToggleMaximize,
   type AppLockStatus,
@@ -55,9 +56,18 @@ export function AppLockScreen({
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground select-none">
-      {/* Minimal frameless titlebar with drag + window controls */}
+      {/* Minimal frameless titlebar with native WPF drag + window controls */}
       <div
-        data-tauri-drag-region
+        onMouseDown={(e) => {
+          if (e.button === 0 && !(e.target as HTMLElement).closest("button")) {
+            void ipcWindowDrag();
+          }
+        }}
+        onDoubleClick={(e) => {
+          if (!(e.target as HTMLElement).closest("button")) {
+            void ipcWindowToggleMaximize();
+          }
+        }}
         className="flex h-[40px] items-center justify-end shrink-0"
       >
         <div className="flex items-center h-full">

@@ -1,9 +1,11 @@
 import React from "react";
+import { MotionConfig, motion } from "framer-motion";
 import { Loader2, ExternalLink } from "lucide-react";
 import { Toaster, toast } from "sonner";
 import { AdaptiveRail } from "@/app/AdaptiveRail";
 import { TitleBar } from "@/app/TitleBar";
 import { getPinnedIds, resolveAllModules } from "@/catalog/catalogUtils";
+import type { LayoutModeOverride } from "@/catalog/types";
 import { Button } from "@/components/ui/button";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppLockScreen } from "@/features/auth/AppLockScreen";
@@ -317,6 +319,33 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
         case "close-tab":
           if (act.tabId) void s.closeTab(act.tabId);
           break;
+        case "close-other-tabs": {
+          if (!act.tabId) break;
+          const keepId = act.tabId;
+          const toClose = s.tabs.filter((t) => t.id !== keepId).map((t) => t.id);
+          void (async () => {
+            for (const id of toClose) {
+              await useAppStore.getState().closeTab(id);
+            }
+            await useAppStore.getState().activateTab(keepId);
+          })();
+          break;
+        }
+        case "close-tabs-right": {
+          if (!act.tabId) break;
+          const idx = s.tabs.findIndex((t) => t.id === act.tabId);
+          if (idx < 0) break;
+          const toClose = s.tabs.slice(idx + 1).map((t) => t.id);
+          void (async () => {
+            for (const id of toClose) {
+              await useAppStore.getState().closeTab(id);
+            }
+          })();
+          break;
+        }
+        case "copied-url":
+          toast.success("Đã sao chép địa chỉ liên kết");
+          break;
         case "reorder-tabs":
           if (act.fromId && act.toId) s.reorderTabs(act.fromId, act.toId);
           break;
@@ -368,6 +397,14 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
           break;
         case "set-zoom":
           if (typeof act.zoom === "number") s.setActiveZoom(act.zoom);
+          break;
+        case "set-layout-mode":
+          if (act.id && act.mode) {
+            s.setModuleLayoutMode(act.id, act.mode as LayoutModeOverride);
+          }
+          break;
+        case "unsafe-drop":
+          toast.error("Chỉ hỗ trợ thả liên kết http:// hoặc https://.");
           break;
       }
     }).then((fn) => unlisteners.push(fn));
@@ -581,58 +618,68 @@ function AppContent({ splashActive }: { splashActive: boolean }) {
                   <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
                   Đang khởi tạo OneUEH...
                 </div>
-              ) : route === "home" ? (
-                <HomeDashboard />
-              ) : route === "catalog" ? (
-                <CatalogView />
-              ) : route === "contacts" ? (
-                <ContactsView />
-              ) : route === "downloads" ? (
-                <DownloadsView />
-              ) : route === "login" ? (
-                <LoginHubView />
-              ) : route === "personalize" ? (
-                <PersonalizeView />
-              ) : route === "settings" ? (
-                <SettingsView />
-              ) : isNewTabActive && activeTab ? (
-                <NewTabView tabId={activeTab.id} />
               ) : (
-                <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
-                  {activeTab ? (
-                    <>
-                      {activeTab.loading ? (
-                        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-                      ) : (
-                        <ExternalLink className="h-6 w-6 text-muted-foreground" />
-                      )}
-                      <div className="space-y-1">
-                        <p className="font-sans text-base font-bold text-foreground">
-                          {isDesktopHost()
-                            ? `Đang mở ${activeTab.title}...`
-                            : `Chế độ xem trước web — ${activeTab.title}`}
-                        </p>
-                        <p className="text-xs font-mono text-muted-foreground">
-                          {activeTab.url}
-                        </p>
-                        {!isDesktopHost() && (
-                          <p className="text-xs text-muted-foreground max-w-md pt-1">
-                            Trong bản desktop OneUEH (.NET 10 WPF + WebView2), trang này hiển thị trực tiếp bên trong khung WebView2 dùng chung cookie SSO.
-                          </p>
-                        )}
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={openActiveExternal}
-                        className="mt-2"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        Mở bằng trình duyệt ngoài
-                      </Button>
-                    </>
-                  ) : null}
-                </div>
+                <motion.div
+                  key={route === "tab" ? `tab-${activeTabId}` : route}
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.14, ease: "easeOut" }}
+                  className="h-full w-full"
+                >
+                  {route === "home" ? (
+                    <HomeDashboard />
+                  ) : route === "catalog" ? (
+                    <CatalogView />
+                  ) : route === "contacts" ? (
+                    <ContactsView />
+                  ) : route === "downloads" ? (
+                    <DownloadsView />
+                  ) : route === "login" ? (
+                    <LoginHubView />
+                  ) : route === "personalize" ? (
+                    <PersonalizeView />
+                  ) : route === "settings" ? (
+                    <SettingsView />
+                  ) : isNewTabActive && activeTab ? (
+                    <NewTabView tabId={activeTab.id} />
+                  ) : (
+                    <div className="flex h-full w-full flex-col items-center justify-center gap-3 p-6 text-center">
+                      {activeTab ? (
+                        <>
+                          {activeTab.loading ? (
+                            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+                          ) : (
+                            <ExternalLink className="h-6 w-6 text-muted-foreground" />
+                          )}
+                          <div className="space-y-1">
+                            <p className="font-sans text-base font-bold text-foreground">
+                              {isDesktopHost()
+                                ? `Đang mở ${activeTab.title}...`
+                                : `Chế độ xem trước web — ${activeTab.title}`}
+                            </p>
+                            <p className="text-xs font-mono text-muted-foreground">
+                              {activeTab.url}
+                            </p>
+                            {!isDesktopHost() && (
+                              <p className="text-xs text-muted-foreground max-w-md pt-1">
+                                Trong bản desktop OneUEH (.NET 10 WPF + WebView2), trang này hiển thị trực tiếp bên trong khung WebView2 dùng chung cookie SSO.
+                              </p>
+                            )}
+                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={openActiveExternal}
+                            className="mt-2"
+                          >
+                            <ExternalLink className="h-3.5 w-3.5" />
+                            Mở bằng trình duyệt ngoài
+                          </Button>
+                        </>
+                      ) : null}
+                    </div>
+                  )}
+                </motion.div>
               )}
             </main>
           </div>
@@ -659,10 +706,10 @@ export function App() {
   const [splashActive, setSplashActive] = React.useState(true);
   const handleSplashDone = React.useCallback(() => setSplashActive(false), []);
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <AppContent splashActive={splashActive} />
       {splashActive && <LogoSplash onDone={handleSplashDone} />}
-    </>
+    </MotionConfig>
   );
 }
 

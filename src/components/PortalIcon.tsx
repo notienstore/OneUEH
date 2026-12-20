@@ -524,6 +524,17 @@ const SVG_ICONS: Record<string, SvgRender> = {
     </>
   ),
 
+  // Campus / Compass — Navigation dial
+  Compass: () => (
+    <>
+      <circle cx="16" cy="16" r="11.5" fill="#005F69" />
+      <circle cx="16" cy="16" r="8.8" fill="#E6F2F3" />
+      <path d="M19.8 12.2 17.6 17.6 12.2 19.8 14.4 14.4 19.8 12.2Z" fill="#F26F33" />
+      <path d="M16 16 17.6 17.6 12.2 19.8 14.4 14.4 16 16Z" fill="#005F69" />
+      <circle cx="16" cy="16" r="1.4" fill="#fff" />
+    </>
+  ),
+
   // Custom link default — Interlocking teal & orange chain
   Link2: () => (
     <>

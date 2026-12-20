@@ -1,7 +1,10 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
@@ -13,19 +16,42 @@ namespace OneUEH.App;
 
 public partial class MainWindow : Window
 {
+    private sealed class TabWidget
+    {
+        public required string TabId { get; init; }
+        public required Border Root { get; init; }
+        public required TranslateTransform Transform { get; init; }
+        public required Image Icon { get; init; }
+        public required ContentControl MiddleSlot { get; init; }
+        public required TextBlock TitleText { get; init; }
+        public required Ellipse LoadingDot { get; init; }
+        public required Button CloseBtn { get; init; }
+        public required Rectangle RightDivider { get; init; }
+        public string Url { get; set; } = string.Empty;
+        public bool IsActive { get; set; }
+        public bool IsHovered { get; set; }
+        public bool IsEditing { get; set; }
+    }
+
     private readonly AppConfig _initialConfig;
     private readonly AppLockService _appLock;
     private readonly TabManager _tabs;
     private readonly HostBridge _bridge;
     private readonly TrayService _tray;
 
+    private readonly Dictionary<string, TabWidget> _tabWidgets = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, Button> _pinnedButtons = new(StringComparer.Ordinal);
+    private List<string> _renderedPinnedSignature = new();
+
     private ShellStateDto _state = new();
-    private bool _fullscreenShell;
+    private bool _fullscreenShell = true;
     private bool _isClosingForExit;
+    private bool _topStripHovered;
     private string? _editingTabId;
     private string? _dragTabId;
     private Point _dragStartPoint;
     private bool _tabDragging;
+    private string? _dragTargetTabId;
 
     public MainWindow(AppConfig initialConfig)
     {
@@ -43,6 +69,11 @@ public partial class MainWindow : Window
             }),
             onQuit: () => Dispatcher.InvokeAsync(async () => await QuitCleanlyAsync()));
 
+        // Right-aligned DPI-aware popup positioning
+        DownloadsPopup.CustomPopupPlacementCallback = RightAlignPopupCallback;
+        AdGuardPopup.CustomPopupPlacementCallback = RightAlignPopupCallback;
+        LayoutPopup.CustomPopupPlacementCallback = RightAlignPopupCallback;
+
         _tabs.FaviconUpdated += (_, _) => Dispatcher.InvokeAsync(RenderTabs);
         _tabs.DownloadStartedWhileWebVisible += _ => Dispatcher.InvokeAsync(() =>
         {
@@ -50,9 +81,20 @@ public partial class MainWindow : Window
             DownloadsPopup.IsOpen = true;
         });
 
+        SourceInitialized += (_, _) =>
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            var source = HwndSource.FromHwnd(hwnd);
+            source?.AddHook(WindowProc);
+            ApplyDwmWindowAttributes(hwnd, ((App)Application.Current).IsDarkTheme);
+        };
+
+        SizeChanged += (_, _) => UpdateQuickFindResponsive();
+
         RestoreWindowBounds();
         LoadBrandImages();
         ApplyThemePreference(initialConfig.Preferences.Theme);
+        ApplyChromeLayout();
         RenderRail();
         RenderTabs();
         RenderAdGuardPopup();
@@ -76,10 +118,11 @@ public partial class MainWindow : Window
         StateChanged += (_, _) =>
         {
             var max = WindowState == WindowState.Maximized;
-            MaxRestoreGlyph.Text = max ? "\uE923" : "\uE922";
+            MaxRestoreIcon.IconName = max ? "Restore" : "Square";
             MaxRestoreBtn.ToolTip = max ? "Khôi phục" : "Phóng to";
             WindowFrame.BorderThickness = max ? new Thickness(0) : new Thickness(1);
-            WindowFrame.Margin = max ? new Thickness(7) : new Thickness(0);
+            // WM_GETMINMAXINFO sizes maximized window exactly to rcWork (no extra hardcoded margin needed)
+            WindowFrame.Margin = new Thickness(0);
             _bridge.Emit("window-maximized", max);
         };
 
@@ -133,6 +176,24 @@ public partial class MainWindow : Window
         Focus();
     }
 
+    public void StartNativeDrag()
+    {
+        Dispatcher.InvokeAsync(() =>
+        {
+            try
+            {
+                var hwnd = new WindowInteropHelper(this).Handle;
+                if (hwnd == IntPtr.Zero) return;
+                NativeMethods.ReleaseCapture();
+                NativeMethods.SendMessage(hwnd, NativeMethods.WM_NCLBUTTONDOWN, NativeMethods.HTCAPTION, IntPtr.Zero);
+            }
+            catch
+            {
+                // Ignore if pointer already released
+            }
+        });
+    }
+
     public void HandleCloseRequest() => Close();
 
     public async Task QuitCleanlyAsync()
@@ -157,10 +218,14 @@ public partial class MainWindow : Window
     {
         Dispatcher.InvokeAsync(() =>
         {
-            ((App)Application.Current).ApplyTheme(themePref);
+            var app = (App)Application.Current;
+            app.ApplyTheme(themePref);
+            ApplyDwmWindowAttributes(new WindowInteropHelper(this).Handle, app.IsDarkTheme);
+            _renderedPinnedSignature.Clear();
             RenderRail();
             RenderTabs();
             RenderAdGuardPopup();
+            RenderLayoutPopup();
         });
     }
 
@@ -180,7 +245,12 @@ public partial class MainWindow : Window
             var prevTheme = _state.Theme;
             _state = state;
             if (!string.Equals(prevTheme, state.Theme, StringComparison.OrdinalIgnoreCase))
-                ((App)Application.Current).ApplyTheme(state.Theme);
+            {
+                var app = (App)Application.Current;
+                app.ApplyTheme(state.Theme);
+                ApplyDwmWindowAttributes(new WindowInteropHelper(this).Handle, app.IsDarkTheme);
+                _renderedPinnedSignature.Clear();
+            }
 
             ApplyChromeLayout();
             RenderRail();
@@ -216,190 +286,309 @@ public partial class MainWindow : Window
         var railW = _state.RailExpanded ? 216 : _state.CompactRail ? 62 : 74;
         RailColumn.Width = new GridLength(railW);
         LeftRail.Visibility = Visibility.Visible;
-        TopBarRow.Height = new GridLength(40);
-        TopTabStripBorder.Visibility = Visibility.Visible;
         ZenBar.Visibility = Visibility.Collapsed;
+        TopTabStripBorder.Visibility = Visibility.Visible;
+
+        var collapsedTop = _state.Route == "tab" && _state.TopAutoHidden && !_topStripHovered;
+        TopBarRow.Height = new GridLength(collapsedTop ? 6 : 40);
+        TopTabStripBorder.Opacity = collapsedTop ? 0.35 : 1.0;
     }
 
     private void RenderRail()
     {
         var expanded = _state.RailExpanded;
+        var compact = _state.CompactRail;
         BrandRow.Height = new GridLength(expanded ? 60 : 46);
         AccountRow.Height = new GridLength(expanded ? 60 : 52);
         BrandExpandedGrid.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
         BrandCollapsedBtn.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
 
-        Tier1Header.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        NavHomeText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        NavCatalogText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        NavContactsText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-
-        Tier2Header.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        Tier3Header.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        UtilAddText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        UtilThemeText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        UtilPersonalizeText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        UtilSettingsText.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        ExpandRailBtn.Visibility = expanded ? Visibility.Collapsed : Visibility.Visible;
-
-        AccountTextPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-        AccountChevron.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
-
-        var primarySoft = (Brush)FindResource("PrimarySoftBrush");
-        NavHomeBtn.Background = _state.Route == "home" ? primarySoft : Brushes.Transparent;
-        NavCatalogBtn.Background = _state.Route == "catalog" ? primarySoft : Brushes.Transparent;
-        NavContactsBtn.Background = _state.Route == "contacts" ? primarySoft : Brushes.Transparent;
-        UtilPersonalizeBtn.Background = _state.Route == "personalize" ? primarySoft : Brushes.Transparent;
-        UtilSettingsBtn.Background = _state.Route == "settings" ? primarySoft : Brushes.Transparent;
-        AccountBtn.Background = _state.Route == "login" ? primarySoft : Brushes.Transparent;
-
-        NavHomeBar.Visibility = _state.Route == "home" ? Visibility.Visible : Visibility.Collapsed;
-        NavCatalogBar.Visibility = _state.Route == "catalog" ? Visibility.Visible : Visibility.Collapsed;
-        NavContactsBar.Visibility = _state.Route == "contacts" ? Visibility.Visible : Visibility.Collapsed;
-        NavPersonalizeBar.Visibility = _state.Route == "personalize" ? Visibility.Visible : Visibility.Collapsed;
-        NavSettingsBar.Visibility = _state.Route == "settings" ? Visibility.Visible : Visibility.Collapsed;
-        NavLoginBar.Visibility = _state.Route == "login" ? Visibility.Visible : Visibility.Collapsed;
-
-        // Theme label & glyph
-        UtilThemeGlyph.Text = _state.Theme switch
+        // Tier 1: Core Navigation
+        Tier1Panel.Children.Clear();
+        if (expanded)
         {
-            "dark" => "\uE708",
-            "light" => "\uE706",
-            _ => "\uE7F4",
-        };
-        UtilThemeText.Text = _state.Theme switch
+            Tier1Panel.Children.Add(new TextBlock
+            {
+                Text = "ĐIỀU HƯỚNG",
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("MutedForegroundBrush"),
+                Margin = new Thickness(16, 0, 0, 6),
+            });
+        }
+        Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "home", "Home", "Trang chủ", "Trang chủ", "Trang chủ danh mục (Ctrl+T)", () => _bridge.EmitShellAction(new { type = "set-route", route = "home" })));
+        Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "catalog", "LayoutGrid", "Danh mục", "Ngăn danh mục", "Ngăn danh mục UEH", () => _bridge.EmitShellAction(new { type = "toggle-catalog" })));
+        Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "contacts", "Phone", "Liên hệ", "Liên hệ phòng ban", "Danh bạ email & SĐT phòng ban UEH", () => _bridge.EmitShellAction(new { type = "set-route", route = "contacts" })));
+
+        // Tier 2 header
+        if (expanded)
         {
-            "dark" => "Giao diện: Tối",
-            "light" => "Giao diện: Sáng",
-            _ => "Giao diện: Tự động",
-        };
+            Tier2Header.Margin = new Thickness(14, 0, 12, 6);
+            Tier2TitleText.Text = "ĐÃ GHIM";
+            Tier2TitleText.HorizontalAlignment = HorizontalAlignment.Left;
+            PinnedCountText.Visibility = Visibility.Visible;
+            PinnedCountText.Text = _state.PinnedModules.Count.ToString();
+        }
+        else
+        {
+            Tier2Header.Margin = new Thickness(0, 0, 0, 4);
+            Tier2TitleText.Text = "GHIM";
+            Tier2TitleText.HorizontalAlignment = HorizontalAlignment.Center;
+            PinnedCountText.Visibility = Visibility.Collapsed;
+        }
+
+        // Tier 2: Reconcile pinned portal list only when contents/state/mode actually changed (preserves ScrollViewer offset!)
+        var sig = _state.PinnedModules
+            .Select(m => $"{expanded}|{compact}|{m.Id}|{m.Icon}|{m.ShortTitle}|{m.ExpandedLabel}|{m.IsActive}|{m.IsOpen}")
+            .ToList();
+        if (!sig.SequenceEqual(_renderedPinnedSignature))
+        {
+            var prevOffset = PinnedScroll.VerticalOffset;
+            _renderedPinnedSignature = sig;
+            _pinnedButtons.Clear();
+            PinnedPanel.Children.Clear();
+            foreach (var mod in _state.PinnedModules)
+            {
+                var row = CreatePinnedRailItem(mod, expanded, compact);
+                PinnedPanel.Children.Add(row);
+            }
+            PinnedScroll.ScrollToVerticalOffset(prevOffset);
+        }
+
+        // Tier 3: Utilities
+        Tier3Panel.Children.Clear();
+        if (expanded)
+        {
+            Tier3Panel.Children.Add(new TextBlock
+            {
+                Text = "TIỆN ÍCH",
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                Foreground = (Brush)FindResource("MutedForegroundBrush"),
+                Margin = new Thickness(16, 0, 0, 4),
+            });
+        }
+        var themeIcon = _state.Theme switch { "dark" => "Moon", "light" => "Sun", _ => "Monitor" };
+        var themeShort = _state.Theme switch { "dark" => "Tối", "light" => "Sáng", _ => "Tự động" };
+        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, false, "Plus", "Thêm", "Thêm liên kết riêng", "Thêm liên kết riêng", () => _bridge.EmitShellAction(new { type = "open-custom-link" })));
+        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, false, themeIcon, themeShort, $"Giao diện: {themeShort}", "Đổi giao diện Sáng / Tối / Tự động", () => _bridge.EmitShellAction(new { type = "cycle-theme" })));
+        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, _state.Route == "personalize", "SlidersHorizontal", "Tùy biến", "Cá nhân hóa", "Cá nhân hóa bố cục", () => _bridge.EmitShellAction(new { type = "set-route", route = "personalize" })));
+        Tier3Panel.Children.Add(CreateRailNavItem(3, expanded, compact, _state.Route == "settings", "Settings", "Cài đặt", "Cài đặt", "Cài đặt (Ctrl+,)", () => _bridge.EmitShellAction(new { type = "set-route", route = "settings" })));
+
+        if (!expanded)
+        {
+            var expandBtn = new Button
+            {
+                Style = (Style)FindResource("RailBtn"),
+                Height = 24,
+                Margin = new Thickness(6, 4, 6, 0),
+                Padding = new Thickness(0),
+                Foreground = (Brush)FindResource("MutedForegroundBrush"),
+                HorizontalContentAlignment = HorizontalAlignment.Center,
+                ToolTip = "Mở rộng thanh điều hướng (Alt+S)",
+                Content = LucideIcons.Create("PanelLeftOpen", 13.5),
+            };
+            expandBtn.Click += OnToggleRailClick;
+            Tier3Panel.Children.Add(expandBtn);
+        }
 
         // Account footer
+        AccountTextPanel.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        AccountChevron.Visibility = expanded ? Visibility.Visible : Visibility.Collapsed;
+        AccountTextCol.Width = expanded ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
+        AccountChevronCol.Width = expanded ? GridLength.Auto : new GridLength(0);
+        AccountBtn.HorizontalContentAlignment = expanded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+        AccountBtn.Background = _state.Route == "login" ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent;
+        NavLoginBar.Visibility = _state.Route == "login" ? Visibility.Visible : Visibility.Collapsed;
+        AccountIcon.Width = expanded ? 34 : compact ? 30 : 34;
+        AccountIcon.Height = AccountIcon.Width;
         AccountIcon.Source = PortalIconFactory.Get(_state.AnySignedIn ? "AccountVerified" : "AccountAvatar");
         AccountTitleText.Text = string.IsNullOrWhiteSpace(_state.AuthTitle) ? "Đăng nhập UEH" : _state.AuthTitle;
         AccountStatusText.Text = string.IsNullOrWhiteSpace(_state.AuthStatusText) ? "SSO · Google · Teams" : _state.AuthStatusText;
         AccountStatusText.Foreground = (Brush)FindResource(
             _state.AnySignedIn ? "SuccessBrush" : _state.NeedsLogin ? "UehOrangeTextBrush" : "MutedForegroundBrush");
         AccountNeedsLoginDot.Visibility = !_state.AnySignedIn && _state.NeedsLogin ? Visibility.Visible : Visibility.Collapsed;
+    }
 
-        // Pinned modules
-        PinnedCountText.Text = _state.PinnedModules.Count.ToString();
-        PinnedPanel.Children.Clear();
-        foreach (var mod in _state.PinnedModules)
+    private FrameworkElement CreateRailNavItem(
+        int tier,
+        bool expanded,
+        bool compact,
+        bool active,
+        string iconName,
+        string shortLabel,
+        string expandedLabel,
+        string tooltip,
+        Action onClick)
+    {
+        var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+        if (active)
         {
-            var btn = new Button
+            wrap.Children.Add(new Rectangle
             {
-                Style = (Style)FindResource("RailBtn"),
-                Height = expanded ? 33 : 42,
-                Padding = expanded ? new Thickness(8, 0, 8, 0) : new Thickness(2, 4, 2, 4),
-                Margin = new Thickness(0, 1, 0, 1),
-                Background = mod.IsActive ? primarySoft : Brushes.Transparent,
-                ToolTip = mod.Title,
-            };
-
-            var modId = mod.Id;
-            btn.Click += (_, _) => _bridge.EmitShellAction(new { type = "open-module", id = modId });
-
-            var grid = new Grid();
-            if (mod.IsActive)
-            {
-                grid.Children.Add(new Rectangle
-                {
-                    Width = 3,
-                    Height = 16,
-                    RadiusX = 1.5,
-                    RadiusY = 1.5,
-                    Fill = (Brush)FindResource("UehOrangeBrush"),
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    Margin = new Thickness(expanded ? -8 : -2, 0, 0, 0),
-                });
-            }
-
-            if (expanded)
-            {
-                var row = new Grid();
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                var img = new Image
-                {
-                    Source = PortalIconFactory.Get(mod.Icon),
-                    Width = 20,
-                    Height = 20,
-                };
-                Grid.SetColumn(img, 0);
-                row.Children.Add(img);
-
-                var label = new TextBlock
-                {
-                    Text = string.IsNullOrWhiteSpace(mod.ExpandedLabel) ? mod.Title : mod.ExpandedLabel,
-                    FontSize = 12.5,
-                    FontWeight = mod.IsActive ? FontWeights.SemiBold : FontWeights.Medium,
-                    Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundBrush"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    Margin = new Thickness(9, 0, 4, 0),
-                };
-                Grid.SetColumn(label, 1);
-                row.Children.Add(label);
-
-                if (mod.IsOpen && !mod.IsActive)
-                {
-                    var dot = new Ellipse
-                    {
-                        Width = 6,
-                        Height = 6,
-                        Fill = (Brush)FindResource("SuccessBrush"),
-                        VerticalAlignment = VerticalAlignment.Center,
-                    };
-                    Grid.SetColumn(dot, 2);
-                    row.Children.Add(dot);
-                }
-                grid.Children.Add(row);
-            }
-            else
-            {
-                var stack = new StackPanel
-                {
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                var iconWrap = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
-                iconWrap.Children.Add(new Image
-                {
-                    Source = PortalIconFactory.Get(mod.Icon),
-                    Width = 20,
-                    Height = 20,
-                });
-                if (mod.IsOpen && !mod.IsActive)
-                {
-                    iconWrap.Children.Add(new Ellipse
-                    {
-                        Width = 5,
-                        Height = 5,
-                        Fill = (Brush)FindResource("SuccessBrush"),
-                        HorizontalAlignment = HorizontalAlignment.Right,
-                        VerticalAlignment = VerticalAlignment.Top,
-                        Margin = new Thickness(0, -1, -3, 0),
-                    });
-                }
-                stack.Children.Add(iconWrap);
-                stack.Children.Add(new TextBlock
-                {
-                    Text = mod.ShortTitle,
-                    FontSize = 9.5,
-                    Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundSoftBrush"),
-                    TextAlignment = TextAlignment.Center,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    Margin = new Thickness(0, 2, 0, 0),
-                });
-                grid.Children.Add(stack);
-            }
-
-            btn.Content = grid;
-            PinnedPanel.Children.Add(btn);
+                Width = 3,
+                Height = expanded ? 16 : 20,
+                RadiusX = 1.5,
+                RadiusY = 1.5,
+                Fill = (Brush)FindResource("UehOrangeBrush"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
         }
+
+        var fgBrush = (Brush)FindResource(
+            active ? "PrimaryBrush" : tier == 3 ? "MutedForegroundBrush" : "ForegroundBrush");
+
+        var btn = new Button
+        {
+            Style = (Style)FindResource("RailBtn"),
+            Margin = new Thickness(expanded ? 8 : compact ? 3 : 5, 0, expanded ? 8 : compact ? 3 : 5, 0),
+            Background = active ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent,
+            Foreground = fgBrush,
+            ToolTip = tooltip,
+        };
+        btn.Click += (_, _) => onClick();
+
+        if (expanded)
+        {
+            btn.Height = tier == 1 ? 34 : 30;
+            btn.Padding = new Thickness(9, 0, 8, 0);
+            btn.HorizontalContentAlignment = HorizontalAlignment.Left;
+            var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var iconHost = new Border { Width = 20, Child = LucideIcons.Create(iconName, tier == 1 ? 15 : 14) };
+            sp.Children.Add(iconHost);
+            sp.Children.Add(new TextBlock
+            {
+                Text = expandedLabel,
+                FontSize = tier == 1 ? 13 : 12,
+                FontWeight = active || tier == 1 ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = fgBrush,
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            btn.Content = sp;
+        }
+        else
+        {
+            btn.Padding = new Thickness(2, compact ? 4 : 5, 2, compact ? 4 : 5);
+            btn.HorizontalContentAlignment = HorizontalAlignment.Center;
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            sp.Children.Add(LucideIcons.Create(iconName, compact ? 14 : 15));
+            sp.Children.Add(new TextBlock
+            {
+                Text = shortLabel,
+                FontSize = 10,
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = fgBrush,
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 0),
+            });
+            btn.Content = sp;
+        }
+
+        wrap.Children.Add(btn);
+        return wrap;
+    }
+
+    private FrameworkElement CreatePinnedRailItem(ShellPinnedModuleDto mod, bool expanded, bool compact)
+    {
+        var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+        if (mod.IsActive)
+        {
+            wrap.Children.Add(new Rectangle
+            {
+                Width = 3,
+                Height = expanded ? 16 : 20,
+                RadiusX = 1.5,
+                RadiusY = 1.5,
+                Fill = (Brush)FindResource("UehOrangeBrush"),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
+        var btn = new Button
+        {
+            Style = (Style)FindResource("RailBtn"),
+            Margin = new Thickness(expanded ? 8 : 5, 0, expanded ? 8 : 5, 0),
+            Background = mod.IsActive ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent,
+            ToolTip = mod.Title,
+        };
+        var modId = mod.Id;
+        btn.Click += (_, _) => _bridge.EmitShellAction(new { type = "open-module", id = modId });
+        _pinnedButtons[mod.Id] = btn;
+
+        if (expanded)
+        {
+            btn.Height = 33;
+            btn.Padding = new Thickness(9, 0, 8, 0);
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var img = new Image { Source = PortalIconFactory.Get(mod.Icon), Width = 20, Height = 20 };
+            Grid.SetColumn(img, 0);
+            row.Children.Add(img);
+
+            var label = new TextBlock
+            {
+                Text = string.IsNullOrWhiteSpace(mod.ExpandedLabel) ? mod.Title : mod.ExpandedLabel,
+                FontSize = 12.5,
+                FontWeight = mod.IsActive ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundBrush"),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(9, 0, 4, 0),
+            };
+            Grid.SetColumn(label, 1);
+            row.Children.Add(label);
+
+            if (mod.IsOpen && !mod.IsActive)
+            {
+                var dot = new Ellipse { Width = 6, Height = 6, Fill = (Brush)FindResource("SuccessBrush"), VerticalAlignment = VerticalAlignment.Center };
+                Grid.SetColumn(dot, 2);
+                row.Children.Add(dot);
+            }
+            btn.Content = row;
+        }
+        else
+        {
+            btn.Padding = new Thickness(2, compact ? 4 : 5, 2, compact ? 4 : 5);
+            btn.HorizontalContentAlignment = HorizontalAlignment.Center;
+            var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            var iconWrap = new Grid { HorizontalAlignment = HorizontalAlignment.Center };
+            iconWrap.Children.Add(new Image { Source = PortalIconFactory.Get(mod.Icon), Width = compact ? 18 : 20, Height = compact ? 18 : 20 });
+            if (mod.IsOpen && !mod.IsActive)
+            {
+                iconWrap.Children.Add(new Ellipse
+                {
+                    Width = 5,
+                    Height = 5,
+                    Fill = (Brush)FindResource("SuccessBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Top,
+                    Margin = new Thickness(0, -1, -3, 0),
+                });
+            }
+            stack.Children.Add(iconWrap);
+            stack.Children.Add(new TextBlock
+            {
+                Text = mod.ShortTitle,
+                FontSize = 10,
+                FontWeight = mod.IsActive ? FontWeights.SemiBold : FontWeights.Medium,
+                Foreground = (Brush)FindResource(mod.IsActive ? "PrimaryBrush" : "ForegroundSoftBrush"),
+                TextAlignment = TextAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 2, 0, 0),
+            });
+            btn.Content = stack;
+        }
+
+        wrap.Children.Add(btn);
+        return wrap;
     }
 
     private void RenderTabs()
@@ -417,244 +606,442 @@ public partial class MainWindow : Window
         DownloadDot.Visibility = activeDlCount > 0 || _state.HasUnreadDownload ? Visibility.Visible : Visibility.Collapsed;
         DownloadDot.Fill = (Brush)FindResource(activeDlCount > 0 ? "PrimaryBrush" : "SuccessBrush");
 
-        TabsPanel.Children.Clear();
+        // Skip structural reorder while user is actively dragging a tab (prevents breaking MouseCapture!)
+        if (_tabDragging)
+            return;
+
+        // Remove stale tabs
+        var liveIds = _state.Tabs.Select(t => t.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var staleId in _tabWidgets.Keys.Where(id => !liveIds.Contains(id)).ToList())
+        {
+            if (_editingTabId == staleId) _editingTabId = null;
+            _tabWidgets.Remove(staleId);
+        }
+
+        // Ensure widgets exist and match order cleanly ONLY if order/count actually changed
+        var existingOrder = TabsPanel.Children.OfType<Border>().Select(b => b.Tag as string ?? string.Empty).ToList();
+        var targetOrder = _state.Tabs.Select(t => t.Id).ToList();
+        var orderChanged = !existingOrder.SequenceEqual(targetOrder);
+
+        foreach (var tab in _state.Tabs)
+        {
+            if (!_tabWidgets.ContainsKey(tab.Id))
+                _tabWidgets[tab.Id] = CreateTabWidget(tab.Id);
+        }
+
+        if (orderChanged)
+        {
+            TabsPanel.Children.Clear();
+            foreach (var tab in _state.Tabs)
+                TabsPanel.Children.Add(_tabWidgets[tab.Id].Root);
+        }
+
+        // Update properties in-place (keeps focused TextBox alive during background tab updates!)
         for (var i = 0; i < _state.Tabs.Count; i++)
         {
             var tab = _state.Tabs[i];
+            var w = _tabWidgets[tab.Id];
             var isActive = _state.Route == "tab" && _state.ActiveTabId == tab.Id;
             var isEditing = _editingTabId == tab.Id;
             var nextIsActive = i < _state.Tabs.Count - 1 && _state.Route == "tab" && _state.ActiveTabId == _state.Tabs[i + 1].Id;
 
-            var border = new Border
-            {
-                Tag = tab.Id,
-                Width = isEditing ? 320 : 186,
-                MinWidth = isEditing ? 240 : 68,
-                Height = isActive ? 34 : 30,
-                Margin = isActive ? new Thickness(2, 6, 2, 0) : new Thickness(1, 8, 1, 2),
-                Padding = new Thickness(10, 0, 6, 0),
-                CornerRadius = isActive ? new CornerRadius(8, 8, 0, 0) : new CornerRadius(6),
-                Background = isActive ? (Brush)FindResource("TabActiveBrush") : Brushes.Transparent,
-                Cursor = isEditing ? Cursors.IBeam : Cursors.Hand,
-                AllowDrop = true,
-                ToolTip = isEditing ? null : $"{tab.Title} — {tab.Url}",
-            };
+            w.Url = tab.Url;
+            w.IsActive = isActive;
+            w.IsEditing = isEditing;
 
-            var tabId = tab.Id;
-            var tabUrl = tab.Url;
+            w.Root.Height = isActive ? 34 : 30;
+            w.Root.Margin = isActive ? new Thickness(2, 6, 2, 0) : new Thickness(1, 8, 1, 2);
+            w.Root.CornerRadius = isActive ? new CornerRadius(8, 8, 0, 0) : new CornerRadius(6);
+            w.Root.Background = isActive
+                ? (Brush)FindResource("TabActiveBrush")
+                : w.IsHovered
+                    ? (Brush)FindResource("TabInactiveHoverBrush")
+                    : Brushes.Transparent;
+            w.Root.Cursor = isEditing ? Cursors.IBeam : Cursors.Hand;
+            w.Root.ToolTip = isEditing ? null : $"{tab.Title} — {tab.Url}";
 
-            border.MouseEnter += (_, _) =>
-            {
-                if (!isActive)
-                    border.Background = (Brush)FindResource("TabInactiveHoverBrush");
-            };
-            border.MouseLeave += (_, _) =>
-            {
-                if (!isActive)
-                    border.Background = Brushes.Transparent;
-            };
+            w.Icon.Source = tab.IsBrowser ? (_tabs.GetTabFavicon(tab.Id) ?? PortalIconFactory.Get(tab.Icon)) : PortalIconFactory.Get(tab.Icon);
+            w.TitleText.Text = tab.Title;
+            w.TitleText.FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Medium;
+            w.TitleText.Foreground = (Brush)FindResource(isActive ? "ForegroundBrush" : "ForegroundSoftBrush");
+            w.LoadingDot.Visibility = tab.Loading ? Visibility.Visible : Visibility.Collapsed;
+            w.CloseBtn.Visibility = isActive || w.IsHovered ? Visibility.Visible : Visibility.Hidden;
+            w.CloseBtn.ToolTip = $"Đóng {tab.Title}";
+            w.RightDivider.Visibility = !isActive && !nextIsActive && i < _state.Tabs.Count - 1 ? Visibility.Visible : Visibility.Collapsed;
 
-            border.MouseLeftButtonDown += (_, e) =>
+            // Only swap MiddleSlot when entering/leaving edit mode
+            if (isEditing && w.MiddleSlot.Content is not TextBox)
+                w.MiddleSlot.Content = CreateUrlEditorBox(tab.Id, tab.Url);
+            else if (!isEditing && w.MiddleSlot.Content != w.TitleText)
+                w.MiddleSlot.Content = w.TitleText;
+        }
+
+        UpdateTabWidths();
+    }
+
+    private TabWidget CreateTabWidget(string tabId)
+    {
+        var transform = new TranslateTransform();
+        var border = new Border
+        {
+            Tag = tabId,
+            MinWidth = 56,
+            Padding = new Thickness(9, 0, 5, 0),
+            AllowDrop = true,
+            RenderTransform = transform,
+        };
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var iconImg = new Image { Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Center };
+        Grid.SetColumn(iconImg, 0);
+        grid.Children.Add(iconImg);
+
+        var titleText = new TextBlock
+        {
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(7, 0, 4, 0),
+        };
+        var middleSlot = new ContentControl { Content = titleText, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        Grid.SetColumn(middleSlot, 1);
+        grid.Children.Add(middleSlot);
+
+        var loadingDot = new Ellipse
+        {
+            Width = 6,
+            Height = 6,
+            Fill = (Brush)FindResource("UehOrangeBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 4, 0),
+            Visibility = Visibility.Collapsed,
+        };
+        Grid.SetColumn(loadingDot, 2);
+        grid.Children.Add(loadingDot);
+
+        var closeBtn = new Button
+        {
+            Width = 18,
+            Height = 18,
+            Style = (Style)FindResource("ChromeIconBtn"),
+            Padding = new Thickness(0),
+            Content = LucideIcons.Create("X", 10.5, 2.0),
+        };
+        closeBtn.Click += (_, e) =>
+        {
+            e.Handled = true;
+            _bridge.EmitShellAction(new { type = "close-tab", tabId });
+        };
+        Grid.SetColumn(closeBtn, 3);
+        grid.Children.Add(closeBtn);
+
+        var rightDivider = new Rectangle
+        {
+            Width = 1,
+            Height = 15,
+            Fill = (Brush)FindResource("TabStripBorderBrush"),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, -6, 0),
+            IsHitTestVisible = false,
+        };
+        Grid.SetColumn(rightDivider, 3);
+        grid.Children.Add(rightDivider);
+
+        border.Child = grid;
+
+        var widget = new TabWidget
+        {
+            TabId = tabId,
+            Root = border,
+            Transform = transform,
+            Icon = iconImg,
+            MiddleSlot = middleSlot,
+            TitleText = titleText,
+            LoadingDot = loadingDot,
+            CloseBtn = closeBtn,
+            RightDivider = rightDivider,
+        };
+
+        border.MouseEnter += (_, _) =>
+        {
+            widget.IsHovered = true;
+            if (!widget.IsActive)
             {
-                if (e.ClickCount == 2)
-                {
-                    e.Handled = true;
-                    _editingTabId = tabId;
-                    _bridge.EmitShellAction(new { type = "activate-tab", tabId });
-                    RenderTabs();
-                    return;
-                }
-                _dragTabId = tabId;
-                _dragStartPoint = e.GetPosition(TabsPanel);
-                _tabDragging = false;
-                border.CaptureMouse();
-            };
-            border.MouseMove += (_, e) =>
+                border.Background = (Brush)FindResource("TabInactiveHoverBrush");
+                closeBtn.Visibility = Visibility.Visible;
+            }
+        };
+        border.MouseLeave += (_, _) =>
+        {
+            widget.IsHovered = false;
+            if (!widget.IsActive)
             {
-                if (_dragTabId != tabId || e.LeftButton != MouseButtonState.Pressed)
-                    return;
-                var pos = e.GetPosition(TabsPanel);
-                if (!_tabDragging && Math.Abs(pos.X - _dragStartPoint.X) < 6)
-                    return;
+                border.Background = Brushes.Transparent;
+                closeBtn.Visibility = Visibility.Hidden;
+            }
+        };
+
+        border.MouseLeftButtonDown += (_, e) =>
+        {
+            if (e.OriginalSource is DependencyObject d && FindAncestor<Button>(d) is not null)
+                return;
+            if (widget.IsEditing)
+                return;
+            if (e.ClickCount == 2)
+            {
+                e.Handled = true;
+                _editingTabId = tabId;
+                _bridge.EmitShellAction(new { type = "activate-tab", tabId });
+                RenderTabs();
+                return;
+            }
+            _dragTabId = tabId;
+            _dragStartPoint = e.GetPosition(TabsPanel);
+            _tabDragging = false;
+            _dragTargetTabId = null;
+            border.CaptureMouse();
+        };
+
+        border.MouseMove += (_, e) =>
+        {
+            if (_dragTabId != tabId || e.LeftButton != MouseButtonState.Pressed)
+                return;
+            var pos = e.GetPosition(TabsPanel);
+            var dx = pos.X - _dragStartPoint.X;
+            if (!_tabDragging && Math.Abs(dx) < 6)
+                return;
+            if (!_tabDragging)
+            {
                 _tabDragging = true;
+                Panel.SetZIndex(border, 50);
+                border.Background = (Brush)FindResource("TabActiveBrush");
+                Cursor = Cursors.Hand;
+            }
 
-                // Reorder against sibling midpoints
-                for (var idx = 0; idx < TabsPanel.Children.Count; idx++)
+            // Smooth TranslateTransform drag without touching visual tree (mouse capture stays intact!)
+            transform.X = dx;
+
+            // Find hovered drop target tab by midpoint
+            string? target = null;
+            foreach (var sib in TabsPanel.Children.OfType<Border>())
+            {
+                if (sib == border || sib.Tag is not string sibId) continue;
+                var sibPos = sib.TranslatePoint(new Point(0, 0), TabsPanel);
+                if (pos.X >= sibPos.X && pos.X <= sibPos.X + sib.ActualWidth)
                 {
-                    if (TabsPanel.Children[idx] is not Border sib || sib.Tag is not string sibId || sibId == tabId)
-                        continue;
-                    var sibPos = sib.TranslatePoint(new Point(0, 0), TabsPanel);
-                    var mid = sibPos.X + sib.ActualWidth / 2;
-                    var fromIdx = _state.Tabs.FindIndex(t => t.Id == tabId);
-                    var toIdx = _state.Tabs.FindIndex(t => t.Id == sibId);
-                    if ((fromIdx < toIdx && pos.X > mid) || (fromIdx > toIdx && pos.X < mid))
-                    {
-                        _bridge.EmitShellAction(new { type = "reorder-tabs", fromId = tabId, toId = sibId });
-                        break;
-                    }
+                    target = sibId;
+                    break;
                 }
-            };
-            border.MouseLeftButtonUp += (_, _) =>
-            {
-                border.ReleaseMouseCapture();
-                if (_dragTabId == tabId && !_tabDragging && !isEditing)
-                    _bridge.EmitShellAction(new { type = "activate-tab", tabId });
-                _dragTabId = null;
-                _tabDragging = false;
-            };
-
-            // Native OLE drop directly onto tab -> navigate / detach tab!
-            border.DragOver += (_, e) =>
-            {
-                if (!HasDropUrl(e.Data)) return;
-                e.Effects = DragDropEffects.Link;
-                e.Handled = true;
-                border.BorderBrush = (Brush)FindResource("PrimaryBrush");
-                border.BorderThickness = new Thickness(2);
-            };
-            border.DragLeave += (_, _) =>
-            {
-                border.BorderBrush = null;
-                border.BorderThickness = new Thickness(0);
-            };
-            border.Drop += (_, e) =>
-            {
-                border.BorderBrush = null;
-                border.BorderThickness = new Thickness(0);
-                e.Handled = true;
-                var (url, rejected) = ExtractDroppedUrlFromData(e.Data);
-                if (rejected)
-                    return;
-                if (!string.IsNullOrEmpty(url))
-                    _bridge.EmitShellAction(new { type = "navigate-tab", tabId, url });
-            };
-
-            var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var iconSource = tab.IsBrowser ? (_tabs.GetTabFavicon(tab.Id) ?? PortalIconFactory.Get(tab.Icon)) : PortalIconFactory.Get(tab.Icon);
-            var iconImg = new Image { Source = iconSource, Width = 15, Height = 15, VerticalAlignment = VerticalAlignment.Center };
-            Grid.SetColumn(iconImg, 0);
-            row.Children.Add(iconImg);
-
-            if (isEditing)
-            {
-                var box = new TextBox
-                {
-                    Text = tabUrl == "oneueh://newtab" ? string.Empty : tabUrl,
-                    FontFamily = new FontFamily("Consolas, Segoe UI"),
-                    FontSize = 11.5,
-                    Height = 24,
-                    VerticalContentAlignment = VerticalAlignment.Center,
-                    Padding = new Thickness(6, 0, 6, 0),
-                    Margin = new Thickness(7, 0, 4, 0),
-                    Background = (Brush)FindResource("SurfaceBrush"),
-                    Foreground = (Brush)FindResource("ForegroundBrush"),
-                    BorderBrush = (Brush)FindResource("PrimaryBrush"),
-                    BorderThickness = new Thickness(1),
-                };
-                box.Loaded += (_, _) =>
-                {
-                    box.Focus();
-                    box.SelectAll();
-                };
-                box.KeyDown += (_, ke) =>
-                {
-                    if (ke.Key == Key.Enter)
-                    {
-                        var val = box.Text.Trim();
-                        _editingTabId = null;
-                        RenderTabs();
-                        if (!string.IsNullOrEmpty(val) && val != tabUrl)
-                            _bridge.EmitShellAction(new { type = "navigate-tab", tabId, url = val });
-                        ke.Handled = true;
-                    }
-                    else if (ke.Key == Key.Escape)
-                    {
-                        _editingTabId = null;
-                        RenderTabs();
-                        ke.Handled = true;
-                    }
-                };
-                box.LostFocus += (_, _) =>
-                {
-                    if (_editingTabId == tabId)
-                    {
-                        _editingTabId = null;
-                        RenderTabs();
-                    }
-                };
-                Grid.SetColumn(box, 1);
-                row.Children.Add(box);
             }
-            else
-            {
-                var titleText = new TextBlock
-                {
-                    Text = tab.Title,
-                    FontSize = 12,
-                    FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Medium,
-                    Foreground = (Brush)FindResource(isActive ? "ForegroundBrush" : "ForegroundSoftBrush"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    Margin = new Thickness(7, 0, 4, 0),
-                };
-                Grid.SetColumn(titleText, 1);
-                row.Children.Add(titleText);
-            }
+            _dragTargetTabId = target;
+        };
 
-            if (tab.Loading)
-            {
-                var dot = new Ellipse
-                {
-                    Width = 6,
-                    Height = 6,
-                    Fill = (Brush)FindResource("UehOrangeBrush"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(0, 0, 4, 0),
-                };
-                Grid.SetColumn(dot, 2);
-                row.Children.Add(dot);
-            }
+        border.MouseLeftButtonUp += (_, _) =>
+        {
+            if (_dragTabId != tabId)
+                return;
+            border.ReleaseMouseCapture();
+            transform.X = 0;
+            Panel.SetZIndex(border, 0);
+            var wasDragging = _tabDragging;
+            var dropTarget = _dragTargetTabId;
+            _dragTabId = null;
+            _tabDragging = false;
+            _dragTargetTabId = null;
+            Cursor = Cursors.Arrow;
 
-            var closeBtn = new Button
+            if (wasDragging)
             {
-                Width = 18,
-                Height = 18,
-                Style = (Style)FindResource("ChromeIconBtn"),
-                Padding = new Thickness(0),
-                ToolTip = $"Đóng {tab.Title}",
-                Content = new TextBlock
-                {
-                    Text = "\uE8BB",
-                    FontFamily = new FontFamily("Segoe MDL2 Assets"),
-                    FontSize = 8,
-                },
+                if (dropTarget is not null && dropTarget != tabId)
+                    _bridge.EmitShellAction(new { type = "reorder-tabs", fromId = tabId, toId = dropTarget });
+                else
+                    RenderTabs();
+            }
+            else if (!widget.IsEditing)
+            {
+                _bridge.EmitShellAction(new { type = "activate-tab", tabId });
+            }
+        };
+
+        // Native OLE drop directly onto tab -> navigate/detach tab
+        border.DragOver += (_, e) =>
+        {
+            if (!HasDropUrl(e.Data)) return;
+            e.Effects = DragDropEffects.Link;
+            e.Handled = true;
+            border.BorderBrush = (Brush)FindResource("PrimaryBrush");
+            border.BorderThickness = new Thickness(2);
+        };
+        border.DragLeave += (_, _) =>
+        {
+            border.BorderBrush = null;
+            border.BorderThickness = new Thickness(0);
+        };
+        border.Drop += (_, e) =>
+        {
+            border.BorderBrush = null;
+            border.BorderThickness = new Thickness(0);
+            e.Handled = true;
+            var (url, rejected) = ExtractDroppedUrlFromData(e.Data);
+            if (rejected)
+            {
+                _bridge.EmitShellAction(new { type = "unsafe-drop" });
+                return;
+            }
+            if (!string.IsNullOrEmpty(url))
+                _bridge.EmitShellAction(new { type = "navigate-tab", tabId, url });
+        };
+
+        border.ContextMenu = CreateTabContextMenu(widget);
+
+        return widget;
+    }
+
+    private ContextMenu CreateTabContextMenu(TabWidget widget)
+    {
+        var menu = new ContextMenu
+        {
+            Style = (Style)FindResource("NotionContextMenu"),
+        };
+        var itemStyle = (Style)FindResource("NotionMenuItem");
+        var sepStyle = (Style)FindResource("NotionMenuSeparator");
+
+        MenuItem MakeItem(string header, string iconName, Action onClick)
+        {
+            var mi = new MenuItem
+            {
+                Style = itemStyle,
+                Header = header,
+                Icon = LucideIcons.Create(iconName, 13.5, 1.85, dynamicStrokeKey: "MutedForegroundBrush"),
             };
-            closeBtn.Click += (_, e) =>
-            {
-                e.Handled = true;
-                _bridge.EmitShellAction(new { type = "close-tab", tabId });
-            };
-            Grid.SetColumn(closeBtn, 3);
-            row.Children.Add(closeBtn);
+            mi.Click += (_, _) => onClick();
+            return mi;
+        }
 
-            border.Child = row;
-            TabsPanel.Children.Add(border);
-
-            if (!isActive && !nextIsActive && i < _state.Tabs.Count - 1)
+        var reloadItem = MakeItem("Tải lại tab", "RotateCw", () => _tabs.Reload(widget.TabId));
+        var openExtItem = MakeItem("Mở bằng trình duyệt ngoài", "ExternalLink", () =>
+        {
+            if (!string.IsNullOrWhiteSpace(widget.Url) && widget.Url != "oneueh://newtab")
+                TabManager.OpenExternalHttp(widget.Url);
+        });
+        var copyUrlItem = MakeItem("Sao chép URL", "Copy", () =>
+        {
+            if (!string.IsNullOrWhiteSpace(widget.Url) && widget.Url != "oneueh://newtab")
             {
-                TabsPanel.Children.Add(new Rectangle
+                try
                 {
-                    Width = 1,
-                    Height = 15,
-                    Fill = (Brush)FindResource("TabStripBorderBrush"),
-                    VerticalAlignment = VerticalAlignment.Center,
-                });
+                    Clipboard.SetText(widget.Url);
+                    _bridge.EmitShellAction(new { type = "copied-url" });
+                }
+                catch
+                {
+                    // Ignore clipboard lock errors
+                }
             }
+        });
+        var closeItem = MakeItem("Đóng tab", "X", () =>
+            _bridge.EmitShellAction(new { type = "close-tab", tabId = widget.TabId }));
+        var closeOthersItem = MakeItem("Đóng các tab khác", "XCircle", () =>
+            _bridge.EmitShellAction(new { type = "close-other-tabs", tabId = widget.TabId }));
+        var closeRightItem = MakeItem("Đóng các tab bên phải", "ArrowRightToLine", () =>
+            _bridge.EmitShellAction(new { type = "close-tabs-right", tabId = widget.TabId }));
+
+        menu.Items.Add(reloadItem);
+        menu.Items.Add(openExtItem);
+        menu.Items.Add(copyUrlItem);
+        menu.Items.Add(new Separator { Style = sepStyle });
+        menu.Items.Add(closeItem);
+        menu.Items.Add(closeOthersItem);
+        menu.Items.Add(closeRightItem);
+
+        menu.Opened += (_, _) =>
+        {
+            var isWebUrl = !string.IsNullOrWhiteSpace(widget.Url) && widget.Url != "oneueh://newtab";
+            var idx = _state.Tabs.FindIndex(t => t.Id == widget.TabId);
+            reloadItem.IsEnabled = isWebUrl;
+            openExtItem.IsEnabled = isWebUrl;
+            copyUrlItem.IsEnabled = isWebUrl;
+            closeOthersItem.IsEnabled = _state.Tabs.Count > 1;
+            closeRightItem.IsEnabled = idx >= 0 && idx < _state.Tabs.Count - 1;
+        };
+
+        return menu;
+    }
+
+    private TextBox CreateUrlEditorBox(string tabId, string currentUrl)
+    {
+        var box = new TextBox
+        {
+            Text = currentUrl == "oneueh://newtab" ? string.Empty : currentUrl,
+            FontFamily = new FontFamily("Consolas, Segoe UI"),
+            FontSize = 11.5,
+            Height = 24,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Padding = new Thickness(6, 0, 6, 0),
+            Margin = new Thickness(6, 0, 4, 0),
+            Background = (Brush)FindResource("SurfaceBrush"),
+            Foreground = (Brush)FindResource("ForegroundBrush"),
+            BorderBrush = (Brush)FindResource("PrimaryBrush"),
+            BorderThickness = new Thickness(1),
+        };
+        box.Loaded += (_, _) =>
+        {
+            box.Focus();
+            box.SelectAll();
+        };
+        box.KeyDown += (_, ke) =>
+        {
+            if (ke.Key == Key.Enter)
+            {
+                var val = box.Text.Trim();
+                _editingTabId = null;
+                RenderTabs();
+                if (!string.IsNullOrEmpty(val) && val != currentUrl)
+                    _bridge.EmitShellAction(new { type = "navigate-tab", tabId, url = val });
+                ke.Handled = true;
+            }
+            else if (ke.Key == Key.Escape)
+            {
+                _editingTabId = null;
+                RenderTabs();
+                ke.Handled = true;
+            }
+        };
+        box.LostFocus += (_, _) =>
+        {
+            if (_editingTabId == tabId)
+            {
+                _editingTabId = null;
+                RenderTabs();
+            }
+        };
+        return box;
+    }
+
+    private void UpdateTabWidths()
+    {
+        var hostW = TabsHostGrid.ActualWidth;
+        if (hostW <= 0) hostW = 680;
+        var availForTabs = Math.Max(60, hostW - 44);
+        TabScrollViewer.MaxWidth = availForTabs;
+
+        var count = _state.Tabs.Count;
+        if (count == 0) return;
+
+        var editExtra = _editingTabId is not null ? Math.Min(300, availForTabs * 0.5) : 0;
+        var normalCount = _editingTabId is not null ? Math.Max(1, count - 1) : count;
+        var normalW = Math.Clamp((availForTabs - editExtra - count * 4) / normalCount, 56, 198);
+
+        foreach (var tab in _state.Tabs)
+        {
+            if (!_tabWidgets.TryGetValue(tab.Id, out var w)) continue;
+            w.Root.Width = _editingTabId == tab.Id ? Math.Max(220, editExtra) : normalW;
         }
     }
 
@@ -731,9 +1118,10 @@ public partial class MainWindow : Window
                     Height = 24,
                     Style = (Style)FindResource("PopupItemBtn"),
                     Padding = new Thickness(0),
+                    Foreground = (Brush)FindResource("MutedForegroundBrush"),
                     HorizontalContentAlignment = HorizontalAlignment.Center,
                     ToolTip = "Hiện trong thư mục",
-                    Content = new TextBlock { Text = "\uE838", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 11, Foreground = (Brush)FindResource("MutedForegroundBrush") },
+                    Content = LucideIcons.Create("Folder", 12.5, 1.9),
                 };
                 revealBtn.Click += (_, _) =>
                 {
@@ -764,10 +1152,73 @@ public partial class MainWindow : Window
     {
         var active = _state.Tabs.FirstOrDefault(t => t.Id == _state.ActiveTabId);
         ZoomValueText.Text = $"{Math.Round((active?.Zoom ?? 1.0) * 100)}%";
-        LayoutPopupTitle.Text = _state.ActiveModule is not null
-            ? $"Trang: {_state.ActiveModule.ShortTitle}"
-            : "Thu phóng trang";
+
+        var mod = _state.ActiveModule;
+        LayoutPopupTitle.Text = mod is not null ? $"Bố cục cho {mod.ShortTitle}" : "Thu phóng trang";
+        LayoutModesSection.Visibility = mod is not null ? Visibility.Visible : Visibility.Collapsed;
+        LayoutModesList.Children.Clear();
+        if (mod is null)
+            return;
+
+        var options = new (string Id, string Label)[]
+        {
+            ("auto", $"Tự thích ứng ({mod.LayoutHint})"),
+            ("rail", "Hiện thanh bên (Rail)"),
+            ("top-dock", "Thu gọn thanh bên"),
+            ("zen", "Toàn màn hình (Zen)"),
+        };
+
+        foreach (var opt in options)
+        {
+            var selected = string.Equals(mod.LayoutMode, opt.Id, StringComparison.OrdinalIgnoreCase);
+            var btn = new Button
+            {
+                Style = (Style)FindResource("PopupItemBtn"),
+                Padding = new Thickness(8, 6, 8, 6),
+                Background = selected ? (Brush)FindResource("PrimarySoftBrush") : Brushes.Transparent,
+            };
+            var modId = mod.Id;
+            var mode = opt.Id;
+            btn.Click += (_, _) =>
+            {
+                LayoutPopup.IsOpen = false;
+                _bridge.EmitShellAction(new { type = "set-layout-mode", id = modId, mode });
+            };
+
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            if (selected)
+            {
+                row.Children.Add(new Ellipse
+                {
+                    Width = 6,
+                    Height = 6,
+                    Fill = (Brush)FindResource("PrimaryBrush"),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                });
+            }
+            var lbl = new TextBlock
+            {
+                Text = opt.Label,
+                FontSize = 12,
+                FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
+                Foreground = (Brush)FindResource(selected ? "PrimaryBrush" : "ForegroundBrush"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            Grid.SetColumn(lbl, 1);
+            row.Children.Add(lbl);
+            btn.Content = row;
+            LayoutModesList.Children.Add(btn);
+        }
     }
+
+    private static CustomPopupPlacement[] RightAlignPopupCallback(Size popupSize, Size targetSize, Point offset) =>
+    [
+        new CustomPopupPlacement(new Point(targetSize.Width - popupSize.Width, targetSize.Height), PopupPrimaryAxis.Horizontal),
+        new CustomPopupPlacement(new Point(0, targetSize.Height), PopupPrimaryAxis.Horizontal),
+    ];
 
     private void LoadBrandImages()
     {
@@ -875,6 +1326,49 @@ public partial class MainWindow : Window
     }
 
     // Event handlers
+    private void UpdateQuickFindResponsive()
+    {
+        QuickFindLabel.Visibility = ActualWidth >= 1060 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private static void ApplyDwmWindowAttributes(IntPtr hwnd, bool dark)
+    {
+        if (hwnd == IntPtr.Zero) return;
+        try
+        {
+            var useDark = dark ? 1 : 0;
+            _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_USE_IMMERSIVE_DARK_MODE, ref useDark, sizeof(int));
+            var cornerPref = NativeMethods.DWMWCP_ROUND;
+            _ = NativeMethods.DwmSetWindowAttribute(hwnd, NativeMethods.DWMWA_WINDOW_CORNER_PREFERENCE, ref cornerPref, sizeof(int));
+        }
+        catch
+        {
+            // Unsupported on older Windows builds
+        }
+    }
+
+    private void OnTabsHostSizeChanged(object sender, SizeChangedEventArgs e) => UpdateTabWidths();
+
+    private void OnTabScrollMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        TabScrollViewer.ScrollToHorizontalOffset(TabScrollViewer.HorizontalOffset - e.Delta * 0.6);
+        e.Handled = true;
+    }
+
+    private void OnTopStripMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (!_state.TopAutoHidden || _state.Route != "tab") return;
+        _topStripHovered = true;
+        ApplyChromeLayout();
+    }
+
+    private void OnTopStripMouseLeave(object sender, MouseEventArgs e)
+    {
+        if (!_state.TopAutoHidden || _state.Route != "tab") return;
+        _topStripHovered = false;
+        ApplyChromeLayout();
+    }
+
     private void OnTitleAreaMouseDown(object sender, MouseButtonEventArgs e)
     {
         if (e.OriginalSource is FrameworkElement fe && FindAncestor<Button>(fe) is not null)
@@ -915,20 +1409,17 @@ public partial class MainWindow : Window
         if (!HasDropUrl(e.Data)) return;
         e.Handled = true;
         var (url, rejected) = ExtractDroppedUrlFromData(e.Data);
-        if (rejected || string.IsNullOrEmpty(url))
+        if (rejected)
+        {
+            _bridge.EmitShellAction(new { type = "unsafe-drop" });
             return;
-        _bridge.EmitShellAction(new { type = "open-url-new-tab", url });
+        }
+        if (!string.IsNullOrEmpty(url))
+            _bridge.EmitShellAction(new { type = "open-url-new-tab", url });
     }
 
     private void OnBrandHomeClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "home" });
-    private void OnNavHomeClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "home" });
-    private void OnNavCatalogClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "toggle-catalog" });
-    private void OnNavContactsClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "contacts" });
-    private void OnNavPersonalizeClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "personalize" });
-    private void OnNavSettingsClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "settings" });
     private void OnNavLoginClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "set-route", route = "login" });
-    private void OnAddCustomLinkClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "open-custom-link" });
-    private void OnCycleThemeClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "cycle-theme" });
     private void OnToggleRailClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "toggle-rail-expanded" });
     private void OnNewTabClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "open-new-tab" });
     private void OnTabBackClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "tab-back" });
@@ -936,7 +1427,12 @@ public partial class MainWindow : Window
     private void OnTabReloadClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "tab-reload" });
     private void OnOpenExternalTabClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "open-external" });
     private void OnToggleZenClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "toggle-zen" });
-    private void OnCommandPaletteClick(object sender, RoutedEventArgs e) => _bridge.EmitShellAction(new { type = "open-command-palette" });
+
+    private void OnCommandPaletteClick(object sender, RoutedEventArgs e)
+    {
+        _bridge.EmitShellAction(new { type = "open-command-palette" });
+        ShellWebView.Focus();
+    }
 
     private void OnDownloadsBtnClick(object sender, RoutedEventArgs e)
     {
@@ -984,4 +1480,81 @@ public partial class MainWindow : Window
     private void OnMinimizeClick(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void OnMaxRestoreClick(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void OnCloseClick(object sender, RoutedEventArgs e) => Close();
+
+    // WM_GETMINMAXINFO hook ensures frameless window maximizes strictly to monitor work area across any DPI (100/125/150%+)
+    private static IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == NativeMethods.WM_GETMINMAXINFO)
+        {
+            var mmi = Marshal.PtrToStructure<NativeMethods.MINMAXINFO>(lParam);
+            var monitor = NativeMethods.MonitorFromWindow(hwnd, NativeMethods.MONITOR_DEFAULTTONEAREST);
+            if (monitor != IntPtr.Zero)
+            {
+                var info = new NativeMethods.MONITORINFO { cbSize = Marshal.SizeOf<NativeMethods.MONITORINFO>() };
+                if (NativeMethods.GetMonitorInfo(monitor, ref info))
+                {
+                    var work = info.rcWork;
+                    var mon = info.rcMonitor;
+                    mmi.ptMaxPosition.X = Math.Abs(work.Left - mon.Left);
+                    mmi.ptMaxPosition.Y = Math.Abs(work.Top - mon.Top);
+                    mmi.ptMaxSize.X = Math.Abs(work.Right - work.Left);
+                    mmi.ptMaxSize.Y = Math.Abs(work.Bottom - work.Top);
+                    Marshal.StructureToPtr(mmi, lParam, true);
+                    handled = true;
+                }
+            }
+        }
+        return IntPtr.Zero;
+    }
+
+    private static class NativeMethods
+    {
+        public const int WM_NCLBUTTONDOWN = 0x00A1;
+        public const int WM_GETMINMAXINFO = 0x0024;
+        public const int HTCAPTION = 0x0002;
+        public const int MONITOR_DEFAULTTONEAREST = 2;
+        public const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;
+        public const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+        public const int DWMWCP_ROUND = 2;
+
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
+
+        [DllImport("user32.dll")]
+        public static extern bool ReleaseCapture();
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr SendMessage(IntPtr hWnd, int msg, int wParam, IntPtr lParam);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr MonitorFromWindow(IntPtr handle, int flags);
+
+        [DllImport("user32.dll")]
+        public static extern bool GetMonitorInfo(IntPtr hMonitor, ref MONITORINFO lpmi);
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT { public int X; public int Y; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MINMAXINFO
+        {
+            public POINT ptReserved;
+            public POINT ptMaxSize;
+            public POINT ptMaxPosition;
+            public POINT ptMinTrackSize;
+            public POINT ptMaxTrackSize;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        public struct MONITORINFO
+        {
+            public int cbSize;
+            public RECT rcMonitor;
+            public RECT rcWork;
+            public int dwFlags;
+        }
+    }
 }

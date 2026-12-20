@@ -5,7 +5,7 @@ using System.Windows.Media;
 namespace OneUEH.App.Services;
 
 /// <summary>
-/// Offline crisp 32x32 vector icon renderer matching src/components/PortalIcon.tsx
+/// Offline crisp 32x32 vector icon renderer matching ALL 49 icons in src/components/PortalIcon.tsx
 /// (UEH brand duotone palette, zero external network requests, sharp at any DPI).
 /// </summary>
 public static class PortalIconFactory
@@ -102,6 +102,8 @@ public static class PortalIconFactory
                 Fill(group, "M4 9.7A3.2 3.2 0 0 1 7.2 6.5h15.6A3.2 3.2 0 0 1 26 9.7V13H4V9.7Z", "#E36426");
                 Rect(group, 9, 4, 2.6, 5, 1.3, "#005F69");
                 Rect(group, 18.4, 4, 2.6, 5, 1.3, "#005F69");
+                Rect(group, 8, 16.5, 3.6, 3.2, 0.8, "#9BB5BA");
+                Rect(group, 13.2, 16.5, 3.6, 3.2, 0.8, "#9BB5BA");
                 Circle(group, 23.5, 23.5, 5.5, "#005F69");
                 Stroke(group, "M23.5 21v5 M21 23.5h5", "#FFFFFF", 2.0);
                 break;
@@ -120,6 +122,58 @@ public static class PortalIconFactory
                 Fill(group, "M23.5 17.5l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2 1.2-3.2Z", "#1E7A5C");
                 Circle(group, 24, 7.5, 2.2, "#F26F33");
                 break;
+            case "Smile":
+                Circle(group, 16, 16, 11.5, "#F2B830");
+                Circle(group, 12, 13.5, 1.6, "#4A3506");
+                Circle(group, 20, 13.5, 1.6, "#4A3506");
+                Stroke(group, "M11.2 18.8a5.4 5.4 0 0 0 9.6 0", "#4A3506", 2.2);
+                Circle(group, 9.2, 17.2, 1.8, "#F26F33", 0.4);
+                Circle(group, 22.8, 17.2, 1.8, "#F26F33", 0.4);
+                break;
+            case "Stethoscope":
+                Circle(group, 16, 16, 11.5, "#1E8E68");
+                Rect(group, 13.3, 8.5, 5.4, 15, 1.6, "#FFFFFF");
+                Rect(group, 8.5, 13.3, 15, 5.4, 1.6, "#FFFFFF");
+                break;
+            case "Languages":
+                Rect(group, 12, 11, 15.5, 12.5, 3.5, "#F26F33");
+                Fill(group, "M22.5 23.5 L25.3 26.7 V23.5 Z", "#F26F33");
+                Rect(group, 4.5, 5.5, 16, 13, 3.5, "#005F69");
+                Fill(group, "M8.5 18.5 L6 21.8 V18.5 Z", "#005F69");
+                Stroke(group, "M10.5 14.8 L12.5 9.2 L14.5 14.8 M11.2 13 H13.8", "#FFFFFF", 1.5);
+                Stroke(group, "M17.8 15.5 H22 L17.8 20.3 H22", "#FFFFFF", 1.4);
+                break;
+            case "Home":
+                Fill(group, "M6.5 14.5h19V25a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 25V14.5Z", "#EFE4D6");
+                Fill(group, "M16 4.5 3.2 15.2a1.2 1.2 0 0 0 .8 2.1h24a1.2 1.2 0 0 0 .8-2.1L16 4.5Z", "#C94E16");
+                Rect(group, 13, 19, 6, 8.5, 1.4, "#005F69");
+                Circle(group, 17.2, 23.2, 0.8, "#FFD166");
+                break;
+            case "Building":
+                Rect(group, 6, 4.5, 20, 23.5, 2.5, "#1E7A5C");
+                Rect(group, 9.5, 8, 3.5, 3.5, 0.8, "#FFE08A");
+                Rect(group, 14.3, 8, 3.5, 3.5, 0.8, "#CFEAEC");
+                Rect(group, 19, 8, 3.5, 3.5, 0.8, "#FFE08A");
+                Rect(group, 9.5, 13.5, 3.5, 3.5, 0.8, "#CFEAEC");
+                Rect(group, 14.3, 13.5, 3.5, 3.5, 0.8, "#FFE08A");
+                Rect(group, 19, 13.5, 3.5, 3.5, 0.8, "#CFEAEC");
+                Rect(group, 13, 20.5, 6, 7.5, 1, "#0F4D3A");
+                break;
+            case "Building2":
+                Rect(group, 5, 9, 10, 19, 1.6, "#1E4D45");
+                Rect(group, 14, 4, 13, 24, 2, "#2B5B78");
+                Rect(group, 17, 8, 3, 3, 0.6, "#CBECEF");
+                Rect(group, 21.5, 8, 3, 3, 0.6, "#FFE08A");
+                Rect(group, 17, 13.5, 3, 3, 0.6, "#FFE08A");
+                Rect(group, 21.5, 13.5, 3, 3, 0.6, "#CBECEF");
+                Rect(group, 18.2, 21, 4.6, 7, 0.8, "#15374B");
+                break;
+            case "HelpCircle":
+                Circle(group, 16, 16, 11.5, "#1E7A5C");
+                Circle(group, 16, 16, 8.8, "#2CA37B");
+                Stroke(group, "M12.7 13.1 C12.7 10.6 19.3 10.6 19.3 13.2 C19.3 15.1 16 15.4 16 17.5", "#FFFFFF", 2.4);
+                Circle(group, 16, 21.3, 1.4, "#FFFFFF");
+                break;
             case "BookOpen":
                 Fill(group, "M4 8.2C4 6.7 5.2 5.7 6.8 5.9 10.6 6.3 14 7.7 16 9.8V26c-2-1.8-5.4-3-9.3-3.2A2.7 2.7 0 0 1 4 20.1V8.2Z", "#005F69");
                 Fill(group, "M28 8.2c0-1.5-1.2-2.5-2.8-2.3-3.8.4-7.2 1.8-9.2 3.9V26c2-1.8 5.4-3 9.3-3.2a2.7 2.7 0 0 0 2.7-2.7V8.2Z", "#2A8F9A");
@@ -135,33 +189,23 @@ public static class PortalIconFactory
                 Rect(group, 19.5, 6.5, 6.8, 18.5, 1.6, "#E36426");
                 Rect(group, 3, 25.5, 26, 2.6, 1.3, "#637882");
                 break;
-            case "Mail":
-                Rect(group, 3.5, 7, 25, 18, 3.2, "#F5F7F9", "#D5DFE3", 1.0);
-                Stroke(group, "M4.2 8.4 L16 17.6 L27.8 8.4", "#E04E39", 2.8);
-                Fill(group, "M3.5 10.5v11.3a3.2 3.2 0 0 0 3.2 3.2H8V14l-4.5-3.5Z", "#2B5B78");
-                Fill(group, "M28.5 10.5v11.3a3.2 3.2 0 0 1-3.2 3.2H24V14l4.5-3.5Z", "#1E8E68");
-                break;
-            case "MessageSquare":
-            case "Users":
-                group.Children.Add(new GeometryDrawing(MakeBrush("#6366F1", 0.9), null, new RectangleGeometry(new Rect(12, 9, 16, 14), 3.5, 3.5)));
-                Rect(group, 4, 6, 17, 15, 3.8, "#464EB8");
-                Circle(group, 24, 7.5, 2.6, "#00B4A0");
-                Stroke(group, "M9.5 11.5 H15.5 M12.5 11.5 V17.5", "#FFFFFF", 2.1);
+            case "FlaskConical":
+                Fill(group, "M12.5 5h7v6.6l7.2 12.2a3 3 0 0 1-2.6 4.5H7.9a3 3 0 0 1-2.6-4.5l7.2-12.2V5Z", "#DCECEF");
+                Fill(group, "M9.4 18h13.2l4.1 6.8a2 2 0 0 1-1.7 3H7a2 2 0 0 1-1.7-3L9.4 18Z", "#1E7A85");
+                Rect(group, 10.8, 4, 10.4, 2.8, 1.4, "#005F69");
+                Circle(group, 13.5, 22.8, 1.8, "#7CE0C3");
+                Circle(group, 18.8, 21, 1.3, "#FFD166");
+                Circle(group, 16.5, 14, 1.2, "#F26F33");
                 break;
             case "Flame":
                 Fill(group, "M16.5 3.5c2 4.2 6.8 6.8 8.2 12.2 1.2 4.7-.7 11.8-8.7 12.8-7.4-.9-10.3-7.1-8.4-12.6.9-2.5 2.4-4 3.4-5.4-.1 2.2.8 3.6 1.8 4.2-.6-3.9 1.6-7.8 3.7-11.2Z", "#E85D1F");
                 Fill(group, "M16.2 12.5c1.5 2.3 4.3 4 4.8 7.5.5 3.2-1.4 7-5 7.5-3.9-.4-5.5-3.6-4.6-6.9.6-2 1.9-3.1 2.7-4.5.1 1.4.8 2.2 1.4 2.5-.2-2 .1-4.3.7-6.1Z", "#F8B12D");
                 Circle(group, 16, 23.2, 2.5, "#FFF0A8");
                 break;
-            case "ShieldCheck":
-                Fill(group, "M16 3 5.5 7.4v7.9c0 6.8 4.4 11.7 10.5 13.7 6.1-2 10.5-6.9 10.5-13.7V7.4L16 3Z", "#005F69");
-                Fill(group, "M16 5.6 8 9v6.2c0 5.1 3.2 8.9 8 10.6V5.6Z", "#2A8F9A", 0.55);
-                Stroke(group, "M11.5 16 L14.6 19.1 L20.6 12.9", "#5CE0B2", 2.6);
-                break;
-            case "KeyRound":
-                Circle(group, 11.5, 14, 6.8, "#E8A317");
-                Circle(group, 11.5, 14, 2.8, "#FFF7E2");
-                Fill(group, "M16.5 18 L26 27.5 L23.4 29.7 L21.2 27.5 L19.4 29.3 L17 26.9 L18.8 25.1 L14.3 20.6 Z", "#005F69");
+            case "SearchCheck":
+                Stroke(group, "M20.8 20.8 L27 27", "#005F69", 3.6);
+                Circle(group, 14.2, 14.2, 8.8, "#E3F2F3", 1.0, "#005F69", 2.4);
+                Stroke(group, "M10.5 14.3 L13.1 16.9 L18.3 11.6", "#1E9E6E", 2.3);
                 break;
             case "Map":
                 Fill(group, "M4 9.5 12 6v17l-8 3.5v-17Z", "#77BFA3");
@@ -170,16 +214,25 @@ public static class PortalIconFactory
                 Fill(group, "M20.5 5.5a5 5 0 0 0-5 5c0 3.7 5 8.5 5 8.5s5-4.8 5-8.5a5 5 0 0 0-5-5Z", "#F26F33");
                 Circle(group, 20.5, 10.4, 2.0, "#FFFFFF");
                 break;
-            case "Building":
-            case "Building2":
-                Rect(group, 6, 4.5, 20, 23.5, 2.5, "#1E7A5C");
-                Rect(group, 9.5, 8, 3.5, 3.5, 0.8, "#FFE08A");
-                Rect(group, 14.3, 8, 3.5, 3.5, 0.8, "#CFEAEC");
-                Rect(group, 19, 8, 3.5, 3.5, 0.8, "#FFE08A");
-                Rect(group, 9.5, 13.5, 3.5, 3.5, 0.8, "#CFEAEC");
-                Rect(group, 14.3, 13.5, 3.5, 3.5, 0.8, "#FFE08A");
-                Rect(group, 19, 13.5, 3.5, 3.5, 0.8, "#CFEAEC");
-                Rect(group, 13, 20.5, 6, 7.5, 1, "#0F4D3A");
+            case "Leaf":
+                Fill(group, "M16 26C16 14 23 8 27.5 6.5 26 16.5 22 22.5 16 26Z", "#1E8E68");
+                Fill(group, "M16 26C15 17 10 11 4.5 9.5 6 19 10 24 16 26Z", "#4DC293");
+                Stroke(group, "M16 27.5V16", "#135A42", 1.8);
+                break;
+            case "Lightbulb":
+                Stroke(group, "M16 4v2 M6.8 8.3l1.4 1.4 M25.2 8.3l-1.4 1.4 M4 16h2 M26 16h2", "#E8A317", 2.0);
+                Fill(group, "M16 8a7.4 7.4 0 0 0-5 12.8c.9.9 1.5 2.1 1.7 3.2h6.6c.2-1.1.8-2.3 1.7-3.2A7.4 7.4 0 0 0 16 8Z", "#F5BA2E");
+                Rect(group, 12.5, 23.5, 7, 3, 1.2, "#005F69");
+                Rect(group, 13.5, 26.5, 5, 2, 1, "#4A777D");
+                break;
+            case "Bus":
+                Rect(group, 4.5, 6, 23, 18, 4.2, "#005F69");
+                Rect(group, 7, 9, 18, 7.5, 2, "#CBECEF");
+                Rect(group, 7, 18.5, 18, 2, 1, "#F26F33");
+                Circle(group, 9.2, 21.5, 1.4, "#FFD166");
+                Circle(group, 22.8, 21.5, 1.4, "#FFD166");
+                Rect(group, 7, 24, 4.2, 3.2, 1.4, "#2A3B42");
+                Rect(group, 20.8, 24, 4.2, 3.2, 1.4, "#2A3B42");
                 break;
             case "Landmark":
                 Fill(group, "M16 4 4 10.5h24L16 4Z", "#005F69");
@@ -190,14 +243,91 @@ public static class PortalIconFactory
                 Rect(group, 22.8, 12.5, 3.2, 11, 0.8, "#2F7E87");
                 Rect(group, 3.5, 23.5, 25, 3.8, 1.2, "#005F69");
                 break;
-            case "Home":
-                Fill(group, "M6.5 14.5h19V25a2.5 2.5 0 0 1-2.5 2.5H9A2.5 2.5 0 0 1 6.5 25V14.5Z", "#EFE4D6");
-                Fill(group, "M16 4.5 3.2 15.2a1.2 1.2 0 0 0 .8 2.1h24a1.2 1.2 0 0 0 .8-2.1L16 4.5Z", "#C94E16");
-                Rect(group, 13, 19, 6, 8.5, 1.4, "#005F69");
+            case "Mail":
+                Rect(group, 3.5, 7, 25, 18, 3.2, "#F5F7F9", "#D5DFE3", 1.0);
+                Stroke(group, "M4.2 8.4 L16 17.6 L27.8 8.4", "#E04E39", 2.8);
+                Fill(group, "M3.5 10.5v11.3a3.2 3.2 0 0 0 3.2 3.2H8V14l-4.5-3.5Z", "#2B5B78");
+                Fill(group, "M28.5 10.5v11.3a3.2 3.2 0 0 1-3.2 3.2H24V14l4.5-3.5Z", "#1E8E68");
+                break;
+            case "MessageSquare":
+                group.Children.Add(new GeometryDrawing(MakeBrush("#6366F1", 0.9), null, new RectangleGeometry(new Rect(12, 9, 16, 14), 3.5, 3.5)));
+                Rect(group, 4, 6, 17, 15, 3.8, "#464EB8");
+                Circle(group, 24, 7.5, 2.6, "#00B4A0");
+                Stroke(group, "M9.5 11.5 H15.5 M12.5 11.5 V17.5", "#FFFFFF", 2.1);
+                break;
+            case "Users":
+                Circle(group, 21.5, 12, 4, "#5B7A67");
+                Fill(group, "M16 25.5c0-3.7 2.8-6.4 6.5-6.4 3.2 0 5.5 2.4 5.5 6.4H16Z", "#5B7A67");
+                Circle(group, 11.5, 11.5, 4.6, "#005F69");
+                Fill(group, "M4 26c0-4.2 3.4-7.4 7.5-7.4s7.5 3.2 7.5 7.4H4Z", "#005F69");
+                break;
+            case "KeyRound":
+                Circle(group, 11.5, 14, 6.8, "#E8A317");
+                Circle(group, 11.5, 14, 2.8, "#FFF7E2");
+                Fill(group, "M16.5 18 L26 27.5 L23.4 29.7 L21.2 27.5 L19.4 29.3 L17 26.9 L18.8 25.1 L14.3 20.6 Z", "#005F69");
+                break;
+            case "ShieldCheck":
+                Fill(group, "M16 3 5.5 7.4v7.9c0 6.8 4.4 11.7 10.5 13.7 6.1-2 10.5-6.9 10.5-13.7V7.4L16 3Z", "#005F69");
+                Fill(group, "M16 5.6 8 9v6.2c0 5.1 3.2 8.9 8 10.6V5.6Z", "#2A8F9A", 0.55);
+                Stroke(group, "M11.5 16 L14.6 19.1 L20.6 12.9", "#5CE0B2", 2.6);
+                break;
+            case "Award":
+                Fill(group, "M11 19 8.5 28.5l7.5-3.4 7.5 3.4L21 19H11Z", "#005F69");
+                Circle(group, 16, 12.5, 8.2, "#E8A317");
+                Circle(group, 16, 12.5, 5.5, "#F8CA52");
+                Fill(group, "M16 9 L17.1 11.3 L19.6 11.7 L17.8 13.5 L18.2 16 L16 14.8 L13.8 16 L14.2 13.5 L12.4 11.7 L14.9 11.3 Z", "#C94E16");
+                break;
+            case "UserPlus":
+                Circle(group, 13.5, 11, 5.2, "#B03B1E");
+                Fill(group, "M4.5 26c0-4.6 4-8 9-8s9 3.4 9 8v1.2H4.5V26Z", "#D95C1F");
+                Circle(group, 23.5, 21.5, 5.5, "#005F69");
+                Stroke(group, "M23.5 19v5 M21 21.5h5", "#FFFFFF", 2.0);
+                break;
+            case "DoorOpen":
+                Rect(group, 6, 4, 20, 24, 2, "#F9E3AE");
+                Fill(group, "M7.5 4.5 18 7.5v20L7.5 24.5v-20Z", "#005F69");
+                Circle(group, 15, 17.5, 1.2, "#FFD166");
+                Rect(group, 4, 26.5, 24, 2, 1, "#8C9FA6");
+                break;
+            case "Scale":
+                Rect(group, 14.7, 6, 2.6, 20, 1.2, "#2B5B78");
+                Rect(group, 9, 25, 14, 3, 1.4, "#005F69");
+                Rect(group, 6, 8, 20, 2.4, 1.2, "#E8A317");
+                Fill(group, "M8.5 10.4 4.8 18h7.4l-3.7-7.6Z", "#77AFCB");
+                Fill(group, "M23.5 10.4 19.8 18h7.4l-3.7-7.6Z", "#77AFCB");
+                Circle(group, 16, 6.5, 2.2, "#F26F33");
+                break;
+            case "Cpu":
+                Stroke(group, "M12 4v4 M16 4v4 M20 4v4 M12 24v4 M16 24v4 M20 24v4 M4 12h4 M4 16h4 M4 20h4 M24 12h4 M24 16h4 M24 20h4", "#E8A317", 2.2);
+                Rect(group, 7.5, 7.5, 17, 17, 3.2, "#005F69");
+                Rect(group, 11.5, 11.5, 9, 9, 1.8, "#3BB5C2");
+                Circle(group, 16, 16, 2.0, "#FFE08A");
+                break;
+            case "Sparkle":
+                Fill(group, "M16 3.5 19.8 12.2 28.5 16l-8.7 3.8L16 28.5l-3.8-8.7L3.5 16l8.7-3.8L16 3.5Z", "#E8A317");
+                Fill(group, "M16 8.5 18.2 13.8 23.5 16l-5.3 2.2L16 23.5l-2.2-5.3L8.5 16l5.3-2.2L16 8.5Z", "#FFF2B8");
+                break;
+            case "MapPin":
+                Stroke(group, "M5 24c2.8-2 5.6-2 8.4 0s5.6 2 8.4 0 5.2-2 5.2 0", "#008996", 2.6);
+                Fill(group, "M16 4a8 8 0 0 0-8 8c0 5.5 8 13.2 8 13.2S24 17.5 24 12a8 8 0 0 0-8-8Z", "#E36426");
+                Circle(group, 16, 12, 3.2, "#FFFFFF");
+                break;
+            case "Compass":
+                Circle(group, 16, 16, 11.5, "#005F69");
+                Circle(group, 16, 16, 8.8, "#E6F2F3");
+                Fill(group, "M19.8 12.2 17.6 17.6 12.2 19.8 14.4 14.4 19.8 12.2Z", "#F26F33");
+                Fill(group, "M16 16 17.6 17.6 12.2 19.8 14.4 14.4 16 16Z", "#005F69");
+                Circle(group, 16, 16, 1.4, "#FFFFFF");
                 break;
             case "Link2":
                 Rect(group, 3.5, 11, 14, 10, 5, null, "#005F69", 3.2);
                 Rect(group, 14.5, 11, 14, 10, 5, null, "#F26F33", 3.2);
+                break;
+            case "MessageCircle":
+                Fill(group, "M16 5C9.4 5 4 9.5 4 15c0 2.7 1.3 5.2 3.5 7l-1.3 4.8 5.2-2.5c1.4.4 3 .7 4.6.7 6.6 0 12-4.5 12-10S22.6 5 16 5Z", "#005F69");
+                Circle(group, 11.5, 15, 1.7, "#FFFFFF");
+                Circle(group, 16, 15, 1.7, "#FFFFFF");
+                Circle(group, 20.5, 15, 1.7, "#FFD166");
                 break;
             case "AccountAvatar":
                 Rect(group, 2, 2, 28, 28, 9, "#E6F2F3");

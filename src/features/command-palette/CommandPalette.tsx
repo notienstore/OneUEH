@@ -1,7 +1,8 @@
 import React from "react";
 import { Command } from "cmdk";
-import { ExternalLink, Globe, Home, LayoutGrid, LogIn, Plus, Search, Settings, SlidersHorizontal, Star } from "lucide-react";
+import { Download, ExternalLink, Globe, Home, LayoutGrid, LogIn, Moon, Plus, Search, Settings, SlidersHorizontal, Star, Sun } from "lucide-react";
 import { PortalIcon } from "@/components/PortalIcon";
+import { Kbd } from "@/components/ui/kbd";
 import { getOrderedCategories, resolveAllModules } from "@/catalog/catalogUtils";
 import { cn, getHostname, normalizeSearchText } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
@@ -15,6 +16,7 @@ export function CommandPalette() {
     openNewBrowserTab,
     setRoute,
     openCustomLinkModal,
+    updatePreferences,
   } = useAppStore();
   const [search, setSearch] = React.useState("");
 
@@ -71,9 +73,7 @@ export function CommandPalette() {
               placeholder="Gõ tên trang, viết tắt (DKHP, DRS, LMS, học bổng, KTX...)"
               className="flex h-12 w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
             />
-            <kbd className="rounded-sm bg-surface-recessed border border-border px-2 py-0.5 text-[10px] font-mono text-muted-foreground shrink-0">
-              ESC
-            </kbd>
+            <Kbd className="shrink-0">Esc</Kbd>
           </div>
 
           <Command.List className="max-h-[420px] overflow-y-auto custom-scrollbar p-2">
@@ -160,7 +160,39 @@ export function CommandPalette() {
                 className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
               >
                 <Settings className="h-4 w-4 text-muted-foreground shrink-0" />
-                <span className="font-medium">Cài đặt ứng dụng</span>
+                <span className="font-medium flex-1">Cài đặt ứng dụng</span>
+                <Kbd>Ctrl ,</Kbd>
+              </Command.Item>
+              <Command.Item
+                value="Tải xuống downloads tep"
+                onSelect={() => {
+                  setCommandOpen(false);
+                  setRoute("downloads");
+                }}
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+              >
+                <Download className="h-4 w-4 text-muted-foreground shrink-0" />
+                <span className="font-medium">Quản lý tải xuống</span>
+              </Command.Item>
+              <Command.Item
+                value="Chuyển giao diện sáng tối dark light theme"
+                onSelect={() => {
+                  setCommandOpen(false);
+                  const next = config.preferences.theme === "dark" ? "light" : "dark";
+                  updatePreferences({ theme: next });
+                }}
+                className="flex items-center gap-3 rounded-md px-3 py-2 text-sm cursor-pointer aria-selected:bg-primary-soft aria-selected:text-primary"
+              >
+                {config.preferences.theme === "dark" ? (
+                  <Sun className="h-4 w-4 text-muted-foreground shrink-0" />
+                ) : (
+                  <Moon className="h-4 w-4 text-muted-foreground shrink-0" />
+                )}
+                <span className="font-medium">
+                  {config.preferences.theme === "dark"
+                    ? "Chuyển sang giao diện Sáng"
+                    : "Chuyển sang giao diện Tối"}
+                </span>
               </Command.Item>
             </Command.Group>
 
@@ -200,6 +232,23 @@ export function CommandPalette() {
               })}
             </Command.Group>
           </Command.List>
+          <div className="flex items-center justify-between gap-3 border-t border-border-soft bg-surface-recessed px-4 py-2 text-[11px] text-muted-foreground">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex items-center gap-1">
+                <Kbd>↑</Kbd>
+                <Kbd>↓</Kbd>
+                <span>Di chuyển</span>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <Kbd>↵</Kbd>
+                <span>Mở</span>
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1">
+              <Kbd>Esc</Kbd>
+              <span>Đóng</span>
+            </span>
+          </div>
         </Command>
       </div>
     </div>

@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.0",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.1",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",
@@ -174,7 +174,17 @@ public sealed class HostBridge
                 {
                     try
                     {
-                        await _tabs.ShellCore.Profile.ClearBrowsingDataAsync();
+                        // Preserve LocalStorage/IndexedDB for internal https://oneueh.local shell
+                        // (onboarding flag, tour state, download history) while wiping cookies,
+                        // cache, saved passwords, and autofill used by external UEH portals.
+                        const Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds kinds =
+                            Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.Cookies
+                            | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.DiskCache
+                            | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.CacheStorage
+                            | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.PasswordAutosave
+                            | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.GeneralAutofill
+                            | Microsoft.Web.WebView2.Core.CoreWebView2BrowsingDataKinds.DownloadHistory;
+                        await _tabs.ShellCore.Profile.ClearBrowsingDataAsync(kinds);
                     }
                     catch
                     {
@@ -339,6 +349,10 @@ public sealed class HostBridge
 
             case "window_minimize":
                 _window.WindowState = WindowState.Minimized;
+                return null;
+
+            case "window_drag":
+                _window.StartNativeDrag();
                 return null;
 
             case "window_toggle_maximize":

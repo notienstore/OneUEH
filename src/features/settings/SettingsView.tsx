@@ -1,6 +1,9 @@
 import React from "react";
-import { Eye, EyeOff } from "lucide-react";
+import { motion } from "framer-motion";
+import { Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { Callout } from "@/components/ui/callout";
+import { Kbd } from "@/components/ui/kbd";
 import { PageHeroHeader } from "@/components/ui/PageHeroHeader";
 import {
   AlertDialog,
@@ -36,7 +39,22 @@ import {
   type AppLockStatus,
 } from "@/lib/tauriApi";
 import { checkForAppUpdate, openUpdateDownload, type UpdateInfo } from "@/lib/updater";
+import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store/useAppStore";
+
+type SettingsPane = "general" | "security" | "about";
+const SETTINGS_PANE_KEY = "oneueh_settings_pane_v1";
+
+const SHORTCUTS: Array<{ keys: string[]; label: string }> = [
+  { keys: ["Ctrl", "K"], label: "Tìm nhanh cổng & thao tác" },
+  { keys: ["Ctrl", "T"], label: "Mở tab trình duyệt mới" },
+  { keys: ["Ctrl", "W"], label: "Đóng tab đang xem" },
+  { keys: ["Ctrl", "R"], label: "Tải lại trang (hoặc F5)" },
+  { keys: ["Alt", "S"], label: "Thu gọn / mở rộng thanh trái" },
+  { keys: ["Alt", "T"], label: "Tự ẩn / hiện thanh tab trên" },
+  { keys: ["F11"], label: "Bật / tắt Chế độ tập trung" },
+  { keys: ["Ctrl", ","], label: "Mở Cài đặt" },
+];
 
 export function SettingsView() {
   const {
@@ -46,6 +64,15 @@ export function SettingsView() {
     clearBrowserSession,
     resetAllConfig,
   } = useAppStore();
+  const [pane, setPane] = React.useState<SettingsPane>(() => {
+    try {
+      const saved = localStorage.getItem(SETTINGS_PANE_KEY);
+      if (saved === "general" || saved === "security" || saved === "about") return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return "general";
+  });
   const [info, setInfo] = React.useState<AppInfo | null>(null);
   const [lockStatus, setLockStatus] = React.useState<AppLockStatus | null>(null);
   const [lockDialogMode, setLockDialogMode] = React.useState<"set" | "disable" | null>(null);
@@ -57,6 +84,15 @@ export function SettingsView() {
   const [lockBusy, setLockBusy] = React.useState(false);
   const [checkingUpdate, setCheckingUpdate] = React.useState(false);
   const [updateInfo, setUpdateInfo] = React.useState<UpdateInfo | null>(null);
+
+  const selectPane = (next: SettingsPane) => {
+    setPane(next);
+    try {
+      localStorage.setItem(SETTINGS_PANE_KEY, next);
+    } catch {
+      // ignore
+    }
+  };
 
   const handleCheckUpdate = async () => {
     setCheckingUpdate(true);
@@ -135,7 +171,7 @@ export function SettingsView() {
 
   return (
     <div className="h-full overflow-y-auto custom-scrollbar">
-      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-8">
+      <div className="mx-auto max-w-2xl px-6 pb-12 pt-4 space-y-6">
         <PageHeroHeader
           title="Cài đặt"
           breadcrumbs={[
@@ -145,11 +181,42 @@ export function SettingsView() {
           onHomeClick={() => setRoute("home")}
         />
 
-        {/* Group 1: Appearance & Behavior merged into one clean card */}
-        <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
-            Giao diện & Hành vi
-          </h2>
+        {/* Desktop HIG tabbed panes with Notion sliding underline */}
+        <nav className="flex items-center gap-6 border-b border-border" aria-label="Nhóm cài đặt">
+          {(
+            [
+              { id: "general", label: "Giao diện & Hành vi" },
+              { id: "security", label: "Bảo mật & Dữ liệu" },
+              { id: "about", label: "Phím tắt & Giới thiệu" },
+            ] as Array<{ id: SettingsPane; label: string }>
+          ).map((item) => {
+            const active = pane === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectPane(item.id)}
+                className={cn(
+                  "relative whitespace-nowrap pb-2.5 text-[12.5px] font-medium rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer",
+                  active
+                    ? "text-foreground font-semibold"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {item.label}
+                {active && (
+                  <motion.span
+                    layoutId="settings-tab-underline"
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className="absolute left-0 right-0 bottom-0 h-[2px] bg-primary"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {pane === "general" && (
           <Card className="divide-y divide-border-soft px-5">
             <Row title="Chủ đề" note="Áp dụng toàn bộ khung ứng dụng.">
               <Segmented
@@ -216,7 +283,7 @@ export function SettingsView() {
               </Button>
             </Row>
 
-            <Row title="Hướng dẫn ban đầu" note="Xem lại toàn bộ luồng giới thiệu & hướng dẫn sử dụng.">
+            <Row title="Hướng dẫn ban đầu" note="Xem lại luồng giới thiệu & hướng dẫn sử dụng.">
               <Button
                 variant="outline"
                 size="sm"
@@ -235,7 +302,7 @@ export function SettingsView() {
               note={
                 updateInfo?.hasUpdate
                   ? `Có bản mới v${updateInfo.latestVersion} (hiện tại v${updateInfo.currentVersion}).`
-                  : `Hiện tại: v${info?.version ?? "1.0.0"} · kiểm tra qua Supabase / GitHub.`
+                  : `Hiện tại: v${info?.version ?? "2.0.1"} · kiểm tra qua Supabase / GitHub.`
               }
             >
               <div className="flex items-center gap-2 shrink-0">
@@ -255,125 +322,150 @@ export function SettingsView() {
               </div>
             </Row>
           </Card>
-        </section>
+        )}
 
-        {/* Group 2: Security, Privacy & Data merged into one clean card */}
-        <section className="space-y-2">
-          <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
-            Bảo mật & Dữ liệu
-          </h2>
-          <Card className="divide-y divide-border-soft px-5">
-            <Row
-              title="Khóa ứng dụng"
-              note={
-                lockStatus?.enabled
-                  ? "Đang bật · hỏi 1 lần mỗi lần mở app."
-                  : "Đang tắt · đặt mật khẩu mở app cục bộ."
-              }
-            >
-              <div className="flex items-center gap-2 shrink-0">
-                <Button variant="outline" size="sm" onClick={() => openLockDialog("set")}>
-                  {lockStatus?.enabled ? "Đổi mật khẩu" : "Đặt mật khẩu"}
-                </Button>
-                {lockStatus?.enabled && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive hover:text-destructive hover:bg-destructive-soft/50"
-                    onClick={() => openLockDialog("disable")}
-                  >
-                    Tắt
+        {pane === "security" && (
+          <div className="space-y-4">
+            <Card className="divide-y divide-border-soft px-5">
+              <Row
+                title="Khóa ứng dụng"
+                note={
+                  lockStatus?.enabled
+                    ? "Đang bật · hỏi 1 lần mỗi lần mở app."
+                    : "Đang tắt · đặt mật khẩu mở app cục bộ."
+                }
+              >
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={() => openLockDialog("set")}>
+                    {lockStatus?.enabled ? "Đổi mật khẩu" : "Đặt mật khẩu"}
                   </Button>
-                )}
-              </div>
-            </Row>
+                  {lockStatus?.enabled && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive hover:bg-destructive-soft/50"
+                      onClick={() => openLockDialog("disable")}
+                    >
+                      Tắt
+                    </Button>
+                  )}
+                </div>
+              </Row>
 
-            <Row title="Cấu hình cục bộ" note="Không can thiệp hệ thống UEH.">
-              <div className="flex items-center gap-2 shrink-0">
-                <Button variant="outline" size="sm" onClick={() => void ipcOpenConfigFolder()}>
-                  Mở thư mục
-                </Button>
+              <Row title="Cấu hình cục bộ" note="Không can thiệp hệ thống UEH.">
+                <div className="flex items-center gap-2 shrink-0">
+                  <Button variant="outline" size="sm" onClick={() => void ipcOpenConfigFolder()}>
+                    Mở thư mục
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="sm" className="text-muted-foreground">
+                        Đặt lại
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Khôi phục mặc định?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Đặt lại ghim, thứ tự danh mục, cài đặt và xóa liên kết riêng.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:opacity-90"
+                          onClick={() => void resetAllConfig()}
+                        >
+                          Đặt lại
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </Row>
+
+              <Row title="Phiên đăng nhập WebView2" note="Cookie và mật khẩu lưu cục bộ trên máy.">
                 <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="sm" className="text-muted-foreground">
-                      Đặt lại
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive border-border hover:border-destructive/40 hover:bg-destructive-soft/40"
+                    >
+                      Đăng xuất & xóa
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>Khôi phục mặc định?</AlertDialogTitle>
+                      <AlertDialogTitle>Đăng xuất toàn bộ cổng UEH?</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Đặt lại ghim, thứ tự danh mục, cài đặt và xóa liên kết riêng.
+                        Đóng mọi tab và xóa cookie/cache WebView2 trên máy này. Ghim, hướng dẫn và liên kết riêng vẫn giữ nguyên.
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel>Hủy</AlertDialogCancel>
                       <AlertDialogAction
                         className="bg-destructive text-destructive-foreground hover:opacity-90"
-                        onClick={() => void resetAllConfig()}
+                        onClick={() => void clearBrowserSession()}
                       >
-                        Đặt lại
+                        Xóa ngay
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
                 </AlertDialog>
-              </div>
-            </Row>
+              </Row>
+            </Card>
 
-            <Row title="Phiên đăng nhập WebView2" note="Cookie và mật khẩu lưu cục bộ trên máy.">
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive border-border hover:border-destructive/40 hover:bg-destructive-soft/40"
-                  >
-                    Đăng xuất & xóa
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>Đăng xuất toàn bộ cổng UEH?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      Đóng mọi tab và xóa cookie/cache WebView2 trên máy này. Ghim và liên kết riêng vẫn giữ nguyên.
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>Hủy</AlertDialogCancel>
-                    <AlertDialogAction
-                      className="bg-destructive text-destructive-foreground hover:opacity-90"
-                      onClick={() => void clearBrowserSession()}
-                    >
-                      Xóa ngay
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </Row>
-          </Card>
-        </section>
+            <Callout
+              tone="neutral"
+              icon={<ShieldCheck className="h-4 w-4 text-primary" />}
+              title="Cam kết quyền riêng tư"
+            >
+              OneUEH không có máy chủ theo dõi, không gửi/bán dữ liệu, không gắn quảng cáo hay can thiệp hệ thống gốc của UEH. Cấu hình và phiên đăng nhập chỉ lưu cục bộ tại{" "}
+              <code className="font-mono text-[11px]" data-selectable="true">
+                {info?.configPath ?? "%APPDATA%\\OneUEH\\config.json"}
+              </code>
+              .
+            </Callout>
+          </div>
+        )}
 
-        {/* Quiet unboxed footer — Version, path, shortcuts, Phase 2 */}
-        <footer className="space-y-1.5 px-1 pt-1 text-[11.5px] text-muted-foreground leading-relaxed">
-          <p className="font-mono text-foreground/80">
-            OneUEH v{info?.version ?? "2.0.0"} · .NET 10 WPF · WebView2
-          </p>
-          <p>
-            <strong className="font-semibold text-foreground/80">Mục đích:</strong> gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.
-          </p>
-          <p>
-            <strong className="font-semibold text-foreground/80">Thu thập dữ liệu:</strong> Không. Ứng dụng không có máy chủ theo dõi, không gửi/bán dữ liệu, không gắn quảng cáo hay can thiệp hệ thống gốc của UEH; cấu hình và phiên đăng nhập chỉ lưu cục bộ trên máy này.
-          </p>
-          <p className="font-mono truncate" data-selectable="true">
-            {info?.configPath ?? "%APPDATA%\\OneUEH\\config.json"}
-          </p>
-          <p>
-            Phím tắt: Ctrl+K Tìm · Ctrl+T Trang chủ · Ctrl+W Đóng tab · Alt+S Thanh bên · F11 Tập trung · Ctrl+, Cài đặt
-          </p>
-          <p>
-            Phase 2 (chưa kích hoạt): Cộng đồng, nhắn tin nhóm và đồng bộ qua Supabase.
-          </p>
-        </footer>
+        {pane === "about" && (
+          <div className="space-y-6">
+            <section className="space-y-2">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-1">
+                Phím tắt nhanh
+              </h2>
+              <Card className="divide-y divide-border-soft px-5">
+                {SHORTCUTS.map((s) => (
+                  <div key={s.label} className="flex items-center justify-between gap-4 py-2.5">
+                    <span className="text-[13px] text-foreground">{s.label}</span>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {s.keys.map((k) => (
+                        <Kbd key={k}>{k}</Kbd>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </Card>
+            </section>
+
+            <Callout
+              tone="neutral"
+              title={`OneUEH v${info?.version ?? "2.0.1"} · .NET 10 WPF · WebView2`}
+            >
+              <p>
+                Gom các cổng web chính thức của UEH (học tập, thi cử, thủ tục, email, Teams) vào một cửa sổ gọn nhẹ, dùng chung phiên đăng nhập để sinh viên truy cập nhanh.
+              </p>
+              <p className="mt-1.5 font-mono text-[11px]" data-selectable="true">
+                {info?.configPath ?? "%APPDATA%\\OneUEH\\config.json"}
+              </p>
+              <p className="mt-1.5 text-[11px]">
+                Phase 2 (chưa kích hoạt): Cộng đồng, nhắn tin nhóm và đồng bộ qua Supabase.
+              </p>
+            </Callout>
+          </div>
+        )}
 
         <Dialog open={lockDialogMode !== null} onOpenChange={(o) => !o && setLockDialogMode(null)}>
           <DialogContent className="max-w-md">
@@ -473,7 +565,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3.5">
+    <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 py-3.5">
       <div className="min-w-0">
         <p className="text-[13.5px] font-medium text-foreground">{title}</p>
         {note && <p className="text-[11.5px] text-muted-foreground leading-snug mt-0.5">{note}</p>}
