@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.4",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.5",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",
@@ -404,15 +404,17 @@ public sealed class HostBridge
                 Emit("update-progress", new UpdateProgressEvent
                 {
                     Stage = "installing",
-                    Message = "Đang mở trình cài đặt…",
+                    Message = "Đang mở trình cập nhật — vui lòng không mở lại app…",
                 });
 
                 var exePath = Process.GetCurrentProcess().MainModule?.FileName ?? Environment.ProcessPath ?? string.Empty;
                 var pid = Environment.ProcessId;
+                var isDark = Application.Current is App app && app.IsDarkTheme;
                 _tabs.CloseAllTabs();
-                await Task.Delay(300);
-                UpdateService.LaunchInstallerAndScheduleRelaunch(installerPath, exePath, version, pid);
-                await Task.Delay(250);
+                await Task.Delay(320);
+                UpdateService.LaunchInstallerAndScheduleRelaunch(installerPath, exePath, version, pid, isDark);
+                // Give the native WinForms splash card time to paint before shutting down old app.
+                await Task.Delay(650);
                 _window.ForceExitApp();
                 return null;
             }
