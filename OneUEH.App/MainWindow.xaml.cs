@@ -712,33 +712,23 @@ public partial class MainWindow : Window
         if (expanded)
         {
             btn.Height = 34;
-            btn.Padding = new Thickness(26, 0, 14, 0);
+            btn.Padding = new Thickness(28, 0, 14, 0);
             var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var img = new Image
             {
-                Source = PortalIconFactory.Get(mod.Icon, onDarkRail: false),
+                Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true, onActiveRail: mod.IsActive),
+                Width = 20,
+                Height = 20,
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center,
             };
-            var iconBadge = new Border
-            {
-                Width = 24,
-                Height = 24,
-                CornerRadius = new CornerRadius(6),
-                Background = Brushes.White,
-                Padding = new Thickness(3),
-                SnapsToDevicePixels = true,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = img,
-            };
-            Grid.SetColumn(iconBadge, 0);
-            row.Children.Add(iconBadge);
+            Grid.SetColumn(img, 0);
+            row.Children.Add(img);
 
             var label = new TextBlock
             {
@@ -748,7 +738,7 @@ public partial class MainWindow : Window
                 Foreground = (Brush)FindResource(mod.IsActive ? "RailActiveFgBrush" : "RailForegroundBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(8, 0, 4, 0),
+                Margin = new Thickness(10, 0, 4, 0),
             };
             Grid.SetColumn(label, 1);
             row.Children.Add(label);
@@ -759,26 +749,15 @@ public partial class MainWindow : Window
             btn.Padding = new Thickness(2, compact ? 4 : 5, 2, compact ? 4 : 5);
             btn.HorizontalContentAlignment = HorizontalAlignment.Center;
             var stack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
-            var badgeSize = compact ? 24 : 26;
             var iconWrap = new Image
             {
-                Source = PortalIconFactory.Get(mod.Icon, onDarkRail: false),
+                Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true, onActiveRail: mod.IsActive),
+                Width = compact ? 20 : 22,
+                Height = compact ? 20 : 22,
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                VerticalAlignment = VerticalAlignment.Center,
             };
-            var iconBadge = new Border
-            {
-                Width = badgeSize,
-                Height = badgeSize,
-                CornerRadius = new CornerRadius(6),
-                Background = Brushes.White,
-                Padding = new Thickness(3),
-                SnapsToDevicePixels = true,
-                HorizontalAlignment = HorizontalAlignment.Center,
-                Child = iconWrap,
-            };
-            stack.Children.Add(iconBadge);
+            stack.Children.Add(iconWrap);
             stack.Children.Add(new TextBlock
             {
                 Text = mod.ShortTitle,

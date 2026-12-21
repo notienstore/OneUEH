@@ -11,7 +11,7 @@ SetCompressorDictSize 64
 
 !define APP_NAME "OneUEH"
 !ifndef APP_VERSION
-  !define APP_VERSION "2.0.9"
+  !define APP_VERSION "2.0.10"
 !endif
 !define EXE_NAME "OneUEH.exe"
 !define PUBLISHER "OneUEH"

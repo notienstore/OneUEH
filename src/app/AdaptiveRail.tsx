@@ -268,8 +268,8 @@ export function AdaptiveRail() {
                 icon={
                   <PortalIcon
                     name={mod.icon}
-                    variant="rail"
-                    className={expanded ? "h-6 w-6" : compact ? "h-6 w-6" : "h-[26px] w-[26px]"}
+                    variant={isActive ? "railActive" : "rail"}
+                    className={expanded ? "h-5 w-5" : "h-[22px] w-[22px]"}
                   />
                 }
               />
@@ -494,10 +494,10 @@ function NavItem({
       onClick={onClick}
       aria-label={fullLabel}
       className={cn(
-        "relative flex w-full items-center rounded-none pr-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
-        tier === 1 && "h-[36px] gap-2.5 pl-7 text-[13px]",
-        tier === 2 && "h-[34px] gap-2 pl-[26px] text-[13px]",
-        tier === 3 && "h-[32px] gap-2.5 pl-7 text-[12px]",
+        "relative flex w-full items-center gap-2.5 rounded-none pl-7 pr-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
+        tier === 1 && "h-[36px] text-[13px]",
+        tier === 2 && "h-[34px] text-[13px]",
+        tier === 3 && "h-[32px] text-[12px]",
         active
           ? "bg-rail-active text-rail-active-fg font-semibold hover:bg-[#F2612E]"
           : tier === 1
@@ -507,13 +507,7 @@ function NavItem({
               : "text-rail-foreground font-medium hover:bg-rail-hover"
       )}
     >
-      <span
-        className={cn(
-          "shrink-0 flex items-center justify-center",
-          tier === 2 ? "w-6 h-6" : "w-5 h-5",
-          active && "text-rail-active-icon"
-        )}
-      >
+      <span className={cn("shrink-0 w-5 h-5 flex items-center justify-center", active && "text-rail-active-icon")}>
         {icon}
       </span>
       <span className="truncate flex-1">{expandedLabel}</span>

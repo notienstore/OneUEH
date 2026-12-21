@@ -216,16 +216,109 @@
     --pi-heart-main: #F27B4A;
   }
 
-  /* Light-surface brand colors locked inside white rail icon tiles & account avatar squares (Light + Dark modes) */
+  /* Bare unboxed icons sitting directly on solid #005D69 left rail — full high-contrast palette, zero white box */
+  .portal-icon-on-rail {
+    --pi-teal: #8EE3EB;
+    --pi-teal-mid: #C2F2F6;
+    --pi-teal-soft: #FFFFFF;
+    --pi-teal-dark: #0D4750;
+    --pi-green: #62E0AE;
+    --pi-green-mid: #17855E;
+    --pi-green-bright: #5FE0AA;
+    --pi-green-deep: #104F3C;
+    --pi-slate: #7BC8F6;
+    --pi-slate-mid: #1F6891;
+    --pi-slate-light: #A8DCFA;
+    --pi-slate-deep: #12445F;
+    --pi-gold: #FCD34D;
+    --pi-gold-dark: #4A3506;
+    --pi-map-mid: #EBF4EE;
+    --pi-orange: #FF945E;
+    --pi-orange-deep: #FF7E47;
+    --pi-orange-mid: #FF8C52;
+    --pi-red: #F2624A;
+    --pi-paper: #FFFFFF;
+    --pi-cutout: #FFFFFF;
+    --pi-pulse: #1E7A5C;
+    --pi-mint-bg: #EBFBF5;
+    --pi-check: #1E9E6E;
+    --pi-shield-check: #0D4750;
+    --pi-link-left: #E6F8FA;
+    --pi-link-right: #FF945E;
+    --pi-win-a: #FFE08A;
+    --pi-win-b: #FFFFFF;
+    --pi-teams-front: #8088F0;
+    --pi-teams-back: #B8BEFF;
+    --pi-teams-badge: #32D4C0;
+    --pi-laptop-body: #B2F0F5;
+    --pi-laptop-screen: #FFFFFF;
+    --pi-laptop-play: #F26F33;
+    --pi-laptop-base: #C2F2F6;
+    --pi-heart-main: #FF9466;
+    --pi-heart-hi: #FFB08C;
+    --pi-globe-ocean: #5DD4E0;
+    --pi-globe-land: #1D8A68;
+    --pi-globe-orbit: #FCD34D;
+    --pi-back-user: #8EF0C6;
+    --pi-mail-left: #7BC8F6;
+    --pi-mail-right: #5FE0AA;
+    --pi-sparkle-small: #62E0AE;
+  }
+
+  /* Bare unboxed icons on active #FF6C38 row — crisp white silhouettes with #FF6C38 cutouts */
+  .portal-icon-on-active {
+    --pi-teal: #FFFFFF;
+    --pi-teal-mid: #FFE6D9;
+    --pi-teal-soft: #FFFFFF;
+    --pi-teal-dark: #FF6C38;
+    --pi-green: #FFFFFF;
+    --pi-green-mid: #FF6C38;
+    --pi-green-bright: #FFFFFF;
+    --pi-green-deep: #FF6C38;
+    --pi-slate: #FFFFFF;
+    --pi-slate-mid: #FF6C38;
+    --pi-slate-light: #FFE6D9;
+    --pi-slate-deep: #FF6C38;
+    --pi-gold: #FFFFFF;
+    --pi-gold-dark: #FF6C38;
+    --pi-map-mid: #FFE6D9;
+    --pi-orange: #FFF3E6;
+    --pi-orange-deep: #FFE0CC;
+    --pi-orange-mid: #FFFFFF;
+    --pi-red: #FF6C38;
+    --pi-paper: #FFFFFF;
+    --pi-cutout: #FF6C38;
+    --pi-pulse: #FF6C38;
+    --pi-mint-bg: #FFFFFF;
+    --pi-check: #FF6C38;
+    --pi-shield-check: #FF6C38;
+    --pi-link-left: #FFFFFF;
+    --pi-link-right: #FFE0CC;
+    --pi-win-a: #FF6C38;
+    --pi-win-b: #FF6C38;
+    --pi-teams-front: #FFFFFF;
+    --pi-teams-back: #FFE6D9;
+    --pi-teams-badge: #FFE6D9;
+    --pi-laptop-body: #FFFFFF;
+    --pi-laptop-screen: #FF6C38;
+    --pi-laptop-play: #FFFFFF;
+    --pi-laptop-base: #FFFFFF;
+    --pi-heart-main: #FFFFFF;
+    --pi-heart-hi: #FFFFFF;
+    --pi-globe-ocean: #FFFFFF;
+    --pi-globe-land: #FF6C38;
+    --pi-globe-orbit: #FFE6D9;
+    --pi-back-user: #FFE6D9;
+    --pi-mail-left: #FFE6D9;
+    --pi-mail-right: #FFD6BF;
+    --pi-sparkle-small: #FFE6D9;
+  }
+
+  /* Account emblem keeps deep #005C67 ink inside its own built-in light avatar square */
   .portal-icon-plate {
     --pi-teal: #005C67;
     --pi-teal-mid: #19818C;
     --pi-gold: #D6A429;
-    --pi-teams-front: #464EB8;
-    --pi-teams-back: #6366F1;
-    --pi-laptop-screen: #D5ECEE;
-    --pi-laptop-base: #6E9298;
-    --pi-heart-main: #E96D3B;
   }
 
   * {

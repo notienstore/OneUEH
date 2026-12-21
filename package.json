@@ -1,6 +1,6 @@
 {
   "name": "oneueh",
-  "version": "2.0.9",
+  "version": "2.0.10",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,7 +13,7 @@
     "desktop:run": "dotnet run --project OneUEH.App/OneUEH.App.csproj",
     "desktop:test": "dotnet test OneUEH.Tests/OneUEH.Tests.csproj",
     "desktop:publish": "npm run build && dotnet publish OneUEH.App/OneUEH.App.csproj -c Release -r win-x64 --self-contained false -o publish/win-x64",
-    "desktop:installer": "npm run build && dotnet publish OneUEH.App/OneUEH.App.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64-sc && \"%LOCALAPPDATA%/tauri/NSIS-3.13/makensis.exe\" /INPUTCHARSET UTF8 /DAPP_VERSION=2.0.9 installer/OneUEH.nsi"
+    "desktop:installer": "npm run build && dotnet publish OneUEH.App/OneUEH.App.csproj -c Release -r win-x64 --self-contained true -o publish/win-x64-sc && \"%LOCALAPPDATA%/tauri/NSIS-3.13/makensis.exe\" /INPUTCHARSET UTF8 /DAPP_VERSION=2.0.10 installer/OneUEH.nsi"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
