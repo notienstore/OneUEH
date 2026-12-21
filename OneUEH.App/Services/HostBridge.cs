@@ -110,7 +110,7 @@ public sealed class HostBridge
             case "get_app_info":
                 return new AppInfo
                 {
-                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.8",
+                    Version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? "2.0.9",
                     ConfigPath = ConfigStore.ConfigFilePath(),
                     DataDir = ConfigStore.AppWebViewDataDir(),
                     Os = "windows",

@@ -305,14 +305,9 @@ export function HomeDashboard() {
                   <ArrowRight className="h-3.5 w-3.5" />
                 </Button>
               ) : (
-                <div className="mt-4 max-w-[224px] text-center space-y-1">
-                  <p className="text-[12.5px] font-semibold text-foreground">
-                    Bạn đã đăng nhập rồi
-                  </p>
-                  <p className="text-[11.5px] text-muted-foreground leading-relaxed">
-                    Phiên lưu cục bộ trên máy, dùng chung cho mọi cổng UEH và giữ nguyên khi cập nhật app.
-                  </p>
-                </div>
+                <p className="mt-4 max-w-[224px] text-center text-[12.5px] font-semibold text-foreground">
+                  Bạn đã đăng nhập rồi
+                </p>
               )}
             </div>
 

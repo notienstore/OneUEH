@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * - Unified optical safe-area (~8% margin / ~84% centered glyph mass)
  * - Exact UEH logo teal (var(--pi-teal), #005C67 light / #27A6B4 dark) + UEH gold (var(--pi-gold))
  * - Simplified micro-details for razor-sharp rendering at 16px–24px
- * - Context-aware `variant`: "default" | "rail" (frosted white squircle for #005C67 rail) | "tile"
+ * - Context-aware `variant`: "default" | "rail" (crisp white rounded-square tile for #005D69 / #FF6C38 rail) | "tile"
  */
 
 type SvgRender = () => React.ReactNode;
@@ -616,13 +616,26 @@ export function PortalIcon({
       shapeRendering="geometricPrecision"
       className={cn(
         "shrink-0 select-none",
-        variant === "rail" ? cn("portal-icon-on-rail", className) : variant === "default" ? className : "h-full w-full"
+        variant === "default" ? className : "h-full w-full"
       )}
     >
       {/* Unified optical safe-area (~8% margin) so all 49 emblems read at equal weight */}
       <g transform="translate(1.28 1.28) scale(0.92)">{render()}</g>
     </svg>
   );
+
+  if (variant === "rail") {
+    return (
+      <span
+        className={cn(
+          "portal-icon-plate inline-flex shrink-0 items-center justify-center rounded-[6px] bg-white p-[2.5px] shadow-[0_1px_2px_rgba(7,29,33,0.14)]",
+          className
+        )}
+      >
+        {svg}
+      </span>
+    );
+  }
 
   if (variant === "tile") {
     return (

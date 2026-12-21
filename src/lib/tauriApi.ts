@@ -223,7 +223,7 @@ function listenHost<T>(eventName: string, cb: (payload: T) => void): Promise<Unl
 export async function ipcGetAppInfo(): Promise<AppInfo> {
   if (!isDesktopHost()) {
     return {
-      version: "2.0.8-web",
+      version: "2.0.9-web",
       configPath: "localStorage (preview)",
       dataDir: "browser",
       os: "web",

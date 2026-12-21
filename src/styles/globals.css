@@ -216,23 +216,16 @@
     --pi-heart-main: #F27B4A;
   }
 
-  /* Bare unboxed icons sitting directly on solid #005C67 left rail — luminous contrast, zero white box */
-  .portal-icon-on-rail {
-    --pi-teal: #7CE0E8;
-    --pi-teal-mid: #B8F2F7;
-    --pi-gold: #F5CE52;
-    --pi-teams-front: #6870E5;
-    --pi-teams-back: #A7AEFF;
-    --pi-laptop-screen: #FFFFFF;
-    --pi-laptop-base: #B8F2F7;
-    --pi-heart-main: #F48454;
-  }
-
-  /* Account emblem keeps deep #005C67 ink inside its own built-in light avatar square */
+  /* Light-surface brand colors locked inside white rail icon tiles & account avatar squares (Light + Dark modes) */
   .portal-icon-plate {
     --pi-teal: #005C67;
     --pi-teal-mid: #19818C;
     --pi-gold: #D6A429;
+    --pi-teams-front: #464EB8;
+    --pi-teams-back: #6366F1;
+    --pi-laptop-screen: #D5ECEE;
+    --pi-laptop-base: #6E9298;
+    --pi-heart-main: #E96D3B;
   }
 
   * {
