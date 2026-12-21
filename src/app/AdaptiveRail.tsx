@@ -170,11 +170,11 @@ export function AdaptiveRail() {
       <div
         className={cn(
           "flex flex-col bg-rail shrink-0",
-          expanded ? "gap-0.5 pt-1.5 pb-2.5 px-2.5" : "gap-0.5 py-1.5 px-1"
+          expanded ? "gap-0 pt-1.5 pb-2.5" : "gap-0 py-1.5"
         )}
       >
         {expanded && (
-          <div className="px-2 pb-1">
+          <div className="px-4 pb-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-rail-muted">
               Điều hướng
             </span>
@@ -226,11 +226,11 @@ export function AdaptiveRail() {
       <div
         className={cn(
           "flex flex-col flex-1 overflow-y-auto custom-scrollbar min-h-0",
-          expanded ? "gap-0.5 py-2 px-2.5" : "gap-0 py-1.5 px-1"
+          expanded ? "gap-0 py-2" : "gap-0 py-1.5"
         )}
       >
         {expanded ? (
-          <div className="flex items-center justify-between px-2 pb-1.5">
+          <div className="flex items-center justify-between px-4 pb-1.5">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-rail-muted">
               Đã ghim
             </span>
@@ -244,7 +244,7 @@ export function AdaptiveRail() {
           </span>
         )}
 
-        <div data-tour="rail-pinned" className="flex flex-col gap-0.5 min-h-0">
+        <div data-tour="rail-pinned" className="flex flex-col gap-0 min-h-0">
           {pinnedModules.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-4 text-rail-muted">
             <Pin className="h-3.5 w-3.5" />
@@ -283,11 +283,11 @@ export function AdaptiveRail() {
       <div
         className={cn(
           "flex flex-col border-t border-rail-border bg-rail shrink-0",
-          expanded ? "gap-0.5 py-2.5 px-2.5" : "gap-0 py-1.5 px-1"
+          expanded ? "gap-0 py-2.5" : "gap-0 py-1.5"
         )}
       >
         {expanded && (
-          <span className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-rail-muted">
+          <span className="px-4 pb-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-rail-muted">
             Tiện ích
           </span>
         )}
@@ -364,7 +364,7 @@ export function AdaptiveRail() {
         data-tour="rail-auth"
         className={cn(
           "border-t border-rail-border bg-rail shrink-0",
-          expanded ? "h-[60px] flex items-center px-3" : "h-[52px] flex items-center justify-center px-1"
+          expanded ? "h-[60px] flex items-stretch" : "h-[52px] flex items-stretch justify-center"
         )}
       >
         {expanded ? (
@@ -373,9 +373,9 @@ export function AdaptiveRail() {
             onClick={() => setRoute("login")}
             aria-label={`${authTitle} — ${authStatusText}`}
             className={cn(
-              "relative group flex w-full items-center gap-2.5 rounded-md py-1.5 px-2 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-gold",
+              "relative group flex h-full w-full items-center gap-2.5 rounded-none px-4 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
               route === "login"
-                ? "bg-rail-active shadow-sm"
+                ? "bg-rail-active text-rail-active-fg hover:bg-[#F2612E]"
                 : "hover:bg-rail-hover"
             )}
           >
@@ -405,11 +405,13 @@ export function AdaptiveRail() {
               <p
                 className={cn(
                   "text-[11px] font-medium truncate mt-0.5",
-                  anySignedIn
-                    ? "text-rail-success"
-                    : needsLogin
-                      ? "text-rail-gold"
-                      : "text-rail-muted"
+                  route === "login"
+                    ? "text-white/95"
+                    : anySignedIn
+                      ? "text-rail-success"
+                      : needsLogin
+                        ? "text-rail-gold"
+                        : "text-rail-muted"
                 )}
               >
                 {authStatusText}
@@ -430,8 +432,10 @@ export function AdaptiveRail() {
                 onClick={() => setRoute("login")}
                 aria-label={`${authTitle} — ${authStatusText}`}
                 className={cn(
-                  "relative flex items-center justify-center rounded-md p-0.5 transition-transform duration-150 hover:scale-[1.05] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-gold",
-                  route === "login" && "bg-rail-active shadow-sm"
+                  "relative flex h-full w-full items-center justify-center rounded-none p-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
+                  route === "login"
+                    ? "bg-rail-active hover:bg-[#F2612E]"
+                    : "hover:bg-rail-hover"
                 )}
               >
                 <PortalIcon
@@ -490,12 +494,12 @@ function NavItem({
       onClick={onClick}
       aria-label={fullLabel}
       className={cn(
-        "relative flex w-full items-center gap-2.5 rounded-[7px] px-3 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-gold",
-        tier === 1 && "h-[32px] text-[13px]",
-        tier === 2 && "h-[32px] text-[13px]",
-        tier === 3 && "h-[30px] text-[12px]",
+        "relative flex w-full items-center gap-2.5 rounded-none pl-7 pr-3.5 text-left transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
+        tier === 1 && "h-[36px] text-[13px]",
+        tier === 2 && "h-[34px] text-[13px]",
+        tier === 3 && "h-[32px] text-[12px]",
         active
-          ? "bg-rail-active text-rail-active-fg font-semibold"
+          ? "bg-rail-active text-rail-active-fg font-semibold hover:bg-[#F2612E]"
           : tier === 1
             ? "text-rail-foreground font-medium hover:bg-rail-hover"
             : tier === 3
@@ -503,13 +507,7 @@ function NavItem({
               : "text-rail-foreground font-medium hover:bg-rail-hover"
       )}
     >
-      {active && (
-        <span
-          className="absolute left-1 top-1/2 -translate-y-1/2 h-3.5 w-[2.5px] rounded-full bg-rail-gold"
-          aria-hidden="true"
-        />
-      )}
-      <span className={cn("shrink-0 flex items-center", active && "text-rail-active-icon")}>{icon}</span>
+      <span className={cn("shrink-0 w-5 h-5 flex items-center justify-center", active && "text-rail-active-icon")}>{icon}</span>
       <span className="truncate flex-1">{expandedLabel}</span>
       {indicatorClass && <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", indicatorClass)} />}
     </button>
@@ -519,9 +517,9 @@ function NavItem({
       onClick={onClick}
       aria-label={fullLabel}
       className={cn(
-        "relative flex flex-col items-center justify-center gap-0.5 w-full rounded-[7px] px-0.5 py-1.5 transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rail-gold",
+        "relative flex flex-col items-center justify-center gap-0.5 w-full rounded-none px-0.5 py-2 transition-colors duration-120 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/80",
         active
-          ? "bg-rail-active text-rail-active-fg font-semibold"
+          ? "bg-rail-active text-rail-active-fg font-semibold hover:bg-[#F2612E]"
           : tier === 3
             ? "text-rail-muted hover:text-rail-foreground hover:bg-rail-hover font-medium"
             : "text-rail-foreground hover:bg-rail-hover font-medium"

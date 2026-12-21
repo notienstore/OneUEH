@@ -121,7 +121,7 @@
       <Setter Property="Background" Value="Transparent" />
       <Setter Property="Foreground" Value="{DynamicResource RailForegroundBrush}" />
       <Setter Property="BorderBrush" Value="Transparent" />
-      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderThickness" Value="0" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="Focusable" Value="True" />
@@ -133,7 +133,7 @@
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="7"
+                    CornerRadius="0"
                     Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
             </Border>
@@ -143,7 +143,40 @@
                 <Setter TargetName="Bd" Property="BorderBrush" Value="Transparent" />
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailActiveBrush}" />
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailActivePressedBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="RailBtnActive" TargetType="Button">
+      <Setter Property="Background" Value="{DynamicResource RailActiveBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource RailActiveFgBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="FocusVisualStyle" Value="{StaticResource OneUehFocusVisual}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="0"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailActiveHoverBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RailActivePressedBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -438,8 +471,8 @@
               <RowDefinition Height="Auto" />
               <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid x:Name="Tier2Header" Grid.Row="0" Margin="16,0,14,6">
-              <TextBlock x:Name="Tier2TitleText" Text="Đã ghim" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource RailMutedBrush}" />
+            <Grid x:Name="Tier2Header" Grid.Row="0" Margin="16,0,16,6">
+              <TextBlock x:Name="Tier2TitleText" Text="ĐÃ GHIM" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource RailMutedBrush}" />
               <TextBlock x:Name="PinnedCountText" Text="0" FontSize="11" Foreground="{DynamicResource RailMutedBrush}" HorizontalAlignment="Right" FontFamily="Consolas, Segoe UI" />
             </Grid>
             <ScrollViewer x:Name="PinnedScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -464,7 +497,7 @@
             <Grid>
               <Rectangle x:Name="NavLoginBar" Width="3" Height="22" Fill="{DynamicResource RailGoldBrush}"
                          HorizontalAlignment="Left" VerticalAlignment="Center" RadiusX="1.5" RadiusY="1.5" Visibility="Collapsed" />
-              <Button x:Name="AccountBtn" Style="{StaticResource RailBtn}" Margin="6,6" Padding="6,4" Click="OnNavLoginClick">
+              <Button x:Name="AccountBtn" Style="{StaticResource RailBtn}" Margin="0" Padding="16,4" Click="OnNavLoginClick">
                 <Grid>
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />

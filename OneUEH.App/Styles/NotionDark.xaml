@@ -3,12 +3,14 @@
   <!-- Dark Theme — UEH Brand (Deep Teal + Luminous Gold) 4-Plane System (synced with src/styles/globals.css) -->
   <!-- Plane 0: Tab Strip · Plane 1: Rail · Plane 2: Canvas · Plane 3: Card · Plane 4: Popover -->
   <SolidColorBrush x:Key="AppBackgroundBrush" Color="#0F2529" />
-  <SolidColorBrush x:Key="RailBackgroundBrush" Color="#005C67" />
+  <SolidColorBrush x:Key="RailBackgroundBrush" Color="#005D69" />
   <SolidColorBrush x:Key="RailForegroundBrush" Color="#FFFFFF" />
   <SolidColorBrush x:Key="RailMutedBrush" Color="#DCEFF1" />
-  <SolidColorBrush x:Key="RailBorderBrush" Color="#1F737D" />
-  <SolidColorBrush x:Key="RailHoverBrush" Color="#146973" />
-  <SolidColorBrush x:Key="RailActiveBrush" Color="#24737C" />
+  <SolidColorBrush x:Key="RailBorderBrush" Color="#20737E" />
+  <SolidColorBrush x:Key="RailHoverBrush" Color="#136974" />
+  <SolidColorBrush x:Key="RailActiveBrush" Color="#FF6C38" />
+  <SolidColorBrush x:Key="RailActiveHoverBrush" Color="#F2612E" />
+  <SolidColorBrush x:Key="RailActivePressedBrush" Color="#E05422" />
   <SolidColorBrush x:Key="RailActiveFgBrush" Color="#FFFFFF" />
   <SolidColorBrush x:Key="RailActiveIconBrush" Color="#FFFFFF" />
   <SolidColorBrush x:Key="RailGoldBrush" Color="#F5CE52" />

@@ -69,6 +69,7 @@ public partial class PopupWindow : Window
         core.Settings.AreDevToolsEnabled = true;
         core.Settings.IsStatusBarEnabled = true;
         BrowserView.ZoomFactor = 0.9;
+        ClipboardImageHelper.Attach(BrowserView, core);
 
         core.DocumentTitleChanged += (_, _) =>
         {

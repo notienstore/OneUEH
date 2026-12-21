@@ -34,6 +34,7 @@ public sealed class TabManager : IDisposable
     private bool _extensionInitialized;
     private string? _adGuardExtensionId;
     private string? _activeTabId;
+    private string? _lastVisibleTabId;
     private bool _overlayHidden = true;
     private int _maxLiveViews;
     private string _downloadDir;
@@ -359,6 +360,9 @@ public sealed class TabManager : IDisposable
         // Apply directly to the new WebView2 instance (previously skipped because _tabs[tabId] was added after this call).
         view.ZoomFactor = zoom;
 
+        // Enable user-initiated ClipboardRead, drag/drop, context-menu & smart fallback image paste (zero IPC to remote sites).
+        ClipboardImageHelper.Attach(view, core);
+
         // Forward core app shortcuts when focus sits inside external WebView2
         core.DocumentTitleChanged += (_, _) =>
         {
@@ -568,6 +572,17 @@ public sealed class TabManager : IDisposable
         return Task.CompletedTask;
     }
 
+    public void FocusActiveWebView()
+    {
+        if (_overlayHidden || _activeTabId is null)
+            return;
+        if (_tabs.TryGetValue(_activeTabId, out var tab) && tab.View.Visibility == Visibility.Visible)
+        {
+            tab.View.Focus();
+            tab.View.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First));
+        }
+    }
+
     private void SyncVisibility()
     {
         var showShell = _overlayHidden || _activeTabId is null || !_tabs.ContainsKey(_activeTabId);
@@ -580,10 +595,19 @@ public sealed class TabManager : IDisposable
             kvp.Value.View.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         }
 
-        if (showShell && wasShellHidden)
+        if (showShell)
         {
-            _shellView.Focus();
-            _shellView.CoreWebView2?.Resume();
+            _lastVisibleTabId = null;
+            if (wasShellHidden)
+            {
+                _shellView.Focus();
+                _shellView.CoreWebView2?.Resume();
+            }
+        }
+        else if (_activeTabId != _lastVisibleTabId)
+        {
+            _lastVisibleTabId = _activeTabId;
+            FocusActiveWebView();
         }
     }
 

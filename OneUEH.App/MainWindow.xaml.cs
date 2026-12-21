@@ -210,7 +210,10 @@ public partial class MainWindow : Window
         Activate();
         Topmost = true;
         Topmost = false;
-        Focus();
+        if (!_tourActive && _state.Route == "tab")
+            _tabs.FocusActiveWebView();
+        else
+            Focus();
     }
 
     public void StartNativeDrag()
@@ -506,11 +509,11 @@ public partial class MainWindow : Window
         {
             Tier1Panel.Children.Add(new TextBlock
             {
-                Text = "Điều hướng",
+                Text = "ĐIỀU HƯỚNG",
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = (Brush)FindResource("RailMutedBrush"),
-                Margin = new Thickness(16, 2, 0, 5),
+                Margin = new Thickness(16, 2, 16, 5),
             });
         }
         Tier1Panel.Children.Add(CreateRailNavItem(1, expanded, compact, _state.Route == "home", "Home", "Trang chủ", "Trang chủ", "Trang chủ danh mục (Ctrl+T)", () => _bridge.EmitShellAction(new { type = "set-route", route = "home" })));
@@ -524,8 +527,8 @@ public partial class MainWindow : Window
         // Tier 2 header
         if (expanded)
         {
-            Tier2Header.Margin = new Thickness(16, 0, 14, 6);
-            Tier2TitleText.Text = "Đã ghim";
+            Tier2Header.Margin = new Thickness(16, 0, 16, 6);
+            Tier2TitleText.Text = "ĐÃ GHIM";
             Tier2TitleText.HorizontalAlignment = HorizontalAlignment.Left;
             PinnedCountText.Visibility = Visibility.Visible;
             PinnedCountText.Text = _state.PinnedModules.Count.ToString();
@@ -562,11 +565,11 @@ public partial class MainWindow : Window
         {
             Tier3Panel.Children.Add(new TextBlock
             {
-                Text = "Tiện ích",
+                Text = "TIỆN ÍCH",
                 FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = (Brush)FindResource("RailMutedBrush"),
-                Margin = new Thickness(16, 0, 0, 4),
+                Margin = new Thickness(16, 0, 16, 4),
             });
         }
         var themeIcon = _state.Theme switch { "dark" => "Moon", "light" => "Sun", _ => "Monitor" };
@@ -605,8 +608,9 @@ public partial class MainWindow : Window
         AccountTextCol.Width = expanded ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         AccountChevronCol.Width = expanded ? GridLength.Auto : new GridLength(0);
         AccountBtn.HorizontalContentAlignment = expanded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
-        AccountBtn.Background = _state.Route == "login" ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent;
-        AccountBtn.BorderBrush = Brushes.Transparent;
+        AccountBtn.Style = (Style)FindResource(_state.Route == "login" ? "RailBtnActive" : "RailBtn");
+        AccountBtn.ClearValue(BackgroundProperty);
+        AccountBtn.ClearValue(BorderBrushProperty);
         NavLoginBar.Visibility = Visibility.Collapsed;
         AccountIcon.Width = expanded ? 34 : compact ? 30 : 34;
         AccountIcon.Height = AccountIcon.Width;
@@ -615,7 +619,9 @@ public partial class MainWindow : Window
         AccountTitleText.Foreground = (Brush)FindResource(_state.Route == "login" ? "RailActiveFgBrush" : "RailForegroundBrush");
         AccountStatusText.Text = string.IsNullOrWhiteSpace(_state.AuthStatusText) ? "UEH · SSO · Teams" : _state.AuthStatusText;
         AccountStatusText.Foreground = (Brush)FindResource(
-            _state.AnySignedIn ? "RailSuccessBrush" : _state.NeedsLogin ? "RailGoldBrush" : "RailMutedBrush");
+            _state.Route == "login"
+                ? "RailActiveFgBrush"
+                : _state.AnySignedIn ? "RailSuccessBrush" : _state.NeedsLogin ? "RailGoldBrush" : "RailMutedBrush");
         AccountNeedsLoginDot.Visibility = !_state.AnySignedIn && _state.NeedsLogin ? Visibility.Visible : Visibility.Collapsed;
         if (_tourActive) _tourOverlay?.RefreshTargetPosition();
     }
@@ -631,17 +637,15 @@ public partial class MainWindow : Window
         string tooltip,
         Action onClick)
     {
-        var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+        var wrap = new Grid { Margin = new Thickness(0) };
         var fgBrush = (Brush)FindResource(
             active ? "RailActiveFgBrush" : tier == 3 ? "RailMutedBrush" : "RailForegroundBrush");
         var iconKey = active ? "RailActiveIconBrush" : tier == 3 ? "RailMutedBrush" : "RailForegroundBrush";
 
         var btn = new Button
         {
-            Style = (Style)FindResource("RailBtn"),
-            Margin = new Thickness(expanded ? 8 : compact ? 3 : 5, 0, expanded ? 8 : compact ? 3 : 5, 0),
-            Background = active ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent,
-            BorderBrush = Brushes.Transparent,
+            Style = (Style)FindResource(active ? "RailBtnActive" : "RailBtn"),
+            Margin = new Thickness(0),
             Foreground = fgBrush,
             ToolTip = tooltip,
         };
@@ -650,11 +654,11 @@ public partial class MainWindow : Window
 
         if (expanded)
         {
-            btn.Height = tier == 1 ? 32 : tier == 2 ? 32 : 30;
-            btn.Padding = new Thickness(12, 0, 10, 0);
+            btn.Height = tier == 1 ? 36 : tier == 2 ? 34 : 32;
+            btn.Padding = new Thickness(28, 0, 14, 0);
             btn.HorizontalContentAlignment = HorizontalAlignment.Left;
             var sp = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-            var iconHost = new Border { Width = 20, Child = LucideIcons.Create(iconName, 16, active ? 2.2 : 1.75, dynamicStrokeKey: iconKey) };
+            var iconHost = new Border { Width = 20, Height = 20, Child = LucideIcons.Create(iconName, 16, active ? 2.2 : 1.75, dynamicStrokeKey: iconKey) };
             sp.Children.Add(iconHost);
             sp.Children.Add(new TextBlock
             {
@@ -662,28 +666,11 @@ public partial class MainWindow : Window
                 FontSize = tier == 1 ? 13 : 12,
                 FontWeight = active || tier == 1 ? FontWeights.SemiBold : FontWeights.Medium,
                 Foreground = fgBrush,
-                Margin = new Thickness(8, 0, 0, 0),
+                Margin = new Thickness(10, 0, 0, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
             btn.Content = sp;
-            if (active)
-            {
-                wrap.Children.Add(btn);
-                wrap.Children.Add(new Rectangle
-                {
-                    Width = 2.5,
-                    Height = 14,
-                    RadiusX = 1.25,
-                    RadiusY = 1.25,
-                    Fill = (Brush)FindResource("RailGoldBrush"),
-                    HorizontalAlignment = HorizontalAlignment.Left,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Margin = new Thickness(12, 0, 0, 0),
-                    IsHitTestVisible = false,
-                });
-                return wrap;
-            }
         }
         else
         {
@@ -710,13 +697,11 @@ public partial class MainWindow : Window
 
     private FrameworkElement CreatePinnedRailItem(ShellPinnedModuleDto mod, bool expanded, bool compact)
     {
-        var wrap = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+        var wrap = new Grid { Margin = new Thickness(0) };
         var btn = new Button
         {
-            Style = (Style)FindResource("RailBtn"),
-            Margin = new Thickness(expanded ? 8 : 5, 0, expanded ? 8 : 5, 0),
-            Background = mod.IsActive ? (Brush)FindResource("RailActiveBrush") : Brushes.Transparent,
-            BorderBrush = Brushes.Transparent,
+            Style = (Style)FindResource(mod.IsActive ? "RailBtnActive" : "RailBtn"),
+            Margin = new Thickness(0),
             ToolTip = mod.Title,
         };
         System.Windows.Automation.AutomationProperties.SetName(btn, mod.Title);
@@ -726,14 +711,14 @@ public partial class MainWindow : Window
 
         if (expanded)
         {
-            btn.Height = 33;
-            btn.Padding = new Thickness(9, 0, 8, 0);
+            btn.Height = 34;
+            btn.Padding = new Thickness(28, 0, 14, 0);
             var row = new Grid();
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-            var img = new Image { Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true), Width = 20, Height = 20 };
+            var img = new Image { Source = PortalIconFactory.Get(mod.Icon, onDarkRail: true), Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(img, 0);
             row.Children.Add(img);
 
@@ -745,7 +730,7 @@ public partial class MainWindow : Window
                 Foreground = (Brush)FindResource(mod.IsActive ? "RailActiveFgBrush" : "RailForegroundBrush"),
                 VerticalAlignment = VerticalAlignment.Center,
                 TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(9, 0, 4, 0),
+                Margin = new Thickness(10, 0, 4, 0),
             };
             Grid.SetColumn(label, 1);
             row.Children.Add(label);

@@ -35,14 +35,14 @@
     --ueh-orange-soft: 21 100% 95%;     /* #FFF0E8 */
 
     /* 4-Plane UEH Teal-Tinted Surfaces (Exact #005C67 logo rail, Top Strip unchanged) */
-    --rail: 186 100% 20%;               /* #005C67 — 100% exact pixel match behind UEH logo text */
-    --rail-foreground: 0 0% 100%;       /* #FFFFFF — 7.70:1 on #005C67 */
-    --rail-muted: 186 43% 90%;          /* #DCEFF1 — 6.48:1 on #005C67 */
-    --rail-border: 186 60% 31%;         /* #1F737D — crisp divider */
-    --rail-hover: 186 70% 26%;          /* #146973 — subtle white/8 hover (6.37:1 w/ #FFFFFF) */
-    --rail-active: 186 55% 31%;         /* #24737C — refined white/14 translucent lift (5.50:1 w/ #FFFFFF) */
-    --rail-active-fg: 0 0% 100%;        /* #FFFFFF — crisp, calm Apple HIG selection ink */
-    --rail-active-icon: 0 0% 100%;      /* #FFFFFF — paired with inner UEH gold pill bar */
+    --rail: 187 100% 20.6%;             /* #005D69 — exact 100% match to UEH LMS navbar */
+    --rail-foreground: 0 0% 100%;       /* #FFFFFF — crisp white on #005D69 */
+    --rail-muted: 186 43% 90%;          /* #DCEFF1 */
+    --rail-border: 187 60% 31%;         /* #20737E — crisp divider */
+    --rail-hover: 187 72% 26.5%;        /* #136974 — subtle white/8 hover */
+    --rail-active: 16 100% 61%;         /* #FF6C38 — exact 100% match to UEH LMS active block */
+    --rail-active-fg: 0 0% 100%;        /* #FFFFFF — crisp white text matching UEH LMS navbar */
+    --rail-active-icon: 0 0% 100%;      /* #FFFFFF */
     --rail-gold: 46 89% 64%;            /* #F5CE52 — 5.07:1 on #005C67 */
     --rail-success: 136 87% 70%;        /* #72F595 — 5.58:1 on #005C67 */
     --background: 180 22% 96%;          /* #F4F8F8 — Plane 2 canvas */
@@ -135,14 +135,14 @@
     --ueh-orange-soft: 20 38% 15%;      /* #362218 */
 
     /* 4-Plane Deep UEH Teal Surfaces (Exact #005C67 logo rail in Dark mode too) */
-    --rail: 186 100% 20%;               /* #005C67 — 100% exact match to oneueh-logo.png */
-    --rail-foreground: 0 0% 100%;       /* #FFFFFF — 7.70:1 on #005C67 */
-    --rail-muted: 186 43% 90%;          /* #DCEFF1 — 6.48:1 on #005C67 */
-    --rail-border: 186 60% 31%;         /* #1F737D */
-    --rail-hover: 186 70% 26%;          /* #146973 — subtle white/8 hover */
-    --rail-active: 186 55% 31%;         /* #24737C — refined white/14 translucent lift (5.50:1 w/ #FFFFFF) */
-    --rail-active-fg: 0 0% 100%;        /* #FFFFFF */
-    --rail-active-icon: 0 0% 100%;      /* #FFFFFF — paired with inner UEH gold pill bar */
+    --rail: 187 100% 20.6%;             /* #005D69 — exact 100% match to UEH LMS navbar */
+    --rail-foreground: 0 0% 100%;       /* #FFFFFF */
+    --rail-muted: 186 43% 90%;          /* #DCEFF1 */
+    --rail-border: 187 60% 31%;         /* #20737E */
+    --rail-hover: 187 72% 26.5%;        /* #136974 — subtle white/8 hover */
+    --rail-active: 16 100% 61%;         /* #FF6C38 — exact 100% match to UEH LMS active block */
+    --rail-active-fg: 0 0% 100%;        /* #FFFFFF — crisp white text matching UEH LMS navbar */
+    --rail-active-icon: 0 0% 100%;      /* #FFFFFF */
     --rail-gold: 46 89% 64%;            /* #F5CE52 — 5.07:1 on #005C67 */
     --rail-success: 136 87% 70%;        /* #72F595 — 5.58:1 on #005C67 */
     --background: 189 46% 11%;          /* #0F2529 — Plane 2 canvas */
